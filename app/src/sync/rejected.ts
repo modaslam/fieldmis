@@ -6,18 +6,19 @@ export async function listRejected(db: LocalStore): Promise<OutboxRecord[]> {
 }
 
 /**
- * Throws away a refused write. A row the server never had is removed from the
- * local store too; for a row it has, the table's cursor is cleared so the next
- * pull brings the server's version back over the discarded change.
+ * Throws away a refused write. The local row keeps the discarded change until
+ * the next sync, but its version is cleared, so reconcile (which ends every
+ * sync run) treats it as unknown: it brings the server's copy back, or drops
+ * the row if the server never had it. The device cannot tell those apart
+ * itself: a row created offline and then edited has no version either way.
  */
 export async function discardRejected(db: LocalStore, seq: number): Promise<void> {
   const record = (await db.table('outbox').get(seq)) as OutboxRecord | undefined
   if (!record || record.status !== 'rejected') return
-  await db.transaction('rw', db.table(record.table), db.table('outbox'), db.table('sync_state'), async () => {
+  await db.transaction('rw', db.table(record.table), db.table('outbox'), async () => {
     await db.table('outbox').delete(seq)
     const stillQueued = (await db.table('outbox').toArray()) as OutboxRecord[]
     if (stillQueued.some((r) => r.table === record.table && r.row.id === record.row.id)) return
-    if (record.base_version === null) await db.table(record.table).delete(record.row.id as string)
-    else await db.table('sync_state').delete(record.table)
+    await db.table(record.table).update(record.row.id as string, { version: null })
   })
 }

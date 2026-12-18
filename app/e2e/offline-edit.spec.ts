@@ -19,7 +19,7 @@ test('a place renamed offline survives a reload and reaches the server when back
   try {
     await goOffline(context)
     await localWrite(page, 'place', { id: original.id, name: renamed }, 'e2e rename')
-    await expect(page.getByRole('status')).toContainText('1')
+    await expect(page.getByRole('status')).toContainText('1 unsent')
     expect((await outboxCounts(page)).pending).toBe(1)
 
     // The edit must outlive a reload with no connection.
