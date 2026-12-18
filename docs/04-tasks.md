@@ -20,7 +20,7 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 - [x] Phase 0: T01 ✓ T02 ✓ T03 ✓ T04 ✓ T05 ✓ T06 ✓ T07 ✓
 - [ ] Phase 1: T08 ✓ T09 ✓ T10 ✓ T11 ✓ T12 ✓
 - [ ] Phase 2: T13 ✓ T14 ✓ T15 ✓ T16 ✓
-- [ ] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20
+- [ ] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20 ✓
 - [ ] Phase 4: T21 T22 T23 T24 T25 T26
 - [ ] Phase 5: T27 T28 T29 T30 T31 T32
 - [ ] Phase 6: T33 T34 T35 T36 T37 T38 T39

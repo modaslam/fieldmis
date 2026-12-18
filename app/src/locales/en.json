@@ -165,6 +165,57 @@
       "addReceipt": "Add received item",
       "remove": "Remove",
       "invalid": "Check the quantities and costs: numbers with at most three decimal places for quantity and two for cost."
+    },
+    "balances": "Stock balances",
+    "category": "Category",
+    "allCategories": "All categories",
+    "noBalances": "No stock recorded here yet.",
+    "negative": "Below zero",
+    "low": "Low: reorder level {{level}}",
+    "back": "Back to the list",
+    "from": "From",
+    "to": "To",
+    "badRange": "Choose a start date that is not after the end date.",
+    "date": "Date",
+    "movement": "Movement",
+    "qty": "Quantity",
+    "balance": "Balance",
+    "opening": "Opening",
+    "closing": "Closing",
+    "offlineServer": "This place's stock is read from the server. Connect to see it.",
+    "offlineStale": "No connection: these figures may be out of date.",
+    "failed": "The stock could not be read from the server.",
+    "waiting_one": "{{count}} change waiting to be sent.",
+    "waiting_other": "{{count}} changes waiting to be sent.",
+    "kind": {
+      "opening": "Opening stock",
+      "receipt": "Received",
+      "consumption": "Used",
+      "adjustment": "Adjustment",
+      "wastage": "Wastage",
+      "transfer_in": "Transferred in",
+      "transfer_out": "Transferred out"
+    },
+    "adjust": {
+      "open": "Opening stock / adjustment",
+      "item": "Item",
+      "kind": "What to record",
+      "direction": "Direction",
+      "add": "Add to stock",
+      "remove": "Take from stock",
+      "date": "Date",
+      "qtyIn": "Quantity ({{unit}})",
+      "note": "Note (optional)",
+      "noteRequired": "Note: why (required)",
+      "save": "Save",
+      "close": "Close",
+      "saved": "Saved. It will be sent to the server.",
+      "error": {
+        "item": "Choose an item.",
+        "date": "Choose a date that is not in the future.",
+        "qty": "Enter a quantity above zero with at most three decimal places.",
+        "note": "An adjustment needs a note saying why."
+      }
     }
   }
 }
