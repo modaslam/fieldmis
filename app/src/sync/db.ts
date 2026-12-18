@@ -15,6 +15,9 @@ export const SYNCED_TABLES = [
   'calendar_exception',
   'profile',
   'assignment',
+  'menu_option',
+  'daily_report',
+  'count_line',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -75,6 +78,14 @@ export function openLocalStore(userId: string): LocalStore {
   })
   db.version(2).stores({
     outbox: '++seq, &mutation_id, status',
+  })
+  // The day's entry. `metric` is not a synced table (the server has no sync
+  // columns on it): the entry screen keeps a copy, refreshed when online.
+  db.version(3).stores({
+    menu_option: 'id, place_id',
+    daily_report: 'id, [place_id+report_date]',
+    count_line: 'id, report_id',
+    metric: 'key',
   })
   return db
 }

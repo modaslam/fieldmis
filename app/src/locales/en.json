@@ -95,5 +95,28 @@
     "ready": "A new version is ready.",
     "now": "Update now",
     "later": "Later"
+  },
+  "daily": {
+    "date": "Date",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "noMetric": "Nothing to count yet. Connect once to load the list.",
+    "nothingSupplied": "Nothing is listed for this day.",
+    "enrolment": "Enrolled",
+    "total": "Total {{label}}",
+    "badNumber": "Enter whole numbers only.",
+    "menu": "Menu",
+    "note": "Note",
+    "submit": "Submit",
+    "reason": "Reason for the change",
+    "saveCorrection": "Save correction",
+    "status": {
+      "none": "Not started",
+      "draft": "Draft saved",
+      "submitted": "Submitted"
+    },
+    "notSent": "Not sent to the server yet",
+    "sent": "Sent to the server",
+    "refused": "The server refused this day"
   }
 }
