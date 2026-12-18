@@ -1,0 +1,15 @@
+{
+  "name": "fieldmis",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "npm --prefix app run dev",
+    "test": "npm --prefix app run test",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "e2e": "npm --prefix app run e2e"
+  },
+  "devDependencies": {
+    "supabase": "3.7.0"
+  }
+}

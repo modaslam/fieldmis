@@ -1,0 +1,264 @@
+# Tasks
+
+Status: draft, 2026-12-18. 39 tasks in 7 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+
+## How to hand one out
+
+To hand out a task:
+
+> Do task T07 from `docs/04-tasks.md`. Read `CONTRIBUTING.md` first, then the sections of the docs the task names. Do only that task. When its "Done when" checks pass, tick it in the task list and stop.
+
+**Level** says how much care a task needs:
+- **easy**: one or two files, pattern already exists in the repo. Smallest model.
+- **medium**: several files, clear rules. Mid model.
+- **hard**: security rules, sync, or sums that must be right. Strongest model available, and review the result (`/code-review`) before building on it.
+
+Each task ends with its tests passing: `supabase test db` for database work, `npm test` in `app/` for app logic, `npm run e2e` where the task says so.
+
+## Progress
+
+- [ ] Phase 0: T01 ✓ T02 T03 T04 T05 T06 T07
+- [ ] Phase 1: T08 T09 T10 T11 T12
+- [ ] Phase 2: T13 T14 T15 T16
+- [ ] Phase 3: T17 T18 T19 T20
+- [ ] Phase 4: T21 T22 T23 T24 T25 T26
+- [ ] Phase 5: T27 T28 T29 T30 T31 T32
+- [ ] Phase 6: T33 T34 T35 T36 T37 T38 T39
+
+---
+
+## Phase 0: Foundation
+
+### T01 Scaffold · easy
+**Do:** Create the layout in architecture §4. `app/`: Vite + React + TypeScript, Tailwind, Vitest, ESLint, i18next with `en.json`. `supabase/`: `supabase init`, local stack runs. Root `package.json` scripts: `dev`, `test`, `db:reset`, `db:test`, `e2e`. Pin every dependency version. Add `.env.example`. `git init`, `.gitignore`.
+**Done when:** `npm run dev` serves a page that says the app name; `supabase start` and `supabase db reset` succeed; `npm test` runs one passing sample test.
+
+### T02 Shared columns and triggers · medium
+**Read:** data model §1.
+**Do:** Migration with: a `touch_row()` trigger function that sets `created_at/by` on insert and `updated_at/by`, `version = version + 1` on insert and update, ignoring any values the client sent; a helper `add_sync_columns(table)` that adds the synced columns and attaches the trigger. Enable `pgtap`. Revoke all from `anon` by default.
+**Done when:** pgTAP test on a scratch table proves the client cannot set `updated_at` or `version`, and `version` goes 1, 2, 3 over three writes.
+
+### T03 Places · medium
+**Read:** data model §2 (place_type, place, place_closure, place_link, place_target, calendar_exception).
+**Do:** Migration for those six tables. Trigger maintaining `place_closure` on insert and on `parent_id` change (rebuild the moved subtree's rows). Refuse a move that would make a cycle. Refuse a parent whose type is not the child's `parent_type_key`. Exclusion constraints for non-overlapping date ranges on `place_link` (per `to_place_id`) and `place_target` (per place and key). Functions `place_setting(place_id, column)` returning the nearest ancestor's non-null `timezone`, `currency_code`, `locale`, `working_weekdays`, and `place_today(place_id)` returning the current date in the place's time zone.
+**Done when:** pgTAP: a 4-level tree has the right closure rows; moving a region moves its descendants in closure; cycle refused; overlapping enrolment refused; `place_today` differs correctly for two time zones.
+
+### T04 Roles, assignments and `can()` · hard
+**Read:** data model §2 (from profile to the end), architecture §6.
+**Do:** Migration for `profile`, `role`, `role_permission`, `assignment`. The `can(permission, place_id)` function exactly as specified, including the `supplies` link case. A view `my_permissions` listing `(permission, place_id)` for the caller's assignments. Row-level security for every table from T03 and this task: read needs any assignment reaching the place; write needs `admin.places` or `admin.users` as fitting. A user can always read their own profile and assignments. Seed helper for tests: `test_login(user_id)` setting the JWT claims.
+**Done when:** pgTAP covers at least: chef at kitchen K1 reaches K1 and the classes of a school K1 supplies; chef does not reach K2 or a school K2 supplies; teacher at school S1 reaches S1 and its classes and nothing else; manager at region R reaches all beneath R and nothing in another region; an expired `supplies` link stops reaching; a user with no assignment reads nothing; `anon` reads nothing.
+
+### T05 Audit log · medium
+**Read:** data model §7 (audit_log).
+**Do:** `audit_log` table, insert-only grants. Generic trigger function `audit_row()` writing old and new row as jsonb, the actor from `auth.uid()`, `reason` and `mutation_id` from `current_setting('app.reason', true)` and `current_setting('app.mutation_id', true)`, and the row's `place_id` (resolved per table through a small lookup function, since not every table has the column directly). Helper `add_audit(table)`. Attach to all tables so far. Read policy: caller can reach the row's place.
+**Done when:** pgTAP: insert, update, soft delete each write one audit row with correct old/new; reason is captured when set; nobody can update or delete audit rows; a chef cannot read another kitchen's audit rows.
+
+### T06 Configuration loader and demo data · medium
+**Read:** architecture §7, data model §2–4 and §7 (app_setting), `00-source-requirements.md`.
+**Do:** `app_setting` table. Write `config/feeding.example.json` describing the feeding programme: place types (country, region, kitchen, school, class), four roles with the permissions in data model §2, metric `meals_served` with target `enrolment`, categories veggies/charcoal/dry stock, units kg/l/tin/bag/tray, settings with the defaults in the spec. A JSON Schema for the file. A script `supabase/seed/load-config.ts` that validates and upserts it (tables that do not exist yet are skipped with a warning, so later tasks extend the loader). A script `seed-demo.ts` creating one country, 2 regions, 3 kitchens, 6 schools with 3 classes each, enrolment figures, supply links and one user per role with passwords written only to `.env.local`.
+**Done when:** `npm run db:reset && npm run seed` gives a database where each demo user can sign in; running the loader twice changes nothing.
+
+### T07 App shell · medium
+**Read:** architecture §3, §4, §6.
+**Do:** Sign-in screen (Supabase Auth, email or login name plus password, see architecture §6). Session kept across restarts. Fetch `my_permissions` and the user's places; a `useCan(permission, placeId?)` hook. Layout with bottom navigation on phones and side navigation on wide screens, items shown by permission. A place picker for users who reach more than one reporting place. Language switch. All text through i18next; place-type labels from the database. Empty placeholder pages for each module.
+**Done when:** each demo user signs in and sees only their own navigation items; Vitest covers `useCan`; no hard-coded "kitchen" or "school" string in `app/src` (add a lint rule or test that greps for it).
+
+---
+
+## Phase 1: Offline
+
+### T08 Local store and first pull · hard
+**Read:** architecture §5, data model §8.
+**Do:** SQL function `sync_pull(cursors jsonb)` as specified, driven by a table registry (name, reference or transaction, place column or lookup) so later tasks register tables in one line. Dexie database with stores mirroring the synced tables so far, plus `sync_state` and `my_permissions`. `pull()` in `app/src/sync/` that pages until done and stores cursors. Called on sign-in.
+**Done when:** pgTAP: `sync_pull` returns only rows the caller reaches, includes soft-deleted rows, honours cursors and the per-call cap. Vitest with fake-indexeddb: two pulls in a row store each row once; a row changed on the server is updated locally.
+
+### T09 Outbox and push · hard
+**Read:** architecture §5, data model §7 (sync_mutation).
+**Do:** `sync_mutation` table. SQL function `sync_push(mutations jsonb)` exactly as specified: idempotent by mutation id, permission check per record through a per-table rule in the registry, sets `app.reason` and `app.mutation_id` for the audit trigger, returns a result per record (`applied`, `overwrote`, `rejected` with reason), never raises for one bad record. Tables are writable from the app only through this function: remove direct insert/update/delete grants on synced tables from `authenticated`. App side: `write(table, row, {reason})` that updates the local store and appends to the outbox in one transaction; `push()` sending batches of 50 oldest first and clearing acknowledged records.
+**Done when:** pgTAP: same mutation sent twice is applied once; a mutation outside the user's reach is `rejected` and the next one in the batch is still applied; stale `base_version` gives `overwrote` and both versions are in the audit log. Vitest: a local write is in the store and outbox together or in neither.
+
+### T10 Sync loop and status · medium
+**Do:** A sync controller that runs push then pull on app start, on the browser's `online` event, 2 seconds after any local write, and every 5 minutes; one run at a time; backs off on failure. A status element always visible in the layout: unsent count, last sent time, offline mark. A screen listing rejected records with reason and a discard button. Online-only pages show a "needs connection" state when offline.
+**Done when:** Vitest for the controller's scheduling and back-off with a mocked clock; manual check noted in the task: with network off in dev tools, writes count up; turning it on drains them.
+
+### T11 Installable app · medium
+**Read:** architecture §9.
+**Do:** `vite-plugin-pwa` with a service worker that precaches the app so it opens with no connection. Manifest with name and icons from configuration. An update prompt when a new version is deployed (never auto-reload over unsent form input). On iPhone Safari when not installed, show a blocking explainer on how to add to home screen. Ask for persistent storage (`navigator.storage.persist()`) after sign-in.
+**Done when:** Playwright: load once, go offline, reload, the app shell renders and the signed-in user is still signed in.
+
+### T12 Offline end-to-end test · medium
+**Do:** Playwright test harness against local Supabase with demo seed: helpers to sign in as a role, go offline and online, wait for the outbox to drain, and query the database. One test using a scratch synced table (or `place.name` as admin): edit offline, reload the page while offline, come online, row is on the server.
+**Done when:** `npm run e2e` passes in CI mode, twice in a row.
+
+---
+
+## Phase 2: The daily report
+
+### T13 Daily report tables and rules · hard
+**Read:** data model §3, spec §4.2.
+**Do:** Migrations for `metric`, `menu_option`, `daily_report`, `count_line`; sync columns, audit, registry entries. Read policy: `daily.view` at the report's place for reports, at the line's place for count lines. Write rule used by `sync_push`: the edit rules in data model §3 (correction window, reason required once submitted, no future dates, line's place must be supplied by the report's place on that date). Extend the config loader for metrics.
+**Done when:** pgTAP: chef writes today and 3 days ago, refused 4 days ago; manager writes any day; change to a submitted report without reason refused, with reason applied and reason in audit; teacher reads only own school's lines; a line for a class the kitchen does not supply is refused.
+
+### T14 The day's entry screen: counts · medium
+**Read:** spec §4.2 and §4.6 (TR-2).
+**Do:** In `modules/daily`: date control defaulting to today with previous and next day; the schools the kitchen supplies as collapsible groups, each class a row with a large numeric input and its enrolment shown faintly beside it; school and grand totals; menu chips; note; a Save draft that happens automatically on every change, and a Submit button. Reads and writes the local store only. Shows the day's state: draft, submitted, sent to server or not.
+**Done when:** Vitest for totals and for the mapping from form to `daily_report` and `count_line` rows; Playwright: chef enters a day offline, submits, comes online, rows are on the server with status `submitted`.
+
+### T15 Corrections and history · medium
+**Do:** Opening a submitted day shows it read-only with an Edit button. Editing then saving asks for a reason (required) and sends it with every changed row. Outside the correction window the chef sees why editing is unavailable. A History panel on the day listing changes from `audit_log` (online only): who, when, what changed from and to, reason. Managers reach any kitchen's day through the place picker.
+**Done when:** Playwright: chef corrects yesterday with a reason; manager sees the change in History with old and new values.
+
+### T16 Own history list · easy
+**Do:** A list of the last 60 days for the current kitchen from the local store: date, total served, state, tap to open. Works offline.
+**Done when:** Vitest for the list query; visible offline in Playwright.
+
+---
+
+## Phase 3: Stock
+
+### T17 Items, units, vendors, prices · medium
+**Read:** data model §4.
+**Do:** Migrations for `uom`, `item_category`, `item`, `item_place_setting`, `item_price`, `vendor`, `vendor_category`; sync, audit, registry. Read: any signed-in user reaching the relevant place. Write: `admin.items`. Function `item_setting(item_id, place_id, column)` nearest ancestor wins. Function `item_price_on(item_id, place_id, day)`. Extend config loader and demo seed (about 20 items across the three categories, with prices).
+**Done when:** pgTAP for nearest-ancestor settings, price by date, and write refusal for non-admins.
+
+### T18 Stock ledger and sums · hard
+**Read:** data model §4 (stock_movement and Derived).
+**Do:** Migration for `stock_movement` with the sign check per kind; sync, audit, registry. Read: `stock.view` at the place. Write through `sync_push`: `consumption` and `receipt` follow the daily report's edit rules (same window, reason once the day is submitted); `opening`, `adjustment`, `wastage` need `stock.adjust`. Trigger refusing a change of `uom_code` on an item that has movements. `stock_balance` view, `stock_daily` and `stock_usage` functions. In `app/src/modules/stock/sums.ts`, the same sums over local rows. One shared JSON fixture of movements with expected results, used by both the pgTAP test and the Vitest test.
+**Done when:** both test suites pass on the shared fixture, including: a correction to an old movement changes every later closing balance; soft-deleted movements are ignored; opening for a day equals closing of the day before.
+
+### T19 Stock on the day's screen · medium
+**Do:** Add two sections to the day's entry screen. **Used today:** items the kitchen has in stock or has used in the last 14 days first, then a search for the rest; each with quantity input, unit shown, and balance after. **Received today:** add rows of item, quantity, vendor (from the vendor list, or type a new name which creates a vendor pending admin review), optional unit cost. Writes `stock_movement` rows linked to the report.
+**Done when:** Playwright: chef records usage and a receipt offline; after sync, `stock_daily` on the server shows them; the balance shown on the device equals `stock_balance` on the server.
+
+### T20 Stock screens · medium
+**Do:** In `modules/stock`: balances list per kitchen (item, balance, unit, red when below reorder level or negative), filter by category; item detail with the ledger for a date range showing opening, each movement, closing; an "Opening stock / adjustment" form for those with `stock.adjust`. Local store for the user's own kitchen, server for managers looking across kitchens.
+**Done when:** Vitest for the ledger view model; Playwright: manager records an adjustment with a note and the balance changes.
+
+---
+
+## Phase 4: Watching
+
+### T21 Report functions · hard
+**Read:** data model §6 (Report functions).
+**Do:** `count_summary`, `count_vs_target`, `entry_calendar` as SQL functions, security invoker, with indexes that make them fast on a year of data for 50 kitchens (add a seed script generating that volume and note timings in the task's commit message). Working-day logic in one function `is_working_day(place_id, day)`. Only `submitted` reports count.
+**Done when:** pgTAP on a small hand-checked fixture for each grain and grouping, week boundaries (ISO weeks), enrolment changing mid-range, exceptions closing and opening days; a teacher calling `count_summary` gets only their school; each function returns in under 500 ms on the volume seed.
+
+### T22 Alerts · hard
+**Read:** data model §6 (alert, notification, how each is raised).
+**Do:** `alert` and `notification` tables with policies; notification in the sync registry. Functions `raise_missing_entries()`, `check_low_stock(place_id, item_id)`, `check_high_usage(report_id)`, `check_over_target(report_id)`, each idempotent through the unique key and each resolving its own alerts when the condition clears. Every function that depends on the time takes an optional `p_now timestamptz default now()` so tests can fix the clock. Wire them: `pg_cron` every 30 minutes for missing entries; trigger on movement write for low stock; on report submit for the other two. Each new alert creates notifications for users with `daily.enter` at the place (missing entry, low stock) and `watch.view` above it.
+**Done when:** pgTAP with a frozen clock helper: missing entry raised after cut-off in the place's time zone, not before, not on a closed day, resolved when the report arrives; high usage not raised with fewer than 7 days of history; running each function twice creates no duplicates.
+
+### T23 Dashboard · medium
+**Read:** spec §4.5.
+**Do:** In `modules/watch`: filter bar (place tree picker limited to the user's reach, date range with presets today/week/month/quarter/year/custom, grain). Tiles: served today, percentage of enrolment, kitchens reported today out of expected, open alerts. Charts: served over time (line), by school and by kitchen (bar), stock used by item (bar) with kitchen filter. Table of current balances. Online only, TanStack Query, sensible caching.
+**Done when:** Vitest for the mapping from function results to chart series; Playwright: admin sees all, manager sees only their region's totals.
+
+### T24 Calendar · easy
+**Do:** Month grid per kitchen from `entry_calendar`: entered green, missing red, non-working grey, future blank; tap a day to open it. For admins a compact all-kitchens view: one row per kitchen, one cell per day of the month.
+**Done when:** Playwright: a seeded missing day shows red and opens the entry screen for that date.
+
+### T25 Alerts inbox and notifications · easy
+**Do:** Bell in the layout with unread count from the local `notification` store. List of notifications; tapping goes to the day, item or invoice. For `watch.view` users an Alerts page: filter by kind and place, acknowledge.
+**Done when:** Playwright: chef with a missing day sees the notification after sync and it opens the right date.
+
+### T26 Copy, download, and the teacher page · easy
+**Do:** A shared `<DataTable>` in `ui/` used by every table in `modules/watch` and `modules/stock`, with Copy (tab-separated to clipboard), CSV and XLSX buttons (SheetJS, loaded only when used). File names carry the report name and date range. Exports contain the data rows behind the view, not only the visible page.
+**Done when:** Vitest: CSV escaping of commas, quotes and newlines; XLSX numbers are numbers and dates are dates. A teacher-only page "My school" (served per day and class, trend chart, no edit controls) is built on the same table and chart parts and covered by a Playwright check that no input or edit button is present.
+
+---
+
+## Phase 5: Requests and invoices
+
+### T27 Requisition tables and status rules · hard
+**Read:** data model §5.
+**Do:** Migrations for `requisition`, `requisition_line`; sync, audit, registry. Trigger enforcing the allowed status moves and who may make them. Lines editable only in `draft` by the requester, and `qty_approved` only by `req.approve` while `submitted`.
+**Done when:** pgTAP walks every allowed move and at least six forbidden ones (chef approving, editing lines after submit, skipping from draft to approved, and so on).
+
+### T28 Requisition form · medium
+**Do:** In `modules/procurement`: New request: choose category and period; the form lists that category's items with current balance (from local sums, with "as of" time), average daily use over the last 28 days, and a quantity input. Save draft, Submit. List of own requests with status. Works offline up to submit; submission is queued like any write.
+**Done when:** Playwright: chef drafts offline, submits, comes online; status `submitted` on the server; `stock_on_hand` matches the balance at creation.
+
+### T29 Approval · medium
+**Do:** Approvals page for `req.approve`: queue of submitted requests; detail with requested quantities, editable approved quantities, vendor picker filtered by category, Approve, or Reject with a required note. Chef sees the decision and note; a rejected request can be reopened as a draft.
+**Done when:** Playwright: full path chef submits, admin changes one quantity and approves, chef sees approved quantities.
+
+### T30 Email to vendor · medium
+**Do:** `outbound_message` table. Edge Function `send-requisition`: checks the caller has `req.approve` at the place and the request is `approved`, renders a plain HTML email (programme name, kitchen, period, table of item, quantity, unit) in the vendor's place language, sends through the email provider, logs the message, sets status `sent`. Provider key from function secrets; a dry-run mode for local and tests that logs instead of sending. A Send button and a preview on the approved request.
+**Done when:** function test in dry-run: unauthorised caller refused; not-approved request refused; success writes `outbound_message` and moves status.
+
+### T31 Invoices with photo · medium
+**Do:** Migrations for `invoice`, `invoice_line`; sync, audit, registry; `invoices` bucket and its policies. Form: vendor, number, date, total, lines (item, quantity, unit price, line total calculated), optional link to a request, photo from camera or file (resized on the device to at most 1600 px on the long side). `blob_queue` upload as in architecture §5. Option on save: "also record these as stock received", which creates receipt movements linked to the invoice.
+**Done when:** Playwright: invoice with photo created offline; after sync the row exists, the image is in Storage and opens for an admin, and is refused for a chef of another kitchen.
+
+### T32 Price check · medium
+**Read:** data model §5 (flags).
+**Do:** Trigger setting `flags` as specified and raising or resolving the `invoice_flag` alert. On the invoice screen: flagged lines show the standard price and the percentage over. Invoices list with a "flagged only" filter. Admin can mark `reviewed` with a note.
+**Done when:** pgTAP: line 11% over standard is flagged at 10% tolerance, 9% is not; price list change on a later date does not re-flag old invoices; totals mismatch flagged; fixing the line clears the flag and resolves the alert.
+
+---
+
+## Phase 6: Admin and shipping
+
+### T33 Users and assignments · medium
+**Do:** Edge Function `invite-user` (needs `admin.users`): creates the auth user with a temporary password or invite link, the profile and the first assignment. Admin page: list, create, deactivate, reset password, add and remove assignments (role and place). Deactivating blocks sign-in and sync at once.
+**Done when:** function tests for permission and for a duplicate email; Playwright: admin creates a chef for a kitchen, that chef signs in and reaches only that kitchen.
+
+### T34 Places admin · medium
+**Do:** Tree view of places with add, rename, move, deactivate. On a kitchen: which schools it supplies, with dates. On a school or class: enrolment with a start date (adding a new figure closes the previous one). Calendar exceptions per place. Working weekdays, time zone, currency and language at country level.
+**Done when:** Playwright: admin adds a school with two classes and enrolment, links it to a kitchen; after sync the chef's entry screen shows it.
+
+### T35 Items, prices, menus admin · easy
+**Do:** CRUD pages for categories, items (unit fixed after first movement), reorder level and usage factor per kitchen or region, price list with start dates, vendors (including approving vendors typed in by chefs), menu options per country, and the settings in `app_setting`.
+**Done when:** Playwright: admin adds an item with a price; it appears in the chef's list after sync.
+
+### T36 Second language and second country · medium
+**Read:** TR-7.
+**Do:** Add one full second language file (French) to prove nothing is hard-coded, including number and date formats by locale and currency display by place. Extend the demo seed with a second country in a different time zone, currency and language. Fix whatever breaks.
+**Done when:** Playwright in the second country's chef account: screen in French, today's date is that country's date, prices in its currency; a test fails if any key is missing from a language file.
+
+### T37 Deploy and backups · medium
+**Do:** `docs/deploy.md`: create the Supabase project, apply migrations, set function secrets, schedule cron jobs, create the first admin; build and deploy `app/` to Cloudflare Pages with environment variables; custom domain. A scheduled weekly export of the `invoices` bucket. A restore drill written down and carried out once against a scratch project. Security pass: confirm no table lacks row-level security (a pgTAP test that fails if any does), no service key in the app bundle, Storage bucket private.
+**Done when:** a scratch deployment works end to end from the document alone; the row-level-security coverage test is in the suite.
+
+### T38 New-project playbook and second configuration · hard
+**Do:** `docs/new-project.md`: the steps to take the kit to a new client, from copying the config file to the first demo. Prove it by writing a second, different configuration, `config/clinic.example.json` (district → clinic → ward; counts `patients_seen`; stock of medical supplies; roles nurse, district officer, admin), loading it into a fresh database, and running the whole test suite against it with fixtures switched by an environment variable. List every place where the feeding programme had leaked into code and fix it.
+**Done when:** the full suite passes under both configurations; the playbook's steps were followed literally to produce the second one.
+
+### T39 Store apps · hard
+**Read:** architecture §1 (the wrapper notes) and §9. Depends on T11 and T37. Needs from the owner before starting: Apple and Google developer accounts, and a Mac or a cloud build service for the iPhone build.
+**Do:** Add Capacitor to `app/` with Android and iOS projects. Per-client build settings (app id, name, icon, splash, server address) read from the client's config file, so one command builds a given client's apps. The bundled web build runs inside the wrapper; the service worker and the browser install prompts from T11 are switched off there. Camera and file picking for invoice photos work through the wrapper. Sign-in session survives app restarts. Confirm by test, not assumption, that unsent entries in the local store survive the app being closed, the phone restarting, and two weeks without opening on each platform; if the web store is not safe on either, move the local store behind a small interface onto the wrapper's SQLite storage and say so in the report. A version check: the app sends its version with `sync_push`, and the server answers "update required" below a minimum set in `app_setting`, which the app shows as a blocking screen that still lets unsent entries be sent. `docs/store-release.md`: signing, building, listing text, privacy details the stores ask for, review notes with a demo account, and how to release an update.
+**Done when:** a signed Android build and an iPhone build installed through each store's test channel (internal testing, TestFlight) pass the offline entry flow by hand on a real device, with the results written in `docs/store-release.md`; Vitest covers the version check; the browser version still passes `npm run e2e`.
+
+---
+
+## Requirement coverage
+
+| Source | Tasks |
+|---|---|
+| DE-1, DE-2, DE-3 | T14 |
+| DE-4, DE-5, DE-6 | T17, T19 |
+| DE-7, DE-8 | T05, T13, T15 |
+| DE-9 | T08–T12 |
+| SM-1, SM-2, SM-3 | T18, T20 |
+| SM-4 | T03, T13, T18 |
+| SM-5 | T22 |
+| FM-1, FM-2, FM-3 | T21, T23 |
+| FM-4 | T22, T25 |
+| FM-5 | T24 |
+| PR-1, PR-2, PR-3 | T28 |
+| PR-4 | T27, T29 |
+| PR-5 | T30 |
+| AD-1 to AD-5 | T21, T23 |
+| AD-6 | T23, T26 |
+| UA-1 to UA-5 | T04, T26 (teacher page), T33, T34, T35 |
+| UA-6 | T05, T15 |
+| TR-1 | T11, T39 |
+| TR-2 | T14, T19 |
+| TR-3, TR-4 | T08–T12, T16 |
+| TR-5 | T04, T37 |
+| TR-6 | T26 |
+| TR-7 | T36 |
+| TR-8 | T13, T14, T35 |
+| TR-9 | T17, T35 |
+| TR-10 | T31 |
+| TR-11 | T32 |
