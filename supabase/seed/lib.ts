@@ -35,6 +35,12 @@ export function connection(): { url: string; serviceKey: string; anonKey: string
   return { url, serviceKey, anonKey }
 }
 
+/** True for a Supabase URL on this machine (the local stack). */
+export function isLocalUrl(url: string): boolean {
+  const host = new URL(url).hostname
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1' || host.endsWith('.localhost')
+}
+
 export function adminClient(): SupabaseClient {
   const { url, serviceKey } = connection()
   return createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
@@ -61,13 +67,25 @@ export async function tableExists(db: SupabaseClient, table: string): Promise<bo
  * `version` and `updated_at` on every write, so an unconditional upsert would
  * change them on each run. Returns how many rows were written.
  */
+/** Rows asked for per read; the API may return fewer (its row cap). */
+const PAGE = 1000
+
 export async function upsertChanged(db: SupabaseClient, table: string, keyCols: string[], rows: Row[]): Promise<number> {
   if (rows.length === 0) return 0
   const cols = Object.keys(rows[0])
-  const { data, error } = await db.from(table).select(cols.join(',')).limit(10000)
-  if (error) throw new Error(`${table}: ${error.message}`)
   const keyOf = (r: Row) => keyCols.map((k) => String(r[k])).join('\u0000')
-  const stored = new Map((data as unknown as Row[]).map((r) => [keyOf(r), r]))
+  // Page through what is stored: the API returns at most its row cap per request.
+  const stored = new Map<string, Row>()
+  // A short page does not prove the end (the cap may be lower), so stop only on an empty one.
+  for (let from = 0; ; ) {
+    let q = db.from(table).select(cols.join(','))
+    for (const k of keyCols) q = q.order(k)
+    const { data, error } = await q.range(from, from + PAGE - 1)
+    if (error) throw new Error(`${table}: ${error.message}`)
+    if (data.length === 0) break
+    for (const r of data as unknown as Row[]) stored.set(keyOf(r), r)
+    from += data.length
+  }
   const changed = rows.filter((r) => {
     const old = stored.get(keyOf(r))
     return !old || !cols.every((c) => isDeepStrictEqual(old[c] ?? null, r[c] ?? null))
@@ -84,12 +102,29 @@ export function readEnvFile(path: string): Record<string, string> {
   return Object.fromEntries(
     readFileSync(path, 'utf8')
       .split(/\r?\n/)
-      .map((l) => l.match(/^([A-Za-z0-9_]+)=(.*)$/))
+      .map((l) => l.match(/^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=(.*)$/))
       .filter((m): m is RegExpMatchArray => !!m)
-      .map((m) => [m[1], m[2]]),
+      .map((m) => [m[1], m[2].trim()]),
   )
 }
 
-export function writeEnvFile(path: string, vars: Record<string, string>): void {
-  writeFileSync(path, Object.entries(vars).map(([k, v]) => `${k}=${v}`).join('\n') + '\n')
+/**
+ * Set KEY=value lines in a dotenv file: a line already setting the key
+ * (`KEY=` or `export KEY=`) is replaced where it stands, new keys go at the
+ * end, and every other line (comments, blanks, other settings) stays as it is.
+ */
+export function setEnvVars(path: string, vars: Record<string, string>): void {
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : ''
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text === '' ? [] : text.replace(/\r?\n$/, '').split(/\r?\n/)
+  const left = new Map(Object.entries(vars))
+  const out = lines.map((line) => {
+    const m = line.match(/^(\s*(?:export\s+)?)([A-Za-z0-9_]+)\s*=/)
+    if (!m || !left.has(m[2])) return line
+    const value = left.get(m[2])!
+    left.delete(m[2])
+    return `${m[1]}${m[2]}=${value}`
+  })
+  for (const [k, v] of left) out.push(`${k}=${v}`)
+  writeFileSync(path, out.join(eol) + eol)
 }

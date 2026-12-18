@@ -11,7 +11,7 @@ A reusable kit for field-operations MIS projects (daily entry on phones, stock, 
 - Do one task. Do not start the next, and do not "improve" things outside it.
 - Table and column names come from `docs/03-data-model.md`. If the task cannot be done with the model as written, stop and report the problem. Do not invent tables or columns.
 - Database changes go in a new numbered file in `supabase/migrations/`. Never edit a migration that is already committed.
-- Every new table: row-level security on, policies that call `can()`, sync columns and audit trigger where the data model marks S and A, an entry in the sync registry, and pgTAP tests for who can and cannot read and write it.
+- Every new table: row-level security on, policies that call `can()`, sync columns and audit trigger where the data model marks S and A (an audited table also gets a line in `audit_read_permission()`, or nobody can read its history), an entry in the sync registry, and pgTAP tests for who can and cannot read and write it.
 - The app writes synced tables only through `sync_push`. No direct inserts or updates from the app.
 - Field screens (`modules/daily`, own-kitchen parts of `stock` and `procurement`) read and write the local store only.
 - A module imports from `core`, `sync` and `ui`, never from another module.

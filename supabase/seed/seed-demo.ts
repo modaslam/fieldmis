@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ROOT, adminClient, readEnvFile, stableId, upsertChanged, writeEnvFile } from './lib.ts'
+import { ROOT, adminClient, connection, isLocalUrl, readEnvFile, setEnvVars, stableId, upsertChanged } from './lib.ts'
 
 type Row = Record<string, unknown>
 
@@ -67,7 +67,7 @@ async function ensureUsers(db: SupabaseClient, log: (m: string) => void): Promis
   const existing = new Map(data.users.map((u) => [u.email, u.id]))
   const env = readEnvFile(ENV_FILE)
   const ids = new Map<string, string>()
-  let touched = false
+  const changed: Record<string, string> = {}
   for (const u of DEMO_USERS) {
     const email = demoEmail(u.login)
     const known = existing.get(email)
@@ -84,11 +84,10 @@ async function ensureUsers(db: SupabaseClient, log: (m: string) => void): Promis
       ids.set(u.login, created.user.id)
       log(`user ${email}: created`)
     }
-    env[passwordVar(u.login)] = password
-    env[`DEMO_${u.login.toUpperCase()}_EMAIL`] = email
-    touched = true
+    changed[passwordVar(u.login)] = password
+    changed[`DEMO_${u.login.toUpperCase()}_EMAIL`] = email
   }
-  if (touched) writeEnvFile(ENV_FILE, env)
+  if (Object.keys(changed).length > 0) setEnvVars(ENV_FILE, changed)
   return ids
 }
 
@@ -110,6 +109,14 @@ export async function seedDemo(db: SupabaseClient, log: (m: string) => void = co
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // Demo users include an admin with a password on this machine: never put
+  // them in a real project by accident.
+  const { url } = connection()
+  if (!isLocalUrl(url) && !process.argv.includes('--allow-remote')) {
+    console.error(`Refusing to write demo data to ${new URL(url).host}: not a local stack. ` +
+      'Pass --allow-remote if this really is a throwaway project.')
+    process.exit(1)
+  }
   seedDemo(adminClient()).catch((e) => {
     console.error(e instanceof Error ? e.message : e)
     process.exit(1)
