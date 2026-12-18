@@ -110,6 +110,23 @@
     "submit": "Submit",
     "reason": "Reason for the change",
     "saveCorrection": "Save correction",
+    "edit": "Edit",
+    "cancelEdit": "Cancel",
+    "outsideWindow": "This day can no longer be edited here. Days can be corrected for {{days}} days; ask a manager to change it.",
+    "noPermission": "You cannot edit this day.",
+    "history": {
+      "show": "History",
+      "title": "History",
+      "offline": "History needs a connection.",
+      "failed": "History could not be loaded.",
+      "empty": "No changes recorded yet.",
+      "none": "nothing",
+      "someone": "Someone",
+      "by": "{{who}}",
+      "reason": "Reason: {{reason}}",
+      "change": "{{what}}: {{from}} → {{to}}",
+      "field": { "status": "State", "note": "Note", "menu": "Menu" }
+    },
     "status": {
       "none": "Not started",
       "draft": "Draft saved",

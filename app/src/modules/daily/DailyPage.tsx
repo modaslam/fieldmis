@@ -14,7 +14,36 @@ import {
   cacheMetrics, existingOf, readDay, readLayout, readMetric, saveRows, unsentFor,
   type DayRows, type StoredReport,
 } from './dailyStore'
+import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
+import HistoryPanel from './HistoryPanel'
 import { useLive } from './useLive'
+
+const WINDOW_KEY = 'fieldmis.correctionWindowDays'
+
+/** The correction window, kept from the last time the app was online. */
+function useCorrectionWindow(): number {
+  const online = useOnline()
+  const [days, setDays] = useState(() => {
+    const kept = Number(localStorage.getItem(WINDOW_KEY))
+    return Number.isInteger(kept) && kept >= 0 && localStorage.getItem(WINDOW_KEY) !== null ? kept : DEFAULT_CORRECTION_WINDOW_DAYS
+  })
+  useEffect(() => {
+    if (!online) return
+    void (async () => {
+      try {
+        const { data } = await supabase.from('app_setting').select('value').eq('key', 'correction_window_days').maybeSingle()
+        const n = Number(data?.value)
+        if (data && Number.isInteger(n) && n >= 0) {
+          localStorage.setItem(WINDOW_KEY, String(n))
+          setDays(n)
+        }
+      } catch (e) {
+        console.warn('correction window', e)
+      }
+    })()
+  }, [online])
+  return days
+}
 
 export default function DailyPage() {
   const { t } = useTranslation()
@@ -78,7 +107,11 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   const { t } = useTranslation()
   const mayEnter = useCan('daily.enter', kitchenId)
   const mayCorrect = useCan('daily.correct', kitchenId)
-  const canEdit = mayEnter || mayCorrect
+  const windowDays = useCorrectionWindow()
+  const refusal = editRefusal({ day, today: todayLocal(), windowDays, mayEnter, mayCorrect })
+  const canEdit = refusal === null
+  const [editing, setEditing] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
   const layout = useLive(() => readLayout(db), [db])
   const rows = useLive(() => readDay(db, kitchenId, day), [db, kitchenId, day])
   const sent = useLive(async () => unsentFor(db, await readDay(db, kitchenId, day)), [db, kitchenId, day])
@@ -143,6 +176,13 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
     await save('submitted', reason.trim())
     setReason('')
     setEdits(null)
+    setEditing(false)
+  }
+  const cancelEdit = () => {
+    unsaved.current = false
+    setReason('')
+    setEdits(null)
+    setEditing(false)
   }
 
   const setValue = (placeId: string, v: string) => change({ ...form, values: { ...form.values, [placeId]: v } })
@@ -157,7 +197,7 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   })
 
   if (!layout || !rows) return <p className="mt-4">{t('layout.loading')}</p>
-  const lock = !canEdit
+  const lock = !canEdit || (submitted && !editing)
 
   return (
     <div className="mt-3 space-y-4">
@@ -230,7 +270,18 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
           {t('daily.submit')}
         </button>
       )}
-      {!lock && submitted && (
+      {refusal && (
+        <p role="note" data-testid="edit-refusal" className="rounded bg-amber-50 p-2 text-amber-900">
+          {refusal === 'window' ? t('daily.outsideWindow', { days: windowDays }) : t('daily.noPermission')}
+        </p>
+      )}
+      {canEdit && submitted && !editing && (
+        <button type="button" onClick={() => setEditing(true)}
+          className="min-h-14 w-full rounded border border-teal-700 text-lg font-semibold text-teal-800">
+          {t('daily.edit')}
+        </button>
+      )}
+      {canEdit && submitted && editing && (
         <div className="space-y-2">
           <label className="block">
             <span className="mb-1 block font-medium">{t('daily.reason')}</span>
@@ -241,6 +292,24 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
             className="min-h-14 w-full rounded bg-teal-700 text-lg font-semibold text-white disabled:opacity-40">
             {t('daily.saveCorrection')}
           </button>
+          <button type="button" onClick={cancelEdit} className="min-h-12 w-full rounded border border-slate-300">
+            {t('daily.cancelEdit')}
+          </button>
+        </div>
+      )}
+
+      {stored && submitted && (
+        <div>
+          <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}
+            className="min-h-12 w-full rounded border border-slate-300">
+            {t('daily.history.show')}
+          </button>
+          {showHistory && (
+            <div className="mt-2">
+              <HistoryPanel reportId={stored.id} places={layout.places} options={layout.options}
+                refreshKey={String(sent?.pending ?? 0)} />
+            </div>
+          )}
         </div>
       )}
     </div>
