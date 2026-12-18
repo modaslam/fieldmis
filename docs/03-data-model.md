@@ -124,7 +124,7 @@ Unique `(place_id, report_date)` where not deleted.
 **item** (S, A): `id`, `category_id`, `name`, `uom_code`, `active`. The unit of an item with any movement cannot be changed.
 **item_place_setting** (S, A): `item_id`, `place_id` (a stock-holding place, or an ancestor to set a default), `reorder_level numeric null`, `high_usage_factor numeric null`. Nearest ancestor wins.
 **item_price** (S, A): `id`, `item_id`, `place_id` (country or region), `price numeric`, `currency_code`, `valid_from date`, `valid_to date null`.
-**vendor** (S, A): `id`, `place_id` (country or region served), `name`, `email null`, `phone null`, `active`. **vendor_category**: `vendor_id`, `category_id`.
+**vendor** (S, A): `id`, `place_id` (country or region served), `name`, `email null`, `phone null`, `active`. **vendor_category** (S, A): `id`, `vendor_id`, `category_id`. Unique `(vendor_id, category_id)` where not deleted. It has an `id` and sync columns because the device keeps it (the vendor list on the day's screen is filtered by category); its place is its vendor's.
 
 **stock_movement** (S, A)
 | column | type | note |
