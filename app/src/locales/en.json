@@ -21,6 +21,22 @@
     "loading": "Loading…",
     "nothing": "Nothing is assigned to you yet."
   },
+  "sync": {
+    "offline": "Offline",
+    "unsent_one": "{{count}} unsent",
+    "unsent_other": "{{count}} unsent",
+    "lastSent": "Last sent {{time}}",
+    "never": "never",
+    "rejected_one": "{{count}} refused",
+    "rejected_other": "{{count}} refused",
+    "rejectedTitle": "Refused records",
+    "noRejected": "Nothing was refused.",
+    "noReason": "No reason given.",
+    "discard": "Discard",
+    "back": "Back",
+    "needsConnection": "Needs a connection",
+    "needsConnectionHint": "This page works only online. It will load when you are back online."
+  },
   "placeholder": { "soon": "This page is not built yet." },
   "language": { "en": "English" }
 }

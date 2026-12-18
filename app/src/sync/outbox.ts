@@ -15,6 +15,14 @@ export interface WriteOptions {
   op?: 'upsert' | 'delete'
 }
 
+const writeListeners = new Set<() => void>()
+
+/** Calls `fn` after every local write (the sync loop schedules a push). */
+export function onLocalWrite(fn: () => void): () => void {
+  writeListeners.add(fn)
+  return () => void writeListeners.delete(fn)
+}
+
 /**
  * Saves `row` (its id and the columns being set) to the local store and the
  * outbox. A row without an id is new and gets one. Returns the row as stored.
@@ -32,7 +40,7 @@ export async function write(
     for (const [k, v] of Object.entries(row)) if (!SERVER_COLUMNS.includes(k)) sent[k] = v
   }
 
-  return db.transaction('rw', db.table(table), db.table('outbox'), async () => {
+  const stored = await db.transaction('rw', db.table(table), db.table('outbox'), async () => {
     const existing = (await db.table(table).get(id)) as Record<string, unknown> | undefined
     if (op === 'delete' && !existing) throw new Error(`write: no ${table} row ${id} to delete`)
 
@@ -54,6 +62,8 @@ export async function write(
     await db.table('outbox').add(record)
     return stored
   })
+  for (const fn of writeListeners) fn()
+  return stored
 }
 
 /**

@@ -10,18 +10,24 @@ import StockPage from '../modules/stock/StockPage'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
 import AdminPage from '../modules/admin/AdminPage'
+import OnlineOnly from '../ui/OnlineOnly'
+import { localStoreFor } from '../sync/localStore'
+import SyncStatus from './SyncStatus'
+import RejectedPage from './RejectedPage'
 
 const PAGES: Record<string, ReactNode> = {
   daily: <DailyPage />,
   stock: <StockPage />,
   procurement: <ProcurementPage />,
-  watch: <WatchPage />,
-  admin: <AdminPage />,
+  watch: <OnlineOnly><WatchPage /></OnlineOnly>,
+  admin: <OnlineOnly><AdminPage /></OnlineOnly>,
 }
 
 export default function Layout() {
   const { t } = useTranslation()
-  const { signOut } = useAuth()
+  const { signOut, session } = useAuth()
+  const db = session ? localStoreFor(session.user.id) : null
+  const [showRejected, setShowRejected] = useState(false)
   const { access, ready, place, types } = useAccess()
   const items = visibleNav(access)
   const [picked, setPicked] = useState<string | null>(null)
@@ -56,8 +62,12 @@ export default function Layout() {
             </button>
           </div>
         </header>
+        <div className="border-b border-slate-200 px-3 py-2">
+          <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
+        </div>
         <main className="flex-1">
-          {!ready ? <p className="p-4">{t('layout.loading')}</p>
+          {showRejected && db ? <RejectedPage db={db} onBack={() => setShowRejected(false)} />
+            : !ready ? <p className="p-4">{t('layout.loading')}</p>
             : current ? PAGES[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
         </main>
       </div>
