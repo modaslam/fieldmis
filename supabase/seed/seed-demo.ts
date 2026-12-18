@@ -1,0 +1,117 @@
+// Demo data: one country, 2 regions, 3 kitchens, 6 schools with 3 classes each,
+// enrolment figures, supply links, and one user per role. Safe to run again.
+// Passwords are written only to .env.local at the repository root (git-ignored).
+//
+//   npx tsx supabase/seed/seed-demo.ts
+import { randomBytes } from 'node:crypto'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { ROOT, adminClient, readEnvFile, stableId, upsertChanged, writeEnvFile } from './lib.ts'
+
+type Row = Record<string, unknown>
+
+const ENV_FILE = resolve(ROOT, '.env.local')
+const FROM = '2026-01-01'
+
+const id = (name: string) => stableId(name)
+
+// ---- places ---------------------------------------------------------------
+
+export function demoPlaces(): { levels: Row[][]; links: Row[]; targets: Row[] } {
+  const country: Row = {
+    id: id('country'), type_key: 'country', parent_id: null, name: 'Demoland', code: 'DL',
+    timezone: 'Africa/Nairobi', currency_code: 'KES', locale: 'en', working_weekdays: [1, 2, 3, 4, 5],
+  }
+  const regions: Row[] = ['North', 'South'].map((n) => ({ id: id(`region:${n}`), type_key: 'region', parent_id: id('country'), name: n, code: n[0] }))
+  const kitchenSpec = [
+    { name: 'Kitchen 1', region: 'North', schools: ['School 1', 'School 2'] },
+    { name: 'Kitchen 2', region: 'North', schools: ['School 3'] },
+    { name: 'Kitchen 3', region: 'South', schools: ['School 4', 'School 5', 'School 6'] },
+  ]
+  const kitchens: Row[] = kitchenSpec.map((k, i) => ({ id: id(`kitchen:${k.name}`), type_key: 'kitchen', parent_id: id(`region:${k.region}`), name: k.name, code: `K${i + 1}` }))
+  const schools: Row[] = []
+  const classes: Row[] = []
+  const links: Row[] = []
+  const targets: Row[] = []
+  let n = 0
+  for (const k of kitchenSpec) {
+    for (const s of k.schools) {
+      schools.push({ id: id(`school:${s}`), type_key: 'school', parent_id: id(`region:${k.region}`), name: s, code: `S${s.slice(-1)}` })
+      links.push({ id: id(`link:${k.name}:${s}`), kind: 'supplies', from_place_id: id(`kitchen:${k.name}`), to_place_id: id(`school:${s}`), valid_from: FROM, valid_to: null })
+      for (let c = 1; c <= 3; c++) {
+        const cid = id(`class:${s}:${c}`)
+        classes.push({ id: cid, type_key: 'class', parent_id: id(`school:${s}`), name: `${s} class ${c}`, code: `${s.slice(-1)}-${c}` })
+        targets.push({ id: id(`target:${cid}`), place_id: cid, target_key: 'enrolment', value: 25 + ((n++ * 7) % 16), valid_from: FROM, valid_to: null })
+      }
+    }
+  }
+  return { levels: [[country], regions, [...kitchens, ...schools], classes], links, targets }
+}
+
+// ---- users ----------------------------------------------------------------
+
+interface DemoUser { login: string; name: string; role: string; place: string }
+export const DEMO_USERS: DemoUser[] = [
+  { login: 'chef', name: 'Demo head chef', role: 'head_chef', place: id('kitchen:Kitchen 1') },
+  { login: 'teacher', name: 'Demo teacher', role: 'teacher', place: id('school:School 1') },
+  { login: 'manager', name: 'Demo programme manager', role: 'programme_manager', place: id('region:North') },
+  { login: 'admin', name: 'Demo admin', role: 'admin', place: id('country') },
+]
+export const demoEmail = (login: string) => `${login}@users.invalid`
+export const passwordVar = (login: string) => `DEMO_${login.toUpperCase()}_PASSWORD`
+
+async function ensureUsers(db: SupabaseClient, log: (m: string) => void): Promise<Map<string, string>> {
+  const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 })
+  if (error) throw new Error(`listUsers: ${error.message}`)
+  const existing = new Map(data.users.map((u) => [u.email, u.id]))
+  const env = readEnvFile(ENV_FILE)
+  const ids = new Map<string, string>()
+  let touched = false
+  for (const u of DEMO_USERS) {
+    const email = demoEmail(u.login)
+    const known = existing.get(email)
+    if (known && env[passwordVar(u.login)]) { ids.set(u.login, known); continue }
+    const password = randomBytes(12).toString('base64url')
+    if (known) {
+      const { error: e } = await db.auth.admin.updateUserById(known, { password })
+      if (e) throw new Error(`${email}: ${e.message}`)
+      ids.set(u.login, known)
+      log(`user ${email}: password reset (no saved password in .env.local)`)
+    } else {
+      const { data: created, error: e } = await db.auth.admin.createUser({ email, password, email_confirm: true })
+      if (e || !created.user) throw new Error(`${email}: ${e?.message}`)
+      ids.set(u.login, created.user.id)
+      log(`user ${email}: created`)
+    }
+    env[passwordVar(u.login)] = password
+    env[`DEMO_${u.login.toUpperCase()}_EMAIL`] = email
+    touched = true
+  }
+  if (touched) writeEnvFile(ENV_FILE, env)
+  return ids
+}
+
+// ---- main -----------------------------------------------------------------
+
+export async function seedDemo(db: SupabaseClient, log: (m: string) => void = console.log): Promise<void> {
+  const { levels, links, targets } = demoPlaces()
+  let n = 0
+  for (const level of levels) n += await upsertChanged(db, 'place', ['id'], level)
+  log(`place: ${n} written`)
+  log(`place_link: ${await upsertChanged(db, 'place_link', ['id'], links)} written`)
+  log(`place_target: ${await upsertChanged(db, 'place_target', ['id'], targets)} written`)
+
+  const userIds = await ensureUsers(db, log)
+  const profiles = DEMO_USERS.map((u) => ({ id: userIds.get(u.login)!, full_name: u.name, active: true }))
+  log(`profile: ${await upsertChanged(db, 'profile', ['id'], profiles)} written`)
+  const assignments = DEMO_USERS.map((u) => ({ id: id(`assignment:${u.login}`), user_id: userIds.get(u.login)!, role_key: u.role, place_id: u.place }))
+  log(`assignment: ${await upsertChanged(db, 'assignment', ['id'], assignments)} written`)
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  seedDemo(adminClient()).catch((e) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exit(1)
+  })
+}

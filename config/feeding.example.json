@@ -1,0 +1,49 @@
+{
+  "$schema": "./config.schema.json",
+  "name": "Feeding programme",
+  "place_types": [
+    { "key": "country", "label": "Country", "parent_type_key": null, "holds_stock": false, "reports_daily": false, "counted": false, "sort": 1 },
+    { "key": "region", "label": "Region", "parent_type_key": "country", "holds_stock": false, "reports_daily": false, "counted": false, "sort": 2 },
+    { "key": "kitchen", "label": "Kitchen", "parent_type_key": "region", "holds_stock": true, "reports_daily": true, "counted": false, "sort": 3 },
+    { "key": "school", "label": "School", "parent_type_key": "region", "holds_stock": false, "reports_daily": false, "counted": true, "sort": 4 },
+    { "key": "class", "label": "Class", "parent_type_key": "school", "holds_stock": false, "reports_daily": false, "counted": true, "sort": 5 }
+  ],
+  "roles": [
+    { "key": "head_chef", "label": "Head chef", "permissions": ["daily.view", "daily.enter", "stock.view", "req.create"] },
+    { "key": "teacher", "label": "Teacher", "permissions": ["daily.view"] },
+    { "key": "programme_manager", "label": "Programme manager", "permissions": ["daily.view", "daily.correct", "stock.view", "stock.adjust", "watch.view"] },
+    {
+      "key": "admin",
+      "label": "Admin",
+      "permissions": [
+        "daily.view", "daily.enter", "daily.correct",
+        "stock.view", "stock.adjust",
+        "req.create", "req.approve", "invoice.manage",
+        "watch.view",
+        "admin.users", "admin.places", "admin.items"
+      ]
+    }
+  ],
+  "metrics": [
+    { "key": "meals_served", "label": "Meals served", "value_kind": "int", "counted_type_key": "class", "target_key": "enrolment", "sort": 1, "active": true }
+  ],
+  "item_categories": [
+    { "key": "veggies", "label": "Veggies", "sort": 1 },
+    { "key": "charcoal", "label": "Charcoal", "sort": 2 },
+    { "key": "dry_stock", "label": "Dry stock", "sort": 3 }
+  ],
+  "units": [
+    { "code": "kg", "label": "Kilogram" },
+    { "code": "l", "label": "Litre" },
+    { "code": "tin", "label": "Tin" },
+    { "code": "bag", "label": "Bag" },
+    { "code": "tray", "label": "Tray" }
+  ],
+  "settings": {
+    "correction_window_days": 3,
+    "entry_cutoff_time": "18:00",
+    "price_tolerance": 0.1,
+    "default_high_usage_factor": 1.5,
+    "languages": ["en"]
+  }
+}
