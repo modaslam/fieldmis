@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { supabase } from '../core/supabase'
 import { openLocalStore, type LocalStore } from './db'
 import { pull } from './pull'
-import { supabasePullServer } from './supabaseServer'
+import { reconcile } from './reconcile'
+import { supabaseSyncServer } from './supabaseServer'
 
 let current: { userId: string; db: LocalStore } | null = null
 
@@ -15,11 +16,15 @@ export function localStoreFor(userId: string): LocalStore {
   return current.db
 }
 
-/** Pulls once when a user signs in (or the app starts signed in). */
+/** Pulls, then reconciles reach, once when a user signs in (or the app starts
+ *  signed in). There is no outbox yet, so nothing needs keeping: T09 passes
+ *  its unsent ids to reconcile as `keep`. */
 export function usePullOnSignIn(userId: string | undefined): void {
   useEffect(() => {
     if (!userId) return
-    pull(localStoreFor(userId), supabasePullServer(supabase)).catch((err: unknown) => {
+    const db = localStoreFor(userId)
+    const server = supabaseSyncServer(supabase)
+    pull(db, server).then(() => reconcile(db, server)).catch((err: unknown) => {
       // Offline or a server fault: the next run (T10's sync loop) retries.
       console.warn('pull failed', err)
     })
