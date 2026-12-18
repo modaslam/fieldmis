@@ -1,0 +1,117 @@
+{
+  "description": "Shared by supabase/tests/014_stock_ledger.test.sql and app/src/modules/stock/sums.test.ts. Places and items are named; each suite maps the names to ids. 2026-01-01 is a Thursday, so its week starts 2025-12-29.",
+  "places": {
+    "K1": "b0000000-0000-0000-0000-000000000001",
+    "K2": "b0000000-0000-0000-0000-000000000002"
+  },
+  "items": {
+    "rice": "e1000000-0000-0000-0000-000000000001",
+    "oil": "e1000000-0000-0000-0000-000000000002",
+    "beans": "e1000000-0000-0000-0000-000000000003"
+  },
+  "movements": [
+    { "id": "f0000000-0000-0000-0000-000000000001", "place": "K1", "item": "rice", "movement_date": "2026-01-01", "kind": "opening", "qty": 10, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000002", "place": "K1", "item": "rice", "movement_date": "2026-01-02", "kind": "consumption", "qty": -3, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000003", "place": "K1", "item": "rice", "movement_date": "2026-01-03", "kind": "receipt", "qty": 5, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000004", "place": "K1", "item": "rice", "movement_date": "2026-01-03", "kind": "consumption", "qty": -2.5, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000005", "place": "K1", "item": "rice", "movement_date": "2026-01-04", "kind": "wastage", "qty": -0.5, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000006", "place": "K1", "item": "rice", "movement_date": "2026-01-04", "kind": "consumption", "qty": -4, "deleted": true },
+    { "id": "f0000000-0000-0000-0000-000000000007", "place": "K1", "item": "rice", "movement_date": "2026-01-05", "kind": "adjustment", "qty": 0.25, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000008", "place": "K1", "item": "oil", "movement_date": "2026-01-02", "kind": "opening", "qty": 2, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000009", "place": "K1", "item": "oil", "movement_date": "2026-01-05", "kind": "consumption", "qty": -0.75, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000010", "place": "K1", "item": "oil", "movement_date": "2026-01-10", "kind": "receipt", "qty": 3, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000011", "place": "K1", "item": "beans", "movement_date": "2026-01-08", "kind": "receipt", "qty": 4, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000012", "place": "K2", "item": "beans", "movement_date": "2025-12-20", "kind": "opening", "qty": 7, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000013", "place": "K2", "item": "beans", "movement_date": "2026-01-02", "kind": "consumption", "qty": -1.125, "deleted": false },
+    { "id": "f0000000-0000-0000-0000-000000000014", "place": "K2", "item": "rice", "movement_date": "2026-01-06", "kind": "consumption", "qty": -2, "deleted": false }
+  ],
+  "expect": {
+    "balance": [
+      { "place": "K1", "item": "rice", "qty": 9.25 },
+      { "place": "K1", "item": "oil", "qty": 4.25 },
+      { "place": "K1", "item": "beans", "qty": 4 },
+      { "place": "K2", "item": "beans", "qty": 5.875 },
+      { "place": "K2", "item": "rice", "qty": -2 }
+    ],
+    "daily": {
+      "place": "K1", "from": "2026-01-01", "to": "2026-01-05",
+      "rows": [
+        { "item": "rice", "day": "2026-01-01", "opening": 0, "received": 0, "consumed": 0, "other": 10, "closing": 10 },
+        { "item": "rice", "day": "2026-01-02", "opening": 10, "received": 0, "consumed": 3, "other": 0, "closing": 7 },
+        { "item": "rice", "day": "2026-01-03", "opening": 7, "received": 5, "consumed": 2.5, "other": 0, "closing": 9.5 },
+        { "item": "rice", "day": "2026-01-04", "opening": 9.5, "received": 0, "consumed": 0, "other": -0.5, "closing": 9 },
+        { "item": "rice", "day": "2026-01-05", "opening": 9, "received": 0, "consumed": 0, "other": 0.25, "closing": 9.25 },
+        { "item": "oil", "day": "2026-01-01", "opening": 0, "received": 0, "consumed": 0, "other": 0, "closing": 0 },
+        { "item": "oil", "day": "2026-01-02", "opening": 0, "received": 0, "consumed": 0, "other": 2, "closing": 2 },
+        { "item": "oil", "day": "2026-01-03", "opening": 2, "received": 0, "consumed": 0, "other": 0, "closing": 2 },
+        { "item": "oil", "day": "2026-01-04", "opening": 2, "received": 0, "consumed": 0, "other": 0, "closing": 2 },
+        { "item": "oil", "day": "2026-01-05", "opening": 2, "received": 0, "consumed": 0.75, "other": 0, "closing": 1.25 }
+      ]
+    },
+    "usage": [
+      {
+        "places": ["K1", "K2"], "from": "2026-01-01", "to": "2026-01-31", "grain": "week",
+        "rows": [
+          { "place": "K1", "item": "rice", "period": "2025-12-29", "qty": 5.5 },
+          { "place": "K1", "item": "oil", "period": "2026-01-05", "qty": 0.75 },
+          { "place": "K2", "item": "beans", "period": "2025-12-29", "qty": 1.125 },
+          { "place": "K2", "item": "rice", "period": "2026-01-05", "qty": 2 }
+        ]
+      },
+      {
+        "places": ["K1"], "from": "2026-01-03", "to": "2026-01-31", "grain": "month",
+        "rows": [
+          { "place": "K1", "item": "rice", "period": "2026-01-01", "qty": 2.5 },
+          { "place": "K1", "item": "oil", "period": "2026-01-01", "qty": 0.75 }
+        ]
+      }
+    ]
+  },
+  "correction": {
+    "about": "The consumption of 2026-01-02 is corrected from -3 to -1. Every later closing of rice at K1 goes up by 2.",
+    "id": "f0000000-0000-0000-0000-000000000002",
+    "qty": -1,
+    "expect": {
+      "balance": [
+        { "place": "K1", "item": "rice", "qty": 11.25 },
+        { "place": "K1", "item": "oil", "qty": 4.25 },
+        { "place": "K1", "item": "beans", "qty": 4 },
+        { "place": "K2", "item": "beans", "qty": 5.875 },
+        { "place": "K2", "item": "rice", "qty": -2 }
+      ],
+      "daily": {
+        "place": "K1", "from": "2026-01-01", "to": "2026-01-05",
+        "rows": [
+          { "item": "rice", "day": "2026-01-01", "opening": 0, "received": 0, "consumed": 0, "other": 10, "closing": 10 },
+          { "item": "rice", "day": "2026-01-02", "opening": 10, "received": 0, "consumed": 1, "other": 0, "closing": 9 },
+          { "item": "rice", "day": "2026-01-03", "opening": 9, "received": 5, "consumed": 2.5, "other": 0, "closing": 11.5 },
+          { "item": "rice", "day": "2026-01-04", "opening": 11.5, "received": 0, "consumed": 0, "other": -0.5, "closing": 11 },
+          { "item": "rice", "day": "2026-01-05", "opening": 11, "received": 0, "consumed": 0, "other": 0.25, "closing": 11.25 },
+          { "item": "oil", "day": "2026-01-01", "opening": 0, "received": 0, "consumed": 0, "other": 0, "closing": 0 },
+          { "item": "oil", "day": "2026-01-02", "opening": 0, "received": 0, "consumed": 0, "other": 2, "closing": 2 },
+          { "item": "oil", "day": "2026-01-03", "opening": 2, "received": 0, "consumed": 0, "other": 0, "closing": 2 },
+          { "item": "oil", "day": "2026-01-04", "opening": 2, "received": 0, "consumed": 0, "other": 0, "closing": 2 },
+          { "item": "oil", "day": "2026-01-05", "opening": 2, "received": 0, "consumed": 0.75, "other": 0, "closing": 1.25 }
+        ]
+      },
+      "usage": [
+        {
+          "places": ["K1", "K2"], "from": "2026-01-01", "to": "2026-01-31", "grain": "week",
+          "rows": [
+            { "place": "K1", "item": "rice", "period": "2025-12-29", "qty": 3.5 },
+            { "place": "K1", "item": "oil", "period": "2026-01-05", "qty": 0.75 },
+            { "place": "K2", "item": "beans", "period": "2025-12-29", "qty": 1.125 },
+            { "place": "K2", "item": "rice", "period": "2026-01-05", "qty": 2 }
+          ]
+        },
+        {
+          "places": ["K1"], "from": "2026-01-03", "to": "2026-01-31", "grain": "month",
+          "rows": [
+            { "place": "K1", "item": "rice", "period": "2026-01-01", "qty": 2.5 },
+            { "place": "K1", "item": "oil", "period": "2026-01-01", "qty": 0.75 }
+          ]
+        }
+      ]
+    }
+  }
+}

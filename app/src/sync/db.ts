@@ -24,6 +24,7 @@ export const SYNCED_TABLES = [
   'item_price',
   'vendor',
   'vendor_category',
+  'stock_movement',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -101,6 +102,10 @@ export function openLocalStore(userId: string): LocalStore {
     item_price: 'id, item_id, place_id',
     vendor: 'id, place_id',
     vendor_category: 'id, vendor_id, category_id',
+  })
+  // The stock ledger (data model section 4). Balances are sums over these rows.
+  db.version(5).stores({
+    stock_movement: 'id, [place_id+item_id], [place_id+movement_date], report_id',
   })
   return db
 }
