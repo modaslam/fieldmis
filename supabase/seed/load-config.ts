@@ -39,8 +39,13 @@ export function validateConfig(raw: unknown): Config {
   for (const t of cfg.place_types)
     if (t.parent_type_key && !types.has(t.parent_type_key)) problems.push(`place type ${t.key}: unknown parent_type_key ${t.parent_type_key}`)
   if (cfg.place_types.filter((t) => t.parent_type_key === null).length !== 1) problems.push('place_types: exactly one top level is needed')
-  for (const m of cfg.metrics ?? [])
+  const metrics = cfg.metrics ?? []
+  if (new Set(metrics.map((m) => m.key)).size !== metrics.length) problems.push('metrics: duplicate key')
+  for (const m of metrics) {
     if (!types.has(m.counted_type_key)) problems.push(`metric ${m.key}: unknown counted_type_key ${m.counted_type_key}`)
+    else if (!cfg.place_types.find((t) => t.key === m.counted_type_key)?.counted)
+      problems.push(`metric ${m.key}: counted_type_key ${m.counted_type_key} is not a counted place type`)
+  }
   if (new Set(cfg.roles.map((r) => r.key)).size !== cfg.roles.length) problems.push('roles: duplicate key')
   if (problems.length) throw new Error(`Configuration is inconsistent:\n${problems.map((p) => `  ${p}`).join('\n')}`)
   return cfg
