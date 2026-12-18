@@ -16,6 +16,7 @@ import {
 } from './dailyStore'
 import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
 import HistoryPanel from './HistoryPanel'
+import DayList from './DayList'
 import { useLive } from './useLive'
 
 const WINDOW_KEY = 'fieldmis.correctionWindowDays'
@@ -69,6 +70,7 @@ function DailyEntry({ db, kitchenId }: { db: LocalStore; kitchenId: string }) {
   const { t } = useTranslation()
   const online = useOnline()
   const [day, setDay] = useState(todayLocal())
+  const [showDays, setShowDays] = useState(false)
   const today = todayLocal()
   const metric = useLive(() => readMetric(db), [db])
 
@@ -96,6 +98,15 @@ function DailyEntry({ db, kitchenId }: { db: LocalStore; kitchenId: string }) {
         <button type="button" className="min-h-12 min-w-12 rounded border border-slate-300 text-xl disabled:opacity-40"
           aria-label={t('daily.nextDay')} disabled={day >= today} onClick={() => setDay(shiftDay(day, 1))}>›</button>
       </div>
+      <button type="button" aria-expanded={showDays} onClick={() => setShowDays((v) => !v)}
+        className="mt-2 min-h-12 w-full rounded border border-slate-300">
+        {t('daily.days.show')}
+      </button>
+      {showDays && (
+        <div className="mt-2">
+          <DayList db={db} kitchenId={kitchenId} onOpen={(d) => { setDay(d); setShowDays(false) }} />
+        </div>
+      )}
       {metric === undefined ? <p className="mt-4">{t('layout.loading')}</p>
         : metric === null ? <p className="mt-4">{t('daily.noMetric')}</p>
         : <DayBody key={day} db={db} kitchenId={kitchenId} day={day} metric={metric} />}

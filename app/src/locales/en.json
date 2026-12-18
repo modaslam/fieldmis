@@ -132,6 +132,10 @@
       "draft": "Draft saved",
       "submitted": "Submitted"
     },
+    "days": {
+      "show": "Last 60 days",
+      "title": "Last 60 days"
+    },
     "notSent": "Not sent to the server yet",
     "sent": "Sent to the server",
     "refused": "The server refused this day"
