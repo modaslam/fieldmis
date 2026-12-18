@@ -17,7 +17,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       const [perms, places, types, links] = await Promise.all([
         supabase.from('my_permissions').select('permission, place_id'),
         supabase.from('place').select('id, type_key, parent_id, name').is('deleted_at', null),
-        supabase.from('place_type').select('key, label, reports_daily, sort').is('deleted_at', null),
+        supabase.from('place_type').select('key, label, reports_daily, sort'),
         supabase.from('place_link').select('from_place_id, to_place_id').eq('kind', 'supplies').is('deleted_at', null),
       ])
       if (cancelled) return
