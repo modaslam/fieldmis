@@ -5,13 +5,24 @@ import { AccessProvider } from './core/AccessProvider'
 import SignIn from './core/SignIn'
 import Layout from './core/Layout'
 import { useSyncLoop } from './sync/useSyncLoop'
+import InstallExplainer from './core/InstallExplainer'
+import { requestPersistentStorage } from './core/pwa'
 
 function Gate() {
   const { session, loading } = useAuth()
   const { t } = useTranslation()
   useSyncLoop(session?.user.id)
+  const signedIn = Boolean(session)
+  useEffect(() => {
+    if (signedIn) void requestPersistentStorage()
+  }, [signedIn])
   if (loading) return <p className="p-6">{t('layout.loading')}</p>
-  return session ? <Layout /> : <SignIn />
+  return (
+    <>
+      <InstallExplainer />
+      {session ? <Layout /> : <SignIn />}
+    </>
+  )
 }
 
 export default function App() {

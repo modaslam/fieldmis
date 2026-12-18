@@ -14,6 +14,7 @@ import OnlineOnly from '../ui/OnlineOnly'
 import { localStoreFor } from '../sync/localStore'
 import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
+import UpdatePrompt from './UpdatePrompt'
 
 const PAGES: Record<string, ReactNode> = {
   daily: <DailyPage />,
@@ -62,6 +63,7 @@ export default function Layout() {
             </button>
           </div>
         </header>
+        <UpdatePrompt />
         <div className="border-b border-slate-200 px-3 py-2">
           <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
         </div>

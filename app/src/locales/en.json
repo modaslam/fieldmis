@@ -1,5 +1,7 @@
 {
-  "app": { "name": "FieldMIS" },
+  "app": {
+    "name": "FieldMIS"
+  },
   "auth": {
     "login": "Email or login name",
     "password": "Password",
@@ -37,6 +39,22 @@
     "needsConnection": "Needs a connection",
     "needsConnectionHint": "This page works only online. It will load when you are back online."
   },
-  "placeholder": { "soon": "This page is not built yet." },
-  "language": { "en": "English" }
+  "placeholder": {
+    "soon": "This page is not built yet."
+  },
+  "language": {
+    "en": "English"
+  },
+  "install": {
+    "title": "Add this app to your home screen",
+    "why": "Until you do, your phone may delete entries that have not been sent yet.",
+    "step1": "Tap the Share button in Safari.",
+    "step2": "Choose “Add to Home Screen”.",
+    "step3": "Open the app from your home screen."
+  },
+  "update": {
+    "ready": "A new version is ready.",
+    "now": "Update now",
+    "later": "Later"
+  }
 }
