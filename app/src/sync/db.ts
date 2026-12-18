@@ -18,6 +18,12 @@ export const SYNCED_TABLES = [
   'menu_option',
   'daily_report',
   'count_line',
+  'item_category',
+  'item',
+  'item_place_setting',
+  'item_price',
+  'vendor',
+  'vendor_category',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -86,6 +92,15 @@ export function openLocalStore(userId: string): LocalStore {
     daily_report: 'id, [place_id+report_date]',
     count_line: 'id, report_id',
     metric: 'key',
+  })
+  // Items, units, vendors and prices (data model section 4).
+  db.version(4).stores({
+    item_category: 'id, key',
+    item: 'id, category_id',
+    item_place_setting: 'id, [item_id+place_id], place_id',
+    item_price: 'id, item_id, place_id',
+    vendor: 'id, place_id',
+    vendor_category: 'id, vendor_id, category_id',
   })
   return db
 }

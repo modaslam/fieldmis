@@ -16,6 +16,32 @@ const FROM = '2026-01-01'
 
 const id = (name: string) => stableId(name)
 
+// ---- items ----------------------------------------------------------------
+
+// About 20 items across the three categories, with a country-level price from FROM.
+// [name, category key, unit code, price in the country's currency]
+const DEMO_ITEMS: [string, string, string, number][] = [
+  ['Tomatoes', 'veggies', 'kg', 90], ['Onions', 'veggies', 'kg', 80], ['Cabbage', 'veggies', 'kg', 45],
+  ['Kale', 'veggies', 'kg', 60], ['Carrots', 'veggies', 'kg', 75], ['Potatoes', 'veggies', 'kg', 55],
+  ['Spinach', 'veggies', 'kg', 70], ['Green peppers', 'veggies', 'kg', 120],
+  ['Charcoal', 'charcoal', 'bag', 1500], ['Charcoal briquettes', 'charcoal', 'bag', 1800], ['Firewood', 'charcoal', 'bag', 600],
+  ['Rice', 'dry_stock', 'kg', 140], ['Maize flour', 'dry_stock', 'kg', 110], ['Beans', 'dry_stock', 'kg', 160],
+  ['Cooking oil', 'dry_stock', 'l', 320], ['Salt', 'dry_stock', 'kg', 50], ['Sugar', 'dry_stock', 'kg', 150],
+  ['Tomato paste', 'dry_stock', 'tin', 85], ['Lentils', 'dry_stock', 'kg', 180], ['Eggs', 'dry_stock', 'tray', 450],
+]
+
+export function demoItems(categoryIds: Map<string, string>): { items: Row[]; prices: Row[] } {
+  const items: Row[] = []
+  const prices: Row[] = []
+  for (const [name, cat, uom, price] of DEMO_ITEMS) {
+    const categoryId = categoryIds.get(cat)
+    if (!categoryId) throw new Error(`demo item ${name}: category ${cat} is not loaded (run the config loader first)`)
+    items.push({ id: id(`item:${name}`), category_id: categoryId, name, uom_code: uom, active: true })
+    prices.push({ id: id(`price:${name}`), item_id: id(`item:${name}`), place_id: id('country'), price, currency_code: 'KES', valid_from: FROM, valid_to: null })
+  }
+  return { items, prices }
+}
+
 // ---- places ---------------------------------------------------------------
 
 export function demoPlaces(): { levels: Row[][]; links: Row[]; targets: Row[] } {
@@ -100,6 +126,14 @@ export async function seedDemo(db: SupabaseClient, log: (m: string) => void = co
   log(`place: ${n} written`)
   log(`place_link: ${await upsertChanged(db, 'place_link', ['id'], links)} written`)
   log(`place_target: ${await upsertChanged(db, 'place_target', ['id'], targets)} written`)
+
+  const { data: cats, error: cerr } = await db.from('item_category').select('id, key')
+  if (cerr) log(`item: skipped (${cerr.message})`)
+  else {
+    const { items, prices } = demoItems(new Map((cats ?? []).map((c) => [c.key as string, c.id as string])))
+    log(`item: ${await upsertChanged(db, 'item', ['id'], items)} written`)
+    log(`item_price: ${await upsertChanged(db, 'item_price', ['id'], prices)} written`)
+  }
 
   const userIds = await ensureUsers(db, log)
   const profiles = DEMO_USERS.map((u) => ({ id: userIds.get(u.login)!, full_name: u.name, active: true }))

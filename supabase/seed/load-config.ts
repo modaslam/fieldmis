@@ -47,6 +47,10 @@ export function validateConfig(raw: unknown): Config {
       problems.push(`metric ${m.key}: counted_type_key ${m.counted_type_key} is not a counted place type`)
   }
   if (new Set(cfg.roles.map((r) => r.key)).size !== cfg.roles.length) problems.push('roles: duplicate key')
+  const units = cfg.units ?? []
+  if (new Set(units.map((u) => u.code)).size !== units.length) problems.push('units: duplicate code')
+  const cats = cfg.item_categories ?? []
+  if (new Set(cats.map((k) => k.key)).size !== cats.length) problems.push('item_categories: duplicate key')
   if (problems.length) throw new Error(`Configuration is inconsistent:\n${problems.map((p) => `  ${p}`).join('\n')}`)
   return cfg
 }
