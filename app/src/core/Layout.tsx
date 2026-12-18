@@ -1,0 +1,66 @@
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { visibleNav } from './access'
+import { useAccess } from './AccessContext'
+import { useAuth } from './auth'
+import PlacePicker from './PlacePicker'
+import LanguageSwitch from './LanguageSwitch'
+import DailyPage from '../modules/daily/DailyPage'
+import StockPage from '../modules/stock/StockPage'
+import ProcurementPage from '../modules/procurement/ProcurementPage'
+import WatchPage from '../modules/watch/WatchPage'
+import AdminPage from '../modules/admin/AdminPage'
+
+const PAGES: Record<string, ReactNode> = {
+  daily: <DailyPage />,
+  stock: <StockPage />,
+  procurement: <ProcurementPage />,
+  watch: <WatchPage />,
+  admin: <AdminPage />,
+}
+
+export default function Layout() {
+  const { t } = useTranslation()
+  const { signOut } = useAuth()
+  const { access, ready, place, types } = useAccess()
+  const items = visibleNav(access)
+  const [picked, setPicked] = useState<string | null>(null)
+  const current = items.find((i) => i.key === picked) ?? items[0]
+  const typeLabel = types.find((x) => x.key === place?.type_key)?.label
+
+  const btn = (active: boolean) =>
+    `px-3 py-3 text-sm ${active ? 'font-semibold text-slate-900' : 'text-slate-600'}`
+
+  return (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <nav aria-label={t('layout.menu')}
+        className="order-last flex justify-around border-t border-slate-200 bg-white md:order-first md:w-56 md:flex-col md:justify-start md:border-r md:border-t-0">
+        {items.map((i) => (
+          <button key={i.key} type="button" className={btn(i.key === current?.key)}
+            aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => setPicked(i.key)}>
+            {t(`nav.${i.key}`)}
+          </button>
+        ))}
+      </nav>
+      <div className="flex flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-3">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold">{t('app.name')}</span>
+            {place && <span className="text-sm text-slate-600">{typeLabel} · {place.name}</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <PlacePicker />
+            <LanguageSwitch />
+            <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={() => void signOut()}>
+              {t('auth.signOut')}
+            </button>
+          </div>
+        </header>
+        <main className="flex-1">
+          {!ready ? <p className="p-4">{t('layout.loading')}</p>
+            : current ? PAGES[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
+        </main>
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,26 @@
 {
-  "app": {
-    "name": "FieldMIS"
-  }
+  "app": { "name": "FieldMIS" },
+  "auth": {
+    "login": "Email or login name",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "failed": "Sign-in failed. Check your details and try again."
+  },
+  "nav": {
+    "daily": "Daily",
+    "stock": "Stock",
+    "procurement": "Orders",
+    "watch": "Dashboard",
+    "admin": "Admin"
+  },
+  "layout": {
+    "menu": "Main menu",
+    "place": "Place",
+    "language": "Language",
+    "loading": "Loading…",
+    "nothing": "Nothing is assigned to you yet."
+  },
+  "placeholder": { "soon": "This page is not built yet." },
+  "language": { "en": "English" }
 }
