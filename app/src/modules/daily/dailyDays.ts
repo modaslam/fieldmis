@@ -1,6 +1,6 @@
 import type { LocalStore } from '../../sync/db'
-import { shiftDay } from './dailyForm'
-import { readMetric, type StoredReport } from './dailyStore'
+import { buildGroups, shiftDay } from './dailyForm'
+import { readLayout, readMetric, type StoredReport } from './dailyStore'
 
 // The list of recent days for the entry screen. Local store only, so it works
 // offline. No text here: the screen shows the state through i18next.
@@ -11,7 +11,8 @@ export interface DayListRow {
   day: string
   /** The day's report state; null when nothing has been entered for the day. */
   status: 'draft' | 'submitted' | null
-  /** The active metric summed over the day's live lines; null when there is no report or no metric. */
+  /** The active metric summed over the day's live lines for the places supplied that
+   *  day, as the entry screen totals them; null when there is no report or no metric. */
   total: number | null
 }
 
@@ -36,10 +37,17 @@ export async function readDayList(db: LocalStore, kitchenId: string, today: stri
   const totals = new Map<string, number>()
   const ids = [...byDay.values()].map((r) => r.id)
   if (metric && ids.length > 0) {
+    const layout = await readLayout(db)
+    const shown = new Map<string, Set<string>>()
+    for (const r of byDay.values()) {
+      const groups = buildGroups(kitchenId, r.report_date, metric, layout.places, layout.links, [])
+      shown.set(r.id, new Set(groups.flatMap((g) => g.rows.map((row) => row.placeId))))
+    }
     const lines = (await db.table('count_line').where('report_id').anyOf(ids).toArray()) as
-      { report_id: string; metric_key: string; value: number | string; deleted_at?: string | null }[]
+      { report_id: string; metric_key: string; place_id: string; value: number | string; deleted_at?: string | null }[]
     for (const l of lines) {
       if (l.deleted_at || l.metric_key !== metric.key) continue
+      if (!shown.get(l.report_id)?.has(l.place_id)) continue
       totals.set(l.report_id, (totals.get(l.report_id) ?? 0) + Number(l.value))
     }
   }

@@ -22,7 +22,8 @@ test('a head chef corrects yesterday with a reason and a manager sees old and ne
   expect(error).toBeNull()
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
   const day = [1, 2].map(dayAgo).find((d) => !taken.has(d))
-  test.skip(!day, 'every recent day already has a report; clear the demo reports to run this')
+  // Fail, not skip: this is the task's "Done when" check and must not pass unrun.
+  expect(day, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
 
   await signInAs(page, 'chef')
   await waitForOfflineReady(page)

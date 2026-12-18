@@ -24,7 +24,8 @@ test('a head chef enters a day offline, submits it, and the rows reach the serve
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
   // A recent day nobody has entered. Not today and not the edge of the window: the place's own calendar day can differ from the device's.
   const day = [1, 2].map(dayAgo).find((d) => !taken.has(d))
-  test.skip(!day, 'every recent day already has a report; clear the demo reports to run this')
+  // Fail, not skip: this is the task's "Done when" check and must not pass unrun.
+  expect(day, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
 
   await signInAs(page, 'chef')
   await waitForOfflineReady(page)

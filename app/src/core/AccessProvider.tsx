@@ -3,6 +3,8 @@ import { supabase } from './supabase'
 import { useAuth } from './auth'
 import { reportingPlaces, type Access, type PlaceTypeRow } from './access'
 import { AccessContext, emptyAccessValue, type AccessValue } from './AccessContext'
+import { readLocalAccess } from './localAccess'
+import { localStoreFor } from '../sync/localStore'
 
 export function AccessProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
@@ -14,6 +16,17 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     if (!userId) return
     let cancelled = false
     void (async () => {
+      // What the last sync left on the device first, so the user's places are
+      // known with no connection; then the server's, when it answers.
+      let local: Awaited<ReturnType<typeof readLocalAccess>> = null
+      try {
+        local = await readLocalAccess(localStoreFor(userId))
+      } catch (e) {
+        console.warn('local access', e)
+      }
+      if (cancelled) return
+      if (local) setLoaded({ userId, ...local })
+
       const [perms, places, types, links] = await Promise.all([
         supabase.from('my_permissions').select('permission, place_id'),
         supabase.from('place').select('id, type_key, parent_id, name').is('deleted_at', null),
@@ -21,6 +34,11 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         supabase.from('place_link').select('from_place_id, to_place_id').eq('kind', 'supplies').is('deleted_at', null),
       ])
       if (cancelled) return
+      if (perms.error || places.error || types.error || links.error) {
+        // Offline or failing: keep the local copy; with none, show no places.
+        if (!local) setLoaded({ userId, access: { grants: [], places: [], links: [] }, types: [] })
+        return
+      }
       setLoaded({
         userId,
         access: {

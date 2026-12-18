@@ -35,6 +35,18 @@ const metric = { key: 'meals_served', label: 'Meals served', value_kind: 'int', 
 
 async function seed(db: LocalStore) {
   await db.table('metric').bulkPut([metric, { ...metric, key: 'other', sort: 2 }])
+  // K1 supplies S1 (classes c1, c2) throughout, and supplied S2 (class c3) until the 17th.
+  await db.table('place').bulkPut([
+    { id: 'S1', parent_id: 'R1', type_key: 'school', name: 'S1' },
+    { id: 'S2', parent_id: 'R1', type_key: 'school', name: 'S2' },
+    { id: 'c1', parent_id: 'S1', type_key: 'class', name: 'c1' },
+    { id: 'c2', parent_id: 'S1', type_key: 'class', name: 'c2' },
+    { id: 'c3', parent_id: 'S2', type_key: 'class', name: 'c3' },
+  ])
+  await db.table('place_link').bulkPut([
+    { id: 'k1s1', kind: 'supplies', from_place_id: 'K1', to_place_id: 'S1', valid_from: '2026-01-01', valid_to: null },
+    { id: 'k1s2', kind: 'supplies', from_place_id: 'K1', to_place_id: 'S2', valid_from: '2026-01-01', valid_to: '2026-12-17' },
+  ])
   await db.table('daily_report').bulkPut([
     // Kitchen K1: a draft today, a submitted report yesterday, one removed on the 16th.
     { id: 'r-draft', place_id: 'K1', report_date: '2026-12-18', status: 'draft', menu_option_ids: [], note: null, deleted_at: null },
@@ -51,6 +63,9 @@ async function seed(db: LocalStore) {
     { id: 'l5', report_id: 'r-sub', metric_key: 'other', place_id: 'c1', value: 100 },
     { id: 'l6', report_id: 'r-gone', metric_key: 'meals_served', place_id: 'c1', value: 7 },
     { id: 'l7', report_id: 'r-other', metric_key: 'meals_served', place_id: 'c9', value: 50 },
+    // c3 was supplied on the 17th but not on the 18th: the entry screen does not show it then.
+    { id: 'l8', report_id: 'r-sub', metric_key: 'meals_served', place_id: 'c3', value: 2 },
+    { id: 'l9', report_id: 'r-draft', metric_key: 'meals_served', place_id: 'c3', value: 100 },
   ])
 }
 
@@ -60,8 +75,9 @@ describe('readDayList', () => {
     await seed(db)
     const rows = await readDayList(db, 'K1', TODAY)
     expect(rows).toHaveLength(60)
+    // Same total as the entry screen: only places supplied that day (l9 is left out).
     expect(rows[0]).toEqual({ day: '2026-12-18', status: 'draft', total: 7 })
-    expect(rows[1]).toEqual({ day: '2026-12-17', status: 'submitted', total: 5 })
+    expect(rows[1]).toEqual({ day: '2026-12-17', status: 'submitted', total: 7 })
     // A removed report counts as no report.
     expect(rows[2]).toEqual({ day: '2026-12-16', status: null, total: null })
     expect(rows[3]).toEqual({ day: '2026-12-15', status: null, total: null })

@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAccess, useCan } from '../../core/AccessContext'
 import { useAuth } from '../../core/auth'
-import { supabase } from '../../core/supabase'
 import type { LocalStore } from '../../sync/db'
+import { localSetting } from '../../sync/keyTables'
 import { localStoreFor } from '../../sync/localStore'
-import { useOnline } from '../../sync/useSyncStatus'
 import {
   buildGroups, formToRows, grandTotal, groupTotal, isValidEntry, shiftDay, todayLocal,
   type DayForm, type Metric,
 } from './dailyForm'
 import {
-  cacheMetrics, existingOf, readDay, readLayout, readMetric, saveRows, unsentFor,
+  existingOf, readDay, readLayout, readMetric, saveRows, unsentFor,
   type DayRows, type StoredReport,
 } from './dailyStore'
 import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
@@ -19,31 +18,11 @@ import HistoryPanel from './HistoryPanel'
 import DayList from './DayList'
 import { useLive } from './useLive'
 
-const WINDOW_KEY = 'fieldmis.correctionWindowDays'
-
-/** The correction window, kept from the last time the app was online. */
-function useCorrectionWindow(): number {
-  const online = useOnline()
-  const [days, setDays] = useState(() => {
-    const kept = Number(localStorage.getItem(WINDOW_KEY))
-    return Number.isInteger(kept) && kept >= 0 && localStorage.getItem(WINDOW_KEY) !== null ? kept : DEFAULT_CORRECTION_WINDOW_DAYS
-  })
-  useEffect(() => {
-    if (!online) return
-    void (async () => {
-      try {
-        const { data } = await supabase.from('app_setting').select('value').eq('key', 'correction_window_days').maybeSingle()
-        const n = Number(data?.value)
-        if (data && Number.isInteger(n) && n >= 0) {
-          localStorage.setItem(WINDOW_KEY, String(n))
-          setDays(n)
-        }
-      } catch (e) {
-        console.warn('correction window', e)
-      }
-    })()
-  }, [online])
-  return days
+/** The correction window, from the local copy of app_setting. */
+function useCorrectionWindow(db: LocalStore): number {
+  const kept = useLive(() => localSetting(db, 'correction_window_days'), [db])
+  const n = Number(kept)
+  return kept !== undefined && Number.isInteger(n) && n >= 0 ? n : DEFAULT_CORRECTION_WINDOW_DAYS
 }
 
 export default function DailyPage() {
@@ -68,24 +47,10 @@ function formFromRows(rows: DayRows | undefined, metric: Metric | null | undefin
 
 function DailyEntry({ db, kitchenId }: { db: LocalStore; kitchenId: string }) {
   const { t } = useTranslation()
-  const online = useOnline()
   const [day, setDay] = useState(todayLocal())
   const [showDays, setShowDays] = useState(false)
   const today = todayLocal()
   const metric = useLive(() => readMetric(db), [db])
-
-  // Metrics are not a synced table: keep a copy for use offline.
-  useEffect(() => {
-    if (!online) return
-    void (async () => {
-      try {
-        const { data } = await supabase.from('metric').select('key, label, value_kind, counted_type_key, target_key, sort, active')
-        if (data) await cacheMetrics(db, data as Metric[])
-      } catch (e) {
-        console.warn('metric', e)
-      }
-    })()
-  }, [db, online])
 
   return (
     <section className="mx-auto max-w-2xl p-3">
@@ -118,7 +83,7 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   const { t } = useTranslation()
   const mayEnter = useCan('daily.enter', kitchenId)
   const mayCorrect = useCan('daily.correct', kitchenId)
-  const windowDays = useCorrectionWindow()
+  const windowDays = useCorrectionWindow(db)
   const refusal = editRefusal({ day, today: todayLocal(), windowDays, mayEnter, mayCorrect })
   const canEdit = refusal === null
   const [editing, setEditing] = useState(false)
@@ -146,6 +111,13 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   const chain = useRef<Promise<void>>(Promise.resolve())
   const latest = useRef({ form, groups, metric, hold: false })
   const unsaved = useRef(false)
+  // The draft save waiting for a pause in typing. Submit and Save correction
+  // cancel it, so it cannot run after them and write the day back as a draft.
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelDraft = () => {
+    if (draftTimer.current) clearTimeout(draftTimer.current)
+    draftTimer.current = null
+  }
   useEffect(() => { latest.current = { form, groups, metric, hold: submitted || !canEdit || invalid } })
 
   function save(status: 'draft' | 'submitted', why?: string): Promise<void> {
@@ -169,8 +141,9 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   // Draft is saved on every change, after a short pause for typing.
   useEffect(() => {
     if (!edits || submitted || !canEdit || invalid) return
-    const timer = setTimeout(() => void save('draft'), 300)
-    return () => clearTimeout(timer)
+    cancelDraft()
+    draftTimer.current = setTimeout(() => { draftTimer.current = null; void save('draft') }, 300)
+    return cancelDraft
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [edits])
 
@@ -180,16 +153,19 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
     [])
 
   const submit = async () => {
+    cancelDraft()
     await save('submitted')
     setEdits(null)
   }
   const correct = async () => {
+    cancelDraft()
     await save('submitted', reason.trim())
     setReason('')
     setEdits(null)
     setEditing(false)
   }
   const cancelEdit = () => {
+    cancelDraft()
     unsaved.current = false
     setReason('')
     setEdits(null)
@@ -250,7 +226,7 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
         <span>{t('daily.total', { label: metric.label })}</span>
         <span data-testid="grand-total">{grandTotal(groups, form.values, metric.value_kind)}</span>
       </p>
-      {invalid && <p role="alert" className="text-red-700">{t('daily.badNumber')}</p>}
+      {invalid && <p role="alert" className="text-red-700">{t(metric.value_kind === 'int' ? 'daily.badNumber' : 'daily.badDecimal')}</p>}
 
       {options.length > 0 && (
         <div>

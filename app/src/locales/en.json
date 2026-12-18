@@ -105,6 +105,7 @@
     "enrolment": "Enrolled",
     "total": "Total {{label}}",
     "badNumber": "Enter whole numbers only.",
+    "badDecimal": "Enter numbers with at most three decimal places.",
     "menu": "Menu",
     "note": "Note",
     "submit": "Submit",

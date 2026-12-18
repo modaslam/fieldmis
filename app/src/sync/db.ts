@@ -107,6 +107,13 @@ export function openLocalStore(userId: string): LocalStore {
   db.version(5).stores({
     stock_movement: 'id, [place_id+item_id], [place_id+movement_date], report_id',
   })
+  // Key tables without sync columns, copied whole on each sync (keyTables.ts).
+  // `metric` has its store since version 3.
+  db.version(6).stores({
+    place_type: 'key',
+    uom: 'code',
+    app_setting: 'key',
+  })
   return db
 }
 

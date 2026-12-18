@@ -41,6 +41,9 @@ export function existingOf(rows: DayRows, metricKey: string): ExistingDay {
  * already submitted carries `reason` (the server refuses it without one).
  */
 export async function saveRows(db: LocalStore, stored: DayRows, rows: Rows, reason?: string): Promise<void> {
+  // A draft save never touches a submitted day: a submitted report cannot go
+  // back to draft, and changing it needs a reason (data model section 3).
+  if (stored.report?.status === 'submitted' && rows.report.status === 'draft') return
   const opts = reason ? { reason } : {}
   // The report goes first: the server checks a line against its report, so a
   // line sent before it is refused.
@@ -59,9 +62,13 @@ export async function saveRows(db: LocalStore, stored: DayRows, rows: Rows, reas
   for (const id of rows.removed) await write(db, 'count_line', { id }, { ...opts, op: 'delete' })
 }
 
-/** Ids of this day's report and lines with a write the server has not acknowledged. */
+/** Writes the server has not acknowledged for this day's report and its
+ *  lines, including lines removed on the device whose delete is still queued. */
 export async function unsentFor(db: LocalStore, rows: DayRows): Promise<{ pending: number; rejected: number }> {
-  const ids = new Set<string>([...rows.lines.map((l) => l.id), ...(rows.report ? [rows.report.id] : [])])
+  const all = rows.report
+    ? ((await db.table('count_line').where('report_id').equals(rows.report.id).toArray()) as StoredLine[])
+    : []
+  const ids = new Set<string>([...all.map((l) => l.id), ...rows.lines.map((l) => l.id), ...(rows.report ? [rows.report.id] : [])])
   const records = (await db.table('outbox').toArray()) as OutboxRecord[]
   const mine = records.filter((r) => (r.table === 'daily_report' || r.table === 'count_line') && ids.has(r.row.id as string))
   return { pending: mine.filter((r) => r.status === 'pending').length, rejected: mine.filter((r) => r.status === 'rejected').length }
@@ -80,12 +87,4 @@ export async function readLayout(db: LocalStore): Promise<{ places: PlaceRow[]; 
 export async function readMetric(db: LocalStore): Promise<Metric | null> {
   const all = (await db.table('metric').toArray()) as Metric[]
   return all.filter((m) => m.active).sort((a, b) => a.sort - b.sort)[0] ?? null
-}
-
-/** Keeps a copy of the metric list; `metric` is not a synced table. */
-export async function cacheMetrics(db: LocalStore, rows: Metric[]): Promise<void> {
-  await db.transaction('rw', db.table('metric'), async () => {
-    await db.table('metric').clear()
-    await db.table('metric').bulkPut(rows)
-  })
 }
