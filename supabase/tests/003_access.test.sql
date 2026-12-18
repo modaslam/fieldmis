@@ -75,7 +75,7 @@ insert into public.assignment (user_id, role_key, place_id, deleted_at) values
 
 -- --------------------------------------------------------------- chef@K1
 
-select tests.test_login('10000000-0000-0000-0000-000000000001');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000001');
 select ok(public.can('daily.view', 'b0000000-0000-0000-0000-000000000001'), 'chef reaches K1');
 select ok(public.can('daily.view', 'd0000000-0000-0000-0000-000000000001'), 'chef reaches school S1 that K1 supplies');
 select ok(public.can('daily.view', 'e0000000-0000-0000-0000-000000000001'), 'chef reaches class S1a of S1');
@@ -157,7 +157,7 @@ reset role;
 
 -- ------------------------------------------------------- admin@C1 writes
 
-select tests.test_login('10000000-0000-0000-0000-000000000005');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000005');
 select lives_ok(
   $$insert into public.place (id, type_key, parent_id, name)
     values ('e0000000-0000-0000-0000-000000000009', 'class', 'd0000000-0000-0000-0000-000000000001', 'S1b')$$,
@@ -175,7 +175,7 @@ reset role;
 
 -- ---------------------------------------------- radmin (admin at R1 only)
 
-select tests.test_login('10000000-0000-0000-0000-000000000006');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000006');
 select throws_ok(
   $$update public.place set parent_id = 'a0000000-0000-0000-0000-000000000002'
      where id = 'b0000000-0000-0000-0000-000000000001'$$,

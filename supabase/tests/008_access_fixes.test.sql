@@ -55,7 +55,7 @@ insert into public.assignment (user_id, role_key, place_id) values
 
 -- ------------------------------------- 1. programme-wide tables: roots only
 
-select tests.test_login('10000000-0000-0000-0000-000000000006');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000006');
 select throws_ok($$ insert into public.role_permission (role_key, permission) values ('teacher', 'admin.users') $$,
   '42501', null, 'region admin cannot add a permission to a role');
 delete from public.role_permission where role_key = 'head_chef' and permission = 'daily.enter';
@@ -78,7 +78,7 @@ reset role;
 
 -- --------------------------------- 2. no granting more than you hold
 
-select tests.test_login('10000000-0000-0000-0000-000000000008');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000008');
 select throws_ok($$ insert into public.assignment (user_id, role_key, place_id)
                     values ('10000000-0000-0000-0000-000000000008', 'admin', 'd0000000-0000-0000-0000-000000000001') $$,
   '42501', null, 'school admin cannot grant themselves admin');
@@ -92,7 +92,7 @@ reset role;
 
 -- ------------------------------------------- 3. no detaching a region
 
-select tests.test_login('10000000-0000-0000-0000-000000000006');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000006');
 select throws_ok($$ update public.place set type_key = 'country', parent_id = null
                      where id = 'a0000000-0000-0000-0000-000000000001' $$,
   null, null, 'region admin cannot make R1 top-level');
@@ -100,14 +100,14 @@ reset role;
 select is((select parent_id from public.place where id = 'a0000000-0000-0000-0000-000000000001'),
   'c0000000-0000-0000-0000-000000000001'::uuid, 'R1 still under C1');
 
-select tests.test_login('10000000-0000-0000-0000-000000000005');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000005');
 select throws_ok($$ update public.place set type_key = 'kitchen' where id = 'd0000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'a place with children cannot change type');
 reset role;
 
 -- ------------------------------- 4. profiles: every assignment in reach
 
-select tests.test_login('10000000-0000-0000-0000-000000000006');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000006');
 update public.profile set active = false where id = '10000000-0000-0000-0000-000000000005';
 update public.profile set full_name = 'Teacher One' where id = '10000000-0000-0000-0000-000000000002';
 reset role;

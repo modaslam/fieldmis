@@ -21,7 +21,37 @@ export type SyncedTable = (typeof SYNCED_TABLES)[number]
 export interface SyncStateRow {
   table: string
   cursor: unknown
-  pulled_at: string
+  pulled_at?: string
+  pushed_at?: string
+}
+
+/** One local write waiting for the server (architecture section 5). */
+export interface OutboxRecord {
+  /** Local order: push sends oldest first. Set by the store. */
+  seq?: number
+  mutation_id: string
+  table: SyncedTable
+  op: 'upsert' | 'delete'
+  /** The id and the columns this write set. */
+  row: Record<string, unknown>
+  /** The row's server version when the write was made; null for a new row. */
+  base_version: number | null
+  reason: string | null
+  /** Device time, for display only. */
+  created_at: string
+  /** pending: not yet acknowledged. rejected: the server refused it; kept
+   *  with the server's answer until the user discards it. */
+  status: 'pending' | 'rejected'
+  result?: PushResult
+}
+
+/** sync_push's answer for one mutation. */
+export interface PushResult {
+  mutation_id: string
+  status: 'applied' | 'overwrote' | 'rejected'
+  version?: number
+  reason?: string
+  detail?: string
 }
 
 export interface PermissionRow {
@@ -42,6 +72,9 @@ export function openLocalStore(userId: string): LocalStore {
     assignment: 'id, user_id, place_id',
     sync_state: 'table',
     my_permissions: '[permission+place_id], place_id',
+  })
+  db.version(2).stores({
+    outbox: '++seq, &mutation_id, status',
   })
   return db
 }

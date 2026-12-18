@@ -66,7 +66,7 @@ select is(pg_temp.profile_audit('10000000-0000-0000-0000-000000000001'), 1, 'tha
 reset role;
 
 -- editing follows the same rule as reading the history
-select tests.test_login('10000000-0000-0000-0000-000000000006');
+select tests.test_login_writer('10000000-0000-0000-0000-000000000006');
 update public.profile set full_name = 'edited'
  where id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003');
 reset role;

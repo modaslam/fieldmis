@@ -1,14 +1,21 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PushResult } from './db'
 import type { PullResponse, PullServer } from './pull'
+import type { PushServer } from './push'
 import type { ReconcileServer } from './reconcile'
 
 /** The sync server functions, backed by the Supabase API. */
-export function supabaseSyncServer(client: SupabaseClient): PullServer & ReconcileServer {
+export function supabaseSyncServer(client: SupabaseClient): PullServer & PushServer & ReconcileServer {
   return {
     async syncPull(cursors, limit) {
       const { data, error } = await client.rpc('sync_pull', { p_cursors: cursors, p_limit: limit })
       if (error) throw new Error(`sync_pull: ${error.message}`)
       return data as PullResponse
+    },
+    async syncPush(mutations) {
+      const { data, error } = await client.rpc('sync_push', { p_mutations: mutations })
+      if (error) throw new Error(`sync_push: ${error.message}`)
+      return (data ?? []) as PushResult[]
     },
     async myPermissions() {
       const { data, error } = await client.from('my_permissions').select('permission, place_id')

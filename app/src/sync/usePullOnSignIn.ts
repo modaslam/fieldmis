@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { supabase } from '../core/supabase'
 import { openLocalStore, type LocalStore } from './db'
+import { unsentIds } from './outbox'
 import { pull } from './pull'
 import { reconcile } from './reconcile'
 import { supabaseSyncServer } from './supabaseServer'
@@ -17,16 +18,19 @@ export function localStoreFor(userId: string): LocalStore {
 }
 
 /** Pulls, then reconciles reach, once when a user signs in (or the app starts
- *  signed in). There is no outbox yet, so nothing needs keeping: T09 passes
- *  its unsent ids to reconcile as `keep`. */
+ *  signed in). Rows with a write still in the outbox are kept: the server may
+ *  not have them yet. */
 export function usePullOnSignIn(userId: string | undefined): void {
   useEffect(() => {
     if (!userId) return
     const db = localStoreFor(userId)
     const server = supabaseSyncServer(supabase)
-    pull(db, server).then(() => reconcile(db, server)).catch((err: unknown) => {
-      // Offline or a server fault: the next run (T10's sync loop) retries.
-      console.warn('pull failed', err)
-    })
+    pull(db, server)
+      .then(() => unsentIds(db))
+      .then((unsent) => reconcile(db, server, { keep: (table) => unsent.get(table) ?? new Set<string>() }))
+      .catch((err: unknown) => {
+        // Offline or a server fault: the next run (T10's sync loop) retries.
+        console.warn('pull failed', err)
+      })
   }, [userId])
 }
