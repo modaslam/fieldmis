@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAccess, useCan } from '../../core/AccessContext'
 import { useAuth } from '../../core/auth'
@@ -16,7 +16,7 @@ import {
 import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
 import HistoryPanel from './HistoryPanel'
 import DayList from './DayList'
-import { useLive } from './useLive'
+import { useLive } from '../../core/useLive'
 
 /** The correction window, from the local copy of app_setting. */
 function useCorrectionWindow(db: LocalStore): number {
@@ -25,13 +25,34 @@ function useCorrectionWindow(db: LocalStore): number {
   return kept !== undefined && Number.isInteger(n) && n >= 0 ? n : DEFAULT_CORRECTION_WINDOW_DAYS
 }
 
-export default function DailyPage() {
+/** What the day's screen hands to a section that adds to the day (stock). */
+export interface DaySlotProps {
+  db: LocalStore
+  placeId: string
+  day: string
+  reportId: string | null
+  /** Makes the day's report as a draft if there is none, and gives its id. */
+  ensureReport(): Promise<string>
+  /** The day cannot be changed now. */
+  lock: boolean
+  /** Changes wait for flush(): a submitted day being corrected. */
+  held: boolean
+  onHandle(handle: DaySlotHandle | null): void
+  onState(state: { dirty: boolean; invalid: boolean }): void
+}
+export interface DaySlotHandle {
+  flush(reason?: string): Promise<void>
+  cancel(): void
+}
+export type RenderSlot = (props: DaySlotProps) => ReactNode
+
+export default function DailyPage({ renderStock }: { renderStock?: RenderSlot } = {}) {
   const { t } = useTranslation()
   const { session } = useAuth()
   const { place } = useAccess()
   const db = session ? localStoreFor(session.user.id) : null
   if (!db || !place) return <p className="p-4">{t('layout.nothing')}</p>
-  return <DailyEntry key={place.id} db={db} kitchenId={place.id} />
+  return <DailyEntry key={place.id} db={db} kitchenId={place.id} renderStock={renderStock} />
 }
 
 function emptyForm(): DayForm {
@@ -45,7 +66,7 @@ function formFromRows(rows: DayRows | undefined, metric: Metric | null | undefin
   return { menuOptionIds: rows.report.menu_option_ids ?? [], note: rows.report.note ?? '', values }
 }
 
-function DailyEntry({ db, kitchenId }: { db: LocalStore; kitchenId: string }) {
+function DailyEntry({ db, kitchenId, renderStock }: { db: LocalStore; kitchenId: string; renderStock?: RenderSlot }) {
   const { t } = useTranslation()
   const [day, setDay] = useState(todayLocal())
   const [showDays, setShowDays] = useState(false)
@@ -74,12 +95,12 @@ function DailyEntry({ db, kitchenId }: { db: LocalStore; kitchenId: string }) {
       )}
       {metric === undefined ? <p className="mt-4">{t('layout.loading')}</p>
         : metric === null ? <p className="mt-4">{t('daily.noMetric')}</p>
-        : <DayBody key={day} db={db} kitchenId={kitchenId} day={day} metric={metric} />}
+        : <DayBody key={day} db={db} kitchenId={kitchenId} day={day} metric={metric} renderStock={renderStock} />}
     </section>
   )
 }
 
-function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: string; day: string; metric: Metric }) {
+function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; kitchenId: string; day: string; metric: Metric; renderStock?: RenderSlot }) {
   const { t } = useTranslation()
   const mayEnter = useCan('daily.enter', kitchenId)
   const mayCorrect = useCan('daily.correct', kitchenId)
@@ -97,6 +118,11 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
   // in from another phone appears on its own.
   const [edits, setEdits] = useState<DayForm | null>(null)
   const [reason, setReason] = useState('')
+  // The stock section: its own edits, and a way to make it write.
+  const stock = useRef<DaySlotHandle | null>(null)
+  const [stockState, setStockState] = useState({ dirty: false, invalid: false })
+  const [stockKey, setStockKey] = useState(0)
+  const onHandle = useCallback((h: DaySlotHandle | null) => { stock.current = h }, [])
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const form = edits ?? formFromRows(rows, metric)
   const stored: StoredReport | null = rows?.report ?? null
@@ -104,7 +130,7 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
 
   const groups = layout ? buildGroups(kitchenId, day, metric, layout.places, layout.links, layout.targets) : []
   const options = (layout?.options ?? []).filter((o) => layout?.places && isAncestorOrSelf(o.place_id, kitchenId, layout.places))
-  const invalid = groups.some((g) => g.rows.some((r) => !isValidEntry(form.values[r.placeId] ?? '', metric.value_kind)))
+  const invalid = stockState.invalid || groups.some((g) => g.rows.some((r) => !isValidEntry(form.values[r.placeId] ?? '', metric.value_kind)))
 
   // Saves go one after another, each reading the store afresh, so two quick
   // saves cannot make two reports for one day.
@@ -133,6 +159,20 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
     return chain.current
   }
 
+  // The day's report, made as a draft when stock is entered before any count.
+  function ensureReport(): Promise<string> {
+    const made = chain.current.then(async () => {
+      const current = await readDay(db, kitchenId, day)
+      if (current.report) return current.report.id
+      const { form: f, groups: g, metric: m } = latest.current
+      const rowsOut = formToRows(kitchenId, day, m, g, f, existingOf(current, m.key), 'draft')
+      await saveRows(db, current, rowsOut)
+      return rowsOut.report.id
+    })
+    chain.current = made.then(() => undefined, () => undefined)
+    return made
+  }
+
   function change(next: DayForm) {
     setEdits(next)
     unsaved.current = true
@@ -154,18 +194,24 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
 
   const submit = async () => {
     cancelDraft()
+    // Stock first, while the day is still a draft, so it needs no reason.
+    await stock.current?.flush()
     await save('submitted')
     setEdits(null)
   }
   const correct = async () => {
     cancelDraft()
     await save('submitted', reason.trim())
+    await stock.current?.flush(reason.trim())
     setReason('')
     setEdits(null)
+    setStockKey((k) => k + 1)
     setEditing(false)
   }
   const cancelEdit = () => {
     cancelDraft()
+    stock.current?.cancel()
+    setStockKey((k) => k + 1)
     unsaved.current = false
     setReason('')
     setEdits(null)
@@ -228,6 +274,17 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
       </p>
       {invalid && <p role="alert" className="text-red-700">{t(metric.value_kind === 'int' ? 'daily.badNumber' : 'daily.badDecimal')}</p>}
 
+      {renderStock && (
+        <div key={stockKey}>
+          {/* ensureReport touches refs only when called, never while rendering */}
+          {/* eslint-disable-next-line react-hooks/refs */}
+          {renderStock({
+            db, placeId: kitchenId, day, reportId: stored?.id ?? null, ensureReport, lock,
+            held: submitted && editing, onHandle, onState: setStockState,
+          })}
+        </div>
+      )}
+
       {options.length > 0 && (
         <div>
           <p className="mb-1 font-medium">{t('daily.menu')}</p>
@@ -275,7 +332,7 @@ function DayBody({ db, kitchenId, day, metric }: { db: LocalStore; kitchenId: st
             <input type="text" value={reason} onChange={(e) => setReason(e.target.value)}
               className="min-h-12 w-full rounded border border-slate-300 px-2" />
           </label>
-          <button type="button" disabled={invalid || !edits || reason.trim() === ''} onClick={() => void correct()}
+          <button type="button" disabled={invalid || !(edits || stockState.dirty) || reason.trim() === ''} onClick={() => void correct()}
             className="min-h-14 w-full rounded bg-teal-700 text-lg font-semibold text-white disabled:opacity-40">
             {t('daily.saveCorrection')}
           </button>

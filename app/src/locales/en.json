@@ -44,7 +44,9 @@
       "menu_option": "Menu option",
       "daily_report": "Daily report",
       "count_line": "Count",
-      "other": "Record"
+      "other": "Record",
+      "stock_movement": "Stock",
+      "vendor": "Vendor"
     },
     "reason": {
       "invalid": "The server could not accept this record.",
@@ -126,7 +128,11 @@
       "by": "{{who}}",
       "reason": "Reason: {{reason}}",
       "change": "{{what}}: {{from}} → {{to}}",
-      "field": { "status": "State", "note": "Note", "menu": "Menu" }
+      "field": {
+        "status": "State",
+        "note": "Note",
+        "menu": "Menu"
+      }
     },
     "status": {
       "none": "Not started",
@@ -140,5 +146,25 @@
     "notSent": "Not sent to the server yet",
     "sent": "Sent to the server",
     "refused": "The server refused this day"
+  },
+  "stock": {
+    "day": {
+      "used": "Used today",
+      "received": "Received today",
+      "search": "Search other items",
+      "usedLabel": "Used: {{item}}",
+      "balanceAfter": "Balance after: {{qty}} {{unit}}",
+      "noItems": "No items yet. Connect once to load the list.",
+      "receiptN": "Received item {{n}}",
+      "item": "Item",
+      "chooseItem": "Choose an item",
+      "qty": "Quantity",
+      "vendor": "Vendor",
+      "newVendor": "New vendor: an admin will review it.",
+      "unitCost": "Unit cost (optional)",
+      "addReceipt": "Add received item",
+      "remove": "Remove",
+      "invalid": "Check the quantities and costs: numbers with at most three decimal places for quantity and two for cost."
+    }
   }
 }

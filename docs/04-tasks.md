@@ -20,7 +20,7 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 - [x] Phase 0: T01 ✓ T02 ✓ T03 ✓ T04 ✓ T05 ✓ T06 ✓ T07 ✓
 - [ ] Phase 1: T08 ✓ T09 ✓ T10 ✓ T11 ✓ T12 ✓
 - [ ] Phase 2: T13 ✓ T14 ✓ T15 ✓ T16 ✓
-- [ ] Phase 3: T17 ✓ T18 ✓ T19 T20
+- [ ] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20
 - [ ] Phase 4: T21 T22 T23 T24 T25 T26
 - [ ] Phase 5: T27 T28 T29 T30 T31 T32
 - [ ] Phase 6: T33 T34 T35 T36 T37 T38 T39
@@ -209,6 +209,7 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 
 ### T35 Items, prices, menus admin · easy
 **Do:** CRUD pages for categories, items (unit fixed after first movement), reorder level and usage factor per kitchen or region, price list with start dates, vendors (including approving vendors typed in by chefs), menu options per country, and the settings in `app_setting`.
+**Carried from T19:** a vendor a chef types on the day's screen is stored with `active = false` (migration `20261218000020`), at the level above the kitchen. Review it here: approve (set active, add its categories), edit, or reject by soft delete. `active = false` cannot tell "awaiting review" from "retired"; tell them apart by `created_by` (a chef's own insert) or add a marker if that proves too loose.
 **Done when:** Playwright: admin adds an item with a price; it appears in the chef's list after sync.
 
 ### T36 Second language and second country · medium

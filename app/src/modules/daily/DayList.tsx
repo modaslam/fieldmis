@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { LocalStore } from '../../sync/db'
 import { readDayList } from './dailyDays'
-import { useLive } from './useLive'
+import { useLive } from '../../core/useLive'
 import { todayLocal } from './dailyForm'
 
 /** The last 60 days at the reporting place, from the local store. Tap a day to open it. */

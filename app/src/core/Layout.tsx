@@ -7,6 +7,7 @@ import PlacePicker from './PlacePicker'
 import LanguageSwitch from './LanguageSwitch'
 import DailyPage from '../modules/daily/DailyPage'
 import StockPage from '../modules/stock/StockPage'
+import StockDay from '../modules/stock/StockDaySection'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
 import AdminPage from '../modules/admin/AdminPage'
@@ -17,7 +18,7 @@ import RejectedPage from './RejectedPage'
 import UpdatePrompt from './UpdatePrompt'
 
 const PAGES: Record<string, ReactNode> = {
-  daily: <DailyPage />,
+  daily: <DailyPage renderStock={(p) => <StockDay {...p} />} />,
   stock: <StockPage />,
   procurement: <ProcurementPage />,
   watch: <OnlineOnly><WatchPage /></OnlineOnly>,

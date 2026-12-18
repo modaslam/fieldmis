@@ -68,9 +68,18 @@ export async function unsentFor(db: LocalStore, rows: DayRows): Promise<{ pendin
   const all = rows.report
     ? ((await db.table('count_line').where('report_id').equals(rows.report.id).toArray()) as StoredLine[])
     : []
-  const ids = new Set<string>([...all.map((l) => l.id), ...rows.lines.map((l) => l.id), ...(rows.report ? [rows.report.id] : [])])
+  const moves = rows.report
+    ? ((await db.table('stock_movement').where('report_id').equals(rows.report.id).toArray()) as { id: string; vendor_id?: string | null }[])
+    : []
+  const ids = new Set<string>([
+    ...all.map((l) => l.id), ...rows.lines.map((l) => l.id), ...(rows.report ? [rows.report.id] : []),
+    // The day's stock movements, and the vendors they name (one typed on the day waits to be sent first).
+    ...moves.map((m) => m.id), ...moves.flatMap((m) => (m.vendor_id ? [m.vendor_id] : [])),
+  ])
   const records = (await db.table('outbox').toArray()) as OutboxRecord[]
-  const mine = records.filter((r) => (r.table === 'daily_report' || r.table === 'count_line') && ids.has(r.row.id as string))
+  const mine = records.filter((r) =>
+    (r.table === 'daily_report' || r.table === 'count_line' || r.table === 'stock_movement' || r.table === 'vendor')
+    && ids.has(r.row.id as string))
   return { pending: mine.filter((r) => r.status === 'pending').length, rejected: mine.filter((r) => r.status === 'rejected').length }
 }
 
