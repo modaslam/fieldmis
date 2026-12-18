@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(38);
 
 -- ------------------------------------------------------------- fixtures
 -- Set up as postgres (row-level security does not apply to the owner).
@@ -149,6 +149,27 @@ select is(pg_temp.push('daily_report', pg_temp.k1_report('30000000-0000-0000-000
 select ok((select submitted_at is not null and submitted_by = '10000000-0000-0000-0000-000000000001'
              from public.daily_report where id = '30000000-0000-0000-0000-000000000001'),
   'first submit stamps submitted_at and submitted_by');
+
+-- A day entered and submitted in one push: lines after the submit are part of
+-- the submission, not corrections.
+select is(
+  (select jsonb_agg(r -> 'status') from jsonb_array_elements(public.sync_push(jsonb_build_array(
+     jsonb_build_object('mutation_id', gen_random_uuid(), 'table', 'daily_report', 'op', 'upsert',
+       'row', pg_temp.k1_report('3000000a-0000-0000-0000-000000000000', -1, '{"status": "submitted"}')),
+     jsonb_build_object('mutation_id', gen_random_uuid(), 'table', 'count_line', 'op', 'upsert',
+       'row', '{"id": "4000000a-0000-0000-0000-000000000000", "report_id": "3000000a-0000-0000-0000-000000000000",
+                "metric_key": "meals_served", "place_id": "e0000000-0000-0000-0000-000000000001", "value": 30}'::jsonb)
+  ))) r),
+  '["applied", "applied"]'::jsonb, 'lines sent in the same push as the first submit need no reason');
+
+-- Everything submitted so far was submitted "earlier": a test runs in one
+-- transaction, so move the submit times back as if made in an earlier push.
+reset role;
+alter table public.daily_report disable trigger daily_report_stamp_submit;
+update public.daily_report set submitted_at = submitted_at - interval '1 hour' where submitted_at is not null;
+alter table public.daily_report enable trigger daily_report_stamp_submit;
+select tests.test_login('10000000-0000-0000-0000-000000000001');
+
 select is(pg_temp.push('daily_report', pg_temp.k1_report('30000000-0000-0000-0000-000000000001', 0,
                                                           '{"note": "late delivery"}')),
   pg_temp.refused('reason_required'), 'a change to a submitted report without a reason is refused');
@@ -178,6 +199,20 @@ select ok((select (ids ? '40000000-0000-0000-0000-000000000001') and not (ids ? 
              from (select public.sync_ids('count_line') ids) x),
   'count lines of reports older than 60 days stay off the device');
 
+-- The kitchen's own lines stay readable and correctable after the supply link ends.
+select is(pg_temp.push('count_line', '{"id": "40000000-0000-0000-0000-000000000004",
+    "report_id": "30000000-0000-0000-0000-000000000002", "metric_key": "meals_served",
+    "place_id": "e0000000-0000-0000-0000-000000000001", "value": 10}'),
+  '{"status": "applied"}'::jsonb, 'chef writes a line 3 days ago');
+reset role;
+update public.place_link set valid_to = public.place_today(from_place_id) - 1
+ where from_place_id = 'b0000000-0000-0000-0000-000000000001';
+select tests.test_login('10000000-0000-0000-0000-000000000001');
+select ok(exists (select 1 from public.count_line where id = '40000000-0000-0000-0000-000000000004'),
+  'chef still reads the kitchen''s line after the supply link ended');
+select is(pg_temp.push('count_line', '{"id": "40000000-0000-0000-0000-000000000004", "value": 11}'),
+  '{"status": "applied"}'::jsonb, 'chef corrects it within the window after the link ended');
+
 reset role;
 select tests.test_login('10000000-0000-0000-0000-000000000004');
 select is((select count(*)::int from public.daily_report where place_id = 'b0000000-0000-0000-0000-000000000001'),
@@ -189,14 +224,16 @@ reset role;
 select tests.test_login('10000000-0000-0000-0000-000000000002');
 
 select results_eq($$select id from public.count_line order by id$$,
-  $$values ('40000000-0000-0000-0000-000000000001'::uuid), ('40000000-0000-0000-0000-000000000008'::uuid)$$,
+  $$values ('40000000-0000-0000-0000-000000000001'::uuid), ('40000000-0000-0000-0000-000000000004'::uuid),
+           ('40000000-0000-0000-0000-000000000008'::uuid), ('4000000a-0000-0000-0000-000000000000'::uuid)$$,
   'teacher reads only own school''s count lines');
 select is((select count(*)::int from public.daily_report), 0, 'teacher reads no kitchen report');
 select is(pg_temp.push('daily_report', pg_temp.k1_report('30000000-0000-0000-0000-000000000006', -1)),
   pg_temp.refused('not_permitted'), 'teacher cannot write a report');
 select is((select jsonb_agg(r -> 'id') from jsonb_array_elements(
              public.sync_pull('{}') -> 'tables' -> 'count_line' -> 'rows') r),
-  '["40000000-0000-0000-0000-000000000001"]'::jsonb,
+  '["40000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000004",
+    "4000000a-0000-0000-0000-000000000000"]'::jsonb,
   'sync_pull gives the teacher own school''s recent lines only');
 select ok(exists (select 1 from public.audit_log where row_id = '40000000-0000-0000-0000-000000000001')
           and not exists (select 1 from public.audit_log where row_id = '40000000-0000-0000-0000-000000000007'),
