@@ -9,15 +9,15 @@ To hand out a task:
 > Do task T07 from `docs/04-tasks.md`. Read `CONTRIBUTING.md` first, then the sections of the docs the task names. Do only that task. When its "Done when" checks pass, tick it in the task list and stop.
 
 **Level** says how much care a task needs:
-- **easy**: one or two files, pattern already exists in the repo. Smallest model.
-- **medium**: several files, clear rules. Mid model.
-- **hard**: security rules, sync, or sums that must be right. Strongest model available, and review the result (`/code-review`) before building on it.
+- **easy**: one or two files, pattern already exists in the repo.
+- **medium**: several files, clear rules.
+- **hard**: security rules, sync, or sums that must be right. Have the result reviewed before building on it.
 
 Each task ends with its tests passing: `supabase test db` for database work, `npm test` in `app/` for app logic, `npm run e2e` where the task says so.
 
 ## Progress
 
-- [ ] Phase 0: T01 ✓ T02 T03 T04 T05 T06 T07
+- [ ] Phase 0: T01 ✓ T02 ✓ T03 T04 T05 T06 T07
 - [ ] Phase 1: T08 T09 T10 T11 T12
 - [ ] Phase 2: T13 T14 T15 T16
 - [ ] Phase 3: T17 T18 T19 T20
