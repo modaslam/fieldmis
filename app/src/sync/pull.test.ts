@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openLocalStore, type LocalStore } from './db'
+import { write } from './outbox'
 import { pull, type PullResponse, type PullServer } from './pull'
 
 interface Row { id: string; updated_at: string; [k: string]: unknown }
@@ -111,5 +112,39 @@ describe('pull', () => {
     perms.splice(0, 1, { permission: 'stock.view', place_id: 'p2' })
     await pull(db, server)
     expect(await db.table('my_permissions').toArray()).toEqual([{ permission: 'stock.view', place_id: 'p2' }])
+  })
+})
+
+describe('pull with unsent writes', () => {
+  it('keeps an unsent local change on top of the pulled row', async () => {
+    await db.table('place').put(place('p1', 'Old'))
+    await write(db, 'place', { id: 'p1', name: 'Mine' })
+    // meanwhile someone else changed another column on the server
+    const { server } = fakeServer({ place: [{ ...place('p1', 'Old', T2), code: 'X9', version: 2 }] })
+
+    await pull(db, server)
+
+    expect(await db.table('place').get('p1')).toMatchObject({ name: 'Mine', code: 'X9', version: 2 })
+  })
+
+  it('keeps an unsent delete on top of the pulled row', async () => {
+    await db.table('place').put(place('p1', 'Old'))
+    await write(db, 'place', { id: 'p1' }, { op: 'delete' })
+    const { server } = fakeServer({ place: [place('p1', 'Old', T2)] })
+
+    await pull(db, server)
+
+    expect((await db.table('place').get('p1'))?.deleted_at).toEqual(expect.any(String))
+  })
+
+  it('takes the server row as it is once the outbox is clear', async () => {
+    await db.table('place').put(place('p1', 'Old'))
+    await write(db, 'place', { id: 'p1', name: 'Mine' })
+    await db.table('outbox').clear()
+    const { server } = fakeServer({ place: [place('p1', 'Server', T2)] })
+
+    await pull(db, server)
+
+    expect(await db.table('place').get('p1')).toMatchObject({ name: 'Server' })
   })
 })

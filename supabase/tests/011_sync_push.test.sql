@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(41);
 
 -- ------------------------------------------------------------- fixtures
 -- Set up as postgres (row-level security does not apply to the owner).
@@ -27,7 +27,8 @@ insert into public.role_permission (role_key, permission) values
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'chef@test.invalid'),
   ('10000000-0000-0000-0000-000000000002', 'admin@test.invalid'),
-  ('10000000-0000-0000-0000-000000000003', 'admin2@test.invalid');
+  ('10000000-0000-0000-0000-000000000003', 'admin2@test.invalid'),
+  ('10000000-0000-0000-0000-000000000004', 'nobody@test.invalid');
 insert into public.profile (id, full_name)
 select id, split_part(email, '@', 1) from auth.users where email like '%@test.invalid';
 -- chef at K1; admin manages places in R1 only; admin2 in R2 only
@@ -241,6 +242,45 @@ select is((select note from public.calendar_exception where id = 'f0000000-0000-
   'the reused mutation id wrote nothing');
 select is((select note from public.calendar_exception where id = 'f0000000-0000-0000-0000-000000000001'), 'v3',
   'the chef''s refused edit wrote nothing');
+
+-- a user with no assignment gets a result per record, not an error
+select tests.test_login('10000000-0000-0000-0000-000000000004');
+select is(
+  public.sync_push($$[{"mutation_id": "20000000-0000-0000-0000-000000000015",
+                       "table": "calendar_exception", "op": "upsert",
+                       "row": {"id": "f1000000-0000-0000-0000-000000000015"}},
+                      {"mutation_id": "20000000-0000-0000-0000-000000000016",
+                       "table": "calendar_exception", "op": "upsert",
+                       "row": {"id": "f1000000-0000-0000-0000-000000000016"}}]$$),
+  '[{"mutation_id": "20000000-0000-0000-0000-000000000015", "status": "rejected", "reason": "not_permitted"},
+    {"mutation_id": "20000000-0000-0000-0000-000000000016", "status": "rejected", "reason": "not_permitted"}]'::jsonb,
+  'a user with no assignment gets not_permitted for each record, and no error');
+reset role;
+select is((select count(*)::int from public.sync_mutation where user_id = '10000000-0000-0000-0000-000000000004'), 0,
+  'nothing is recorded for a user with no assignment');
+
+-- a refused write tells the device a fixed reason, never the database's message
+select tests.test_login('10000000-0000-0000-0000-000000000002');
+select is(
+  public.sync_push($$[{"mutation_id": "20000000-0000-0000-0000-000000000017",
+                       "table": "calendar_exception", "op": "upsert",
+                       "row": {"id": "f1000000-0000-0000-0000-000000000017",
+                               "place_id": "b0000000-0000-0000-0000-000000000001", "kind": "closed"}}]$$) -> 0,
+  '{"mutation_id": "20000000-0000-0000-0000-000000000017", "status": "rejected", "reason": "invalid",
+    "detail": "missing_value", "code": "23502"}'::jsonb,
+  'a missing value is invalid with a fixed detail and the SQLSTATE, not the message');
+select is(
+  public.sync_push($$[{"mutation_id": "20000000-0000-0000-0000-000000000018",
+                       "table": "calendar_exception", "op": "upsert",
+                       "row": {"id": "f1000000-0000-0000-0000-000000000018",
+                               "place_id": "b0000000-0000-0000-0000-000000000002",
+                               "day": "2027-01-08", "kind": "closed"}}]$$) -> 0,
+  '{"mutation_id": "20000000-0000-0000-0000-000000000018", "status": "rejected", "reason": "not_permitted"}'::jsonb,
+  'a policy refusal carries no database message');
+reset role;
+select ok((select bool_and(not (result ? 'detail') or result ->> 'detail' !~ '(violat|constraint|relation|column ")')
+             from public.sync_mutation),
+  'no stored result carries a database error message');
 
 -- not signed in
 select set_config('request.jwt.claims', '', true);

@@ -56,6 +56,39 @@ export async function write(
   })
 }
 
+/**
+ * Server rows with the device's unacknowledged writes (pending or rejected)
+ * laid over them, oldest first, so a pull never hides a local change.
+ * Call inside a transaction that includes the outbox and the table.
+ */
+export async function overlayUnsent(
+  db: LocalStore,
+  table: string,
+  rows: Record<string, unknown>[],
+): Promise<Record<string, unknown>[]> {
+  const records = ((await db.table('outbox').toArray()) as OutboxRecord[])
+    .filter((r) => r.table === table)
+    .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+  if (records.length === 0) return rows
+  return rows.map((row) => {
+    let out = row
+    for (const r of records) {
+      if (r.row.id !== row.id) continue
+      out = r.op === 'delete'
+        ? { ...out, deleted_at: out.deleted_at ?? r.created_at }
+        : { ...out, ...r.row }
+    }
+    return out
+  })
+}
+
+/** Ids in one table with an unacknowledged write. Call inside a transaction
+ *  that includes the outbox, so a write cannot slip in between. */
+export async function unsentIdsIn(db: LocalStore, table: string): Promise<Set<string>> {
+  const records = (await db.table('outbox').toArray()) as OutboxRecord[]
+  return new Set(records.filter((r) => r.table === table).map((r) => r.row.id as string))
+}
+
 /** Per table, the ids of rows with a write the server has not acknowledged
  *  (pending or rejected). Reconcile must keep them. */
 export async function unsentIds(db: LocalStore): Promise<Map<string, Set<string>>> {

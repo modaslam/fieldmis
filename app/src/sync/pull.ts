@@ -1,4 +1,5 @@
 import { isSyncedTable, type LocalStore, type PermissionRow, type SyncStateRow } from './db'
+import { overlayUnsent } from './outbox'
 
 // Pull (architecture section 5): ask sync_pull for rows changed since the
 // stored cursors, write them and the new cursors in one transaction per page,
@@ -44,9 +45,12 @@ export async function pull(db: LocalStore, server: PullServer, opts: PullOptions
     // with no cursor kept, so a later version pulls them from the start.
     const known = Object.entries(res.tables).filter(([name]) => isSyncedTable(name))
 
-    await db.transaction('rw', [...known.map(([name]) => db.table(name)), db.table('sync_state')], async () => {
+    // The outbox is in the transaction so a local write cannot land between
+    // reading it and putting the rows: unsent changes stay on top.
+    const tables = [...known.map(([name]) => db.table(name)), db.table('sync_state'), db.table('outbox')]
+    await db.transaction('rw', tables, async () => {
       for (const [name, t] of known) {
-        if (t.rows.length > 0) await db.table(name).bulkPut(t.rows)
+        if (t.rows.length > 0) await db.table(name).bulkPut(await overlayUnsent(db, name, t.rows))
         if (t.cursor != null) await db.table('sync_state').put({ table: name, cursor: t.cursor, pulled_at: now })
       }
     })

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openLocalStore, SYNCED_TABLES, type LocalStore } from './db'
+import { write } from './outbox'
 import { reconcile, type ReconcileServer } from './reconcile'
 
 interface Row { id: string; version: number; [k: string]: unknown }
@@ -89,5 +90,33 @@ describe('reconcile', () => {
     await reconcile(db, server, { chunkSize: 2 })
     expect(fetched.map((f) => f.ids.length)).toEqual([2, 2, 1])
     expect(await db.table('place').count()).toBe(5)
+  })
+})
+
+describe('reconcile with unsent writes', () => {
+  it('keeps a row created on the device and not yet sent, without being told', async () => {
+    const row = await write(db, 'place', { name: 'New' })
+    const { server } = fakeServer({ place: [] })
+
+    await reconcile(db, server)
+
+    expect(await db.table('place').get(row.id as string)).toMatchObject({ name: 'New' })
+  })
+
+  it('does not replace a row the user edits while reconcile runs', async () => {
+    await db.table('place').put({ id: 's1', name: 'Old', version: 1 })
+    const { server } = fakeServer({ place: [{ id: 's1', name: 'Server', version: 2 }] })
+    const slow: ReconcileServer = {
+      syncIds: server.syncIds,
+      async syncRows(table, ids) {
+        // the user saves an edit while the rows are on their way
+        if (table === 'place') await write(db, 'place', { id: 's1', name: 'Mine' })
+        return server.syncRows(table, ids)
+      },
+    }
+
+    await reconcile(db, slow)
+
+    expect(await db.table('place').get('s1')).toMatchObject({ name: 'Mine' })
   })
 })
