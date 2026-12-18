@@ -18,7 +18,7 @@ export function supabaseSyncServer(client: SupabaseClient): PullServer & Reconci
     async syncIds(table) {
       const { data, error } = await client.rpc('sync_ids', { p_table: table })
       if (error) throw new Error(`sync_ids: ${error.message}`)
-      return (data ?? []) as string[]
+      return (data ?? {}) as Record<string, number>
     },
     async syncRows(table, ids) {
       const { data, error } = await client.rpc('sync_rows', { p_table: table, p_ids: ids })

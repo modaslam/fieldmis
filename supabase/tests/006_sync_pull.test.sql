@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(29);
 
 -- ------------------------------------------------------------- fixtures
 -- Set up as postgres (row-level security does not apply to the owner).
@@ -190,6 +190,21 @@ select is(
      select unnest(pg_temp.ids((select result from pulls where name = n), 'place')) id
        from unnest(array['cap1', 'cap2', 'cap3']) n) x),
   3, 'the pages together hold each reachable place once');
+
+-- -------------------------------------------------------------- horizon
+
+-- a row stamped after the call begins waits for the next call
+alter table public.place disable trigger touch_row;
+update public.place set updated_at = clock_timestamp() + interval '1 hour'
+ where id = 'e0000000-0000-0000-0000-000000000001';
+alter table public.place enable trigger touch_row;
+select tests.test_login('10000000-0000-0000-0000-000000000001');
+insert into pulls values ('future', public.sync_pull('{}'));
+reset role;
+select is(pg_temp.ids((select result from pulls where name = 'future'), 'place'),
+  array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001'],
+  'a row stamped after the call began is held back');
+select hasnt_function('public', 'sync_horizon', 'the horizon helper is not in the API schema');
 
 -- ------------------------------------------------------------- refusals
 

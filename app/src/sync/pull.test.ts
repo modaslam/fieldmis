@@ -96,6 +96,14 @@ describe('pull', () => {
     expect(await db.table('sync_state').get('place')).toMatchObject({ cursor: { id: 'p1' } })
   })
 
+  it('finishes when only an unknown table has more pages', async () => {
+    const future = Array.from({ length: 5 }, (_, i) => place(`x${i}`, 'X'))
+    const { server, calls } = fakeServer({ place: [place('p1', 'A')], future_table: future })
+    await pull(db, server, { pageSize: 2, maxPages: 10 })
+    expect(calls.length).toBe(1)
+    expect(await db.table('sync_state').get('_last_pull')).toBeDefined()
+  })
+
   it('replaces my_permissions on each pull', async () => {
     const perms = [{ permission: 'daily.view', place_id: 'p1' }]
     const { server } = fakeServer({}, perms)

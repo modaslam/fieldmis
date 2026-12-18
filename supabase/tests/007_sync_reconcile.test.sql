@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 -- ------------------------------------------------------------- fixtures
 
@@ -49,21 +49,23 @@ insert into public.scratch_tx (id, place_id, day) values
   ('f2000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', current_date - 10),
   ('f2000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', current_date - 100);
 
-create function pg_temp.sorted(a uuid[]) returns uuid[] language sql immutable as $$
-  select coalesce(array_agg(x order by x), '{}') from unnest(a) x;
+create function pg_temp.keys(j jsonb) returns uuid[] language sql immutable as $$
+  select coalesce(array_agg(k::uuid order by k), '{}') from jsonb_object_keys(j) k;
 $$;
-grant execute on function pg_temp.sorted(uuid[]) to authenticated;
+grant execute on function pg_temp.keys(jsonb) to authenticated;
 
 -- ------------------------------------------------------------- sync_ids
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
-select is(pg_temp.sorted(public.sync_ids('place')),
+select is(pg_temp.keys(public.sync_ids('place')),
   array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001']::uuid[],
   'chef may keep K1 and S1');
-select is(public.sync_ids('calendar_exception'), array['f0000000-0000-0000-0000-000000000002']::uuid[],
+select is(pg_temp.keys(public.sync_ids('calendar_exception')), array['f0000000-0000-0000-0000-000000000002']::uuid[],
   'soft-deleted rows are listed');
-select is(public.sync_ids('scratch_tx'), array['f2000000-0000-0000-0000-000000000001']::uuid[],
+select is(pg_temp.keys(public.sync_ids('scratch_tx')), array['f2000000-0000-0000-0000-000000000001']::uuid[],
   'transaction table: only the last 60 days');
+select is(public.sync_ids('place') -> 'b0000000-0000-0000-0000-000000000001', '1'::jsonb,
+  'each id comes with its version');
 select throws_ok($$ select public.sync_ids('audit_log') $$, '22023', null, 'an unregistered table is refused');
 reset role;
 
@@ -73,7 +75,7 @@ insert into public.place_link (kind, from_place_id, to_place_id, valid_from) val
   ('supplies', 'b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003', current_date);
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
-select is(pg_temp.sorted(public.sync_ids('place')),
+select is(pg_temp.keys(public.sync_ids('place')),
   array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003']::uuid[],
   'after the change chef may keep K1 and S3, no longer S1');
 
@@ -94,7 +96,7 @@ reset role;
 -- ------------------------------------------------------------ refusals
 
 select tests.test_login('10000000-0000-0000-0000-000000000004');
-select is(public.sync_ids('place'), '{}'::uuid[], 'a user with no assignment may keep nothing');
+select is(public.sync_ids('place'), '{}'::jsonb, 'a user with no assignment may keep nothing');
 reset role;
 
 select set_config('request.jwt.claims', '', true);

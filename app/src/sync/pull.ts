@@ -51,7 +51,9 @@ export async function pull(db: LocalStore, server: PullServer, opts: PullOptions
       }
     })
 
-    if (!res.more) break
+    // Only known tables count: an unknown one gets no cursor, so it would
+    // report "more" on every call.
+    if (!known.some(([, t]) => t.more)) break
   }
 
   const perms = await server.myPermissions()
