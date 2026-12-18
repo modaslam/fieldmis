@@ -12,3 +12,4 @@ test-results/
 .supabase/
 supabase/.temp/
 *.tsbuildinfo
+supabase/.branches/
