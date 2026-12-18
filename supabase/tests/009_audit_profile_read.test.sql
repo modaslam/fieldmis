@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(8);
 
 -- C1 > R1 > S1        C1 > R2 > S2
 insert into public.place_type (key, label, parent_type_key, sort) values
@@ -60,8 +60,9 @@ select is((select count(*)::int from public.audit_log where table_name = 'profil
 reset role;
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
-select is((select count(*)::int from public.audit_log where table_name = 'profile'), 0,
-  'a teacher reads no profile history');
+select is((select count(*)::int from public.audit_log where table_name = 'profile'), 1,
+  'a teacher reads only their own profile history');
+select is(pg_temp.profile_audit('10000000-0000-0000-0000-000000000001'), 1, 'that row is their own');
 reset role;
 
 -- editing follows the same rule as reading the history

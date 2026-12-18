@@ -145,8 +145,9 @@ select ok((select count(*) from public.audit_log where place_id = 'b0000000-0000
   'chef reads audit rows of K1');
 select is((select count(*)::int from public.audit_log where place_id = 'b0000000-0000-0000-0000-000000000002'),
   0, 'chef does not read audit rows of K2');
-select is((select count(*)::int from public.audit_log where place_id is null),
-  0, 'chef does not read audit rows with no place');
+select is((select count(*)::int from public.audit_log
+            where place_id is null and row_id is distinct from '10000000-0000-0000-0000-000000000001'),
+  0, 'chef reads no audit rows with no place except their own profile''s');
 select throws_ok($$update public.audit_log set reason = 'x'$$, '42501', null,
   'chef cannot update audit rows');
 select throws_ok($$delete from public.audit_log$$, '42501', null,
