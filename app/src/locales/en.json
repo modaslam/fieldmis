@@ -16,7 +16,7 @@
     "procurement": "Orders",
     "watch": "Dashboard",
     "alerts": "Alerts",
-    "myschool": "My {{type}}",
+    "myplace": "My {{type}}",
     "admin": "Admin"
   },
   "layout": {
@@ -108,7 +108,7 @@
     "nextDay": "Next day",
     "noMetric": "Nothing to count yet. Connect once to load the list.",
     "nothingSupplied": "Nothing is listed for this day.",
-    "enrolment": "Enrolled",
+    "target": "Target",
     "total": "Total {{label}}",
     "badNumber": "Enter whole numbers only.",
     "badDecimal": "Enter numbers with at most three decimal places.",
@@ -268,7 +268,7 @@
     },
     "tiles": {
       "served": "Served today",
-      "percent": "Of enrolment",
+      "percent": "Of target",
       "reported": "Reported today",
       "alerts": "Open alerts"
     },
@@ -567,9 +567,9 @@
       "end": "End",
       "lastDay": "Last day of supply to {{name}}",
       "none": "None yet.",
-      "enrolment": "Enrolment",
-      "enrolmentNow": "Current enrolment: {{value}}",
-      "addEnrolment": "Add a figure",
+      "target": "Target",
+      "targetNow": "Current target: {{value}}",
+      "addTarget": "Add a figure",
       "figure": "Number",
       "exceptions": "Calendar exceptions",
       "addException": "Add an exception",
@@ -590,7 +590,7 @@
         "settings": "Settings saved.",
         "linked": "Supply saved.",
         "linkEnded": "Supply ended.",
-        "enrolment": "Enrolment saved.",
+        "target": "Target saved.",
         "exception": "Exception added.",
         "exceptionRemoved": "Exception removed."
       }
@@ -639,13 +639,13 @@
       "email": "Email",
       "phone": "Phone",
       "noVendors": "No vendors yet.",
-      "reviewHeading": "Vendors to review (typed in by a chef, or not active)",
+      "reviewHeading": "Vendors to review (typed in on the day's screen, or not active)",
       "menus": "Menu options",
       "addMenu": "Add a menu option",
       "programme": "Programme settings",
       "programmeHelp": "Each value is written as JSON, for example 2 or \"07:00\" or [\"en\", \"fr\"].",
       "setting": {
-        "correction_window_days": "Days a chef may still change",
+        "correction_window_days": "Days a day may still be changed after it",
         "entry_cutoff_time": "Time the day's entry closes",
         "price_tolerance": "Price tolerance before an invoice is flagged",
         "default_high_usage_factor": "Default usage factor",

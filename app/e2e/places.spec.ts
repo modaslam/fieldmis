@@ -1,16 +1,51 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { serverAs, signInAs } from './helpers'
+import { fx } from './fixture'
 
 const STAMP = Date.now()
 const SITE = `E2E Site ${STAMP}`
 const UNITS = [`E2E Unit A ${STAMP}`, `E2E Unit B ${STAMP}`]
 
-test('an admin adds a place with two places beneath it and an enrolment, links it to a kitchen; the chef sees it after sync', async ({ page, browser }) => {
+// Counted places reach a reporting place in one of two ways, and the project's
+// place types say which: beneath it (a counted type whose parent is the
+// reporting type), or beside it and supplied through a link (a counted type
+// under the reporting type's parent). The test builds whichever this project has.
+
+/** Adds the places named under the selected place, each of the given type. */
+async function addPlaces(page: Page, typeLabel: string, names: string[], pick: (name: string) => ReturnType<Page['getByRole']>) {
+  const add = page.getByRole('form', { name: 'Add a place' })
+  for (const name of names) {
+    await add.getByLabel('Type').selectOption({ label: typeLabel })
+    await add.getByLabel('Name').fill(name)
+    await add.getByRole('button', { name: 'Add a place' }).click()
+    await expect(pick(name)).toBeVisible()
+  }
+}
+
+/** Two dated target figures on the selected place: the second closes the first. */
+async function addTargets(page: Page) {
+  const form = page.getByRole('form', { name: 'Add a figure' })
+  const list = page.getByRole('list', { name: 'Target' })
+  await form.getByLabel('Number').fill('90')
+  await form.getByLabel('From').fill('2026-01-01')
+  await form.getByRole('button', { name: 'Add a figure' }).click()
+  await expect(list.getByText(/^90 · 2026-01-01 to open/)).toBeVisible()
+  await form.getByLabel('Number').fill('110')
+  await form.getByLabel('From').fill('2026-06-01')
+  await form.getByRole('button', { name: 'Add a figure' }).click()
+  await expect(list.getByText(/^90 · 2026-01-01 to 2026-05-31/)).toBeVisible()
+  await expect(list.getByText(/^110 · 2026-06-01 to open/)).toBeVisible()
+}
+
+test('an admin adds counted places with a target where the field user counts; the field user sees them after sync', async ({ page, browser }) => {
   const admin = await serverAs('admin')
-  const { data: hub } = await admin.from('place').select('id, name, parent_id, type_key').eq('name', 'Kitchen 1').single()
+  const { data: hub } = await admin.from('place').select('id, name, parent_id, type_key').eq('name', fx.fieldPlace).single()
   const { data: types } = await admin.from('place_type').select('key, label, parent_type_key, counted')
-  const siteType = types!.find((x) => x.counted && x.parent_type_key === types!.find((y) => y.key === hub!.type_key)!.parent_type_key)!
-  const unitType = types!.find((x) => x.counted && x.parent_type_key === siteType.key)!
+  const hubType = types!.find((y) => y.key === hub!.type_key)!
+  const ownType = types!.find((x) => x.counted && x.parent_type_key === hubType.key)
+  const siteType = types!.find((x) => x.counted && x.parent_type_key === hubType.parent_type_key)
+  const unitType = siteType && types!.find((x) => x.counted && x.parent_type_key === siteType.key)
+  expect(ownType ?? (siteType && unitType), `${fx.project}: no counted place type beneath or beside ${hubType.key}`).toBeTruthy()
   const { data: parent } = await admin.from('place').select('name').eq('id', hub!.parent_id).single()
 
   await signInAs(page, 'admin')
@@ -18,65 +53,51 @@ test('an admin adds a place with two places beneath it and an enrolment, links i
   await page.getByRole('tab', { name: 'Places' }).click()
   const tree = page.getByRole('list', { name: 'Places', exact: true })
   const pick = (name: string) => tree.getByRole('button', { name: new RegExp(`${name}$`) })
+  const made = ownType ? UNITS : [SITE, ...UNITS]
 
-  // A new place under the kitchen's parent, then two beneath it.
-  await pick(parent!.name).click()
-  let add = page.getByRole('form', { name: 'Add a place' })
-  await add.getByLabel('Type').selectOption({ label: siteType.label })
-  await add.getByLabel('Name').fill(SITE)
-  await add.getByRole('button', { name: 'Add a place' }).click()
-  await expect(pick(SITE)).toBeVisible()
-
-  await pick(SITE).click()
-  add = page.getByRole('form', { name: 'Add a place' })
-  for (const name of UNITS) {
-    await add.getByLabel('Type').selectOption({ label: unitType.label })
-    await add.getByLabel('Name').fill(name)
-    await add.getByRole('button', { name: 'Add a place' }).click()
-    await expect(pick(name)).toBeVisible()
+  if (ownType) {
+    // Beneath the reporting place: two counted places, a target on the first.
+    await pick(hub!.name).click()
+    await addPlaces(page, ownType.label, UNITS, pick)
+    await pick(UNITS[0]).click()
+    await addTargets(page)
+  } else {
+    // Beside it: a new place under the reporting place's parent, two beneath
+    // that, a target on it, and the reporting place starts supplying it.
+    await pick(parent!.name).click()
+    await addPlaces(page, siteType!.label, [SITE], pick)
+    await pick(SITE).click()
+    await addPlaces(page, unitType!.label, UNITS, pick)
+    await pick(SITE).click()
+    await addTargets(page)
+    await pick(hub!.name).click()
+    const supply = page.getByRole('form', { name: 'Add a supplied place' })
+    await supply.getByLabel('Supplied place').selectOption({ label: SITE })
+    await supply.getByLabel('From').fill('2026-01-01')
+    await supply.getByRole('button', { name: 'Add a supplied place' }).click()
+    await expect(page.getByRole('list', { name: 'Places it supplies' }).getByText(SITE)).toBeVisible()
   }
 
-  // Enrolment on the site; a second figure closes the first.
-  await pick(SITE).click()
-  const enrol = page.getByRole('form', { name: 'Add a figure' })
-  await enrol.getByLabel('Number').fill('90')
-  await enrol.getByLabel('From').fill('2026-01-01')
-  await enrol.getByRole('button', { name: 'Add a figure' }).click()
-  await expect(page.getByRole('list', { name: 'Enrolment' }).getByText(/^90 · 2026-01-01 to open/)).toBeVisible()
-  await enrol.getByLabel('Number').fill('110')
-  await enrol.getByLabel('From').fill('2026-06-01')
-  await enrol.getByRole('button', { name: 'Add a figure' }).click()
-  await expect(page.getByRole('list', { name: 'Enrolment' }).getByText(/^90 · 2026-01-01 to 2026-05-31/)).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Enrolment' }).getByText(/^110 · 2026-06-01 to open/)).toBeVisible()
-
-  // The kitchen starts supplying it.
-  await pick('Kitchen 1').click()
-  const supply = page.getByRole('form', { name: 'Add a supplied place' })
-  await supply.getByLabel('Supplied place').selectOption({ label: SITE })
-  await supply.getByLabel('From').fill('2026-01-01')
-  await supply.getByRole('button', { name: 'Add a supplied place' }).click()
-  await expect(page.getByRole('list', { name: 'Places it supplies' }).getByText(SITE)).toBeVisible()
-
   try {
-    // The chef signs in on their own phone and sees the new place and its two counting places.
+    // The field user signs in on their own phone and has a box for each new counted place.
     const context = await browser.newContext()
-    const chefPage = await context.newPage()
-    await signInAs(chefPage, 'chef')
-    for (const name of UNITS) await expect(chefPage.getByText(name)).toBeVisible({ timeout: 30_000 })
-    await expect(chefPage.getByText(SITE).first()).toBeVisible()
+    const fieldPage = await context.newPage()
+    await signInAs(fieldPage, 'field')
+    for (const name of UNITS) await expect(fieldPage.getByText(name)).toBeVisible({ timeout: 30_000 })
+    if (!ownType) await expect(fieldPage.getByText(SITE).first()).toBeVisible()
     await context.close()
   } finally {
-    // Clean up through the same write path the page used.
+    // Clean up through the same write path the page used: links and targets, then children before parents.
     const ids = async (table: string, col: string, vals: string[]) =>
       ((await admin.from(table).select('id').in(col, vals).is('deleted_at', null)).data ?? []).map((r) => r.id as string)
-    const { data: made } = await admin.from('place').select('id').in('name', [SITE, ...UNITS])
-    const placeIds = (made ?? []).map((r) => r.id as string)
-    const del = (table: string, rows: string[]) => rows.map((id) => ({ mutation_id: crypto.randomUUID(), table, op: 'delete', row: { id } }))
+    const { data: rows } = await admin.from('place').select('id, name').in('name', made)
+    const placeIds = made.slice().reverse().map((n) => (rows ?? []).find((r) => r.name === n)?.id as string | undefined).filter((x): x is string => !!x)
+    const del = (table: string, ids: string[]) => ids.map((id) => ({ mutation_id: crypto.randomUUID(), table, op: 'delete', row: { id } }))
     await admin.rpc('sync_push', {
       p_mutations: [
         ...del('place_link', await ids('place_link', 'to_place_id', placeIds)),
         ...del('place_target', await ids('place_target', 'place_id', placeIds)),
-        ...del('place', placeIds.filter((id) => id !== placeIds[0]).concat(placeIds[0])),
+        ...del('place', placeIds),
       ],
     })
   }

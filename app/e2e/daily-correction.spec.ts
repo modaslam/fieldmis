@@ -16,16 +16,16 @@ async function removeLocally(page: Page, reportId: string, lineIds: string[]) {
   }, [reportId, lineIds] as const)
 }
 
-test('a head chef corrects yesterday with a reason and a manager sees old and new values in History', async ({ page, browser }) => {
-  const chefServer = await serverAs('chef')
-  const { data: existing, error } = await chefServer.from('daily_report').select('report_date').is('deleted_at', null)
+test('a field user corrects yesterday with a reason and a manager sees old and new values in History', async ({ page, browser }) => {
+  const fieldServer = await serverAs('field')
+  const { data: existing, error } = await fieldServer.from('daily_report').select('report_date').is('deleted_at', null)
   expect(error).toBeNull()
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
   const day = [1, 2].map(dayAgo).find((d) => !taken.has(d))
   // Fail, not skip: this is the task's "Done when" check and must not pass unrun.
   expect(day, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)
@@ -59,15 +59,15 @@ test('a head chef corrects yesterday with a reason and a manager sees old and ne
     await waitForOutboxDrain(page)
     await expect(page.getByTestId('day-state')).toContainText('Sent to the server')
 
-    const { data: reports } = await chefServer.from('daily_report').select('id, place_id').eq('report_date', day!).is('deleted_at', null)
+    const { data: reports } = await fieldServer.from('daily_report').select('id, place_id').eq('report_date', day!).is('deleted_at', null)
     expect(reports).toHaveLength(1)
     reportId = reports![0].id
     const placeId = reports![0].place_id as string
-    const { data: lines } = await chefServer.from('count_line').select('id, value').eq('report_id', reportId).is('deleted_at', null)
+    const { data: lines } = await fieldServer.from('count_line').select('id, value').eq('report_id', reportId).is('deleted_at', null)
     expect(lines!.map((l) => Number(l.value)).sort((a, b) => a - b)).toEqual([5, 20])
     lineIds = lines!.map((l) => l.id)
 
-    // The manager reaches that kitchen through the place picker and reads the history.
+    // The manager reaches that reporting place through the place picker and reads the history.
     const managerContext = await browser.newContext()
     try {
       const mp = await managerContext.newPage()

@@ -11,7 +11,7 @@ You need:
 - A Supabase account and a Cloudflare account, each with permission to create a project.
 - Node 22 or later, and `npm ci` run once in the root and in `app/`.
 - The Supabase CLI (`npx supabase`, installed with the repository) and `psql` and `pg_dump` version 17 or later (needed for backups and the restore drill).
-- The client's configuration file (copy `config/feeding.example.json`; `docs/new-project.md` explains it once T38 is done).
+- The client's configuration file, written and tested on a laptop as `docs/new-project.md` describes.
 - For requisition email: a Resend account with the sending domain verified, and an API key.
 - The domain name the client will use, and who controls its DNS.
 

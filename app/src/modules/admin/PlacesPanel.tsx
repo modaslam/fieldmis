@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
 import {
-  ENROLMENT, childTypes, exceptionMutations, figureOn, flattenTree, hasActiveChildren, loadPlaces, moveTargets,
-  placeMutations, planEndSupply, planEnrolment, planSupply, pushAll, suppliedTypeKeys, todayIso,
+  childTypes, exceptionMutations, figureOn, flattenTree, hasActiveChildren, loadPlaces, moveTargets,
+  placeMutations, planEndSupply, planSupply, planTarget, pushAll, suppliedTypeKeys, todayIso,
   type Mutation, type PlaceAdminRow, type PlacesData, type Planned,
 } from './places'
 
@@ -129,7 +129,7 @@ function PlaceDetail({ data, place, send, sendPlan, typeLabel, onSelect }: Detai
 
       {type?.holds_stock && <Block title={t('admin.places.supplies')}><Supplies data={data} place={place} sendPlan={sendPlan} onSelect={onSelect} /></Block>}
 
-      {type?.counted && <Block title={t('admin.places.enrolment')}><Enrolment data={data} place={place} sendPlan={sendPlan} /></Block>}
+      {type?.counted && data.targetKey && <Block title={t('admin.places.target')}><Target data={data} targetKey={data.targetKey} place={place} sendPlan={sendPlan} /></Block>}
 
       <Block title={t('admin.places.exceptions')}><Exceptions data={data} place={place} send={send} /></Block>
     </section>
@@ -236,24 +236,24 @@ function Supplies({ data, place, sendPlan, onSelect }: { data: PlacesData; place
   )
 }
 
-function Enrolment({ data, place, sendPlan }: { data: PlacesData; place: PlaceAdminRow; sendPlan: DetailProps['sendPlan'] }) {
+function Target({ data, targetKey, place, sendPlan }: { data: PlacesData; targetKey: string; place: PlaceAdminRow; sendPlan: DetailProps['sendPlan'] }) {
   const { t } = useTranslation()
-  const rows = data.targets.filter((r) => r.place_id === place.id && r.target_key === ENROLMENT).sort((a, b) => b.valid_from.localeCompare(a.valid_from))
+  const rows = data.targets.filter((r) => r.place_id === place.id && r.target_key === targetKey).sort((a, b) => b.valid_from.localeCompare(a.valid_from))
   const now = figureOn(rows, todayIso())
   const [value, setValue] = useState('')
   const [from, setFrom] = useState(todayIso())
   return (
     <div className="space-y-2">
-      {now && <p className="text-sm" data-testid="enrolment-now">{t('admin.places.enrolmentNow', { value: now.value })}</p>}
-      <ul aria-label={t('admin.places.enrolment')} className="space-y-1 text-sm">
+      {now && <p className="text-sm" data-testid="target-now">{t('admin.places.targetNow', { value: now.value })}</p>}
+      <ul aria-label={t('admin.places.target')} className="space-y-1 text-sm">
         {rows.map((r) => <li key={r.id}>{r.value} · {t('admin.places.range', { from: r.valid_from, to: r.valid_to ?? t('admin.places.open') })}</li>)}
         {rows.length === 0 && <li className="text-slate-500">{t('admin.places.none')}</li>}
       </ul>
-      <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.addEnrolment')}
-        onSubmit={(e) => { e.preventDefault(); if (value !== '') void sendPlan(planEnrolment(data.targets, place.id, Number(value), from), t('admin.places.done.enrolment')).then(() => setValue('')) }}>
+      <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.addTarget')}
+        onSubmit={(e) => { e.preventDefault(); if (value !== '') void sendPlan(planTarget(data.targets, place.id, targetKey, Number(value), from), t('admin.places.done.target')).then(() => setValue('')) }}>
         <label className="text-sm">{t('admin.places.figure')}<input type="number" min={0} step={1} className={small + ' block'} value={value} onChange={(e) => setValue(e.target.value)} required /></label>
         <label className="text-sm">{t('admin.places.from')}<input type="date" className={small + ' block'} value={from} onChange={(e) => setFrom(e.target.value)} required /></label>
-        <button className={button}>{t('admin.places.addEnrolment')}</button>
+        <button className={button}>{t('admin.places.addTarget')}</button>
       </form>
     </div>
   )

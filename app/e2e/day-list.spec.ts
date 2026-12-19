@@ -9,9 +9,9 @@ function dayAgo(n: number): string {
 }
 
 test('the last 60 days list shows each day\'s state and total from the store, with no connection after a reload', async ({ page, context }) => {
-  test.skip(!process.env.DEMO_CHEF_EMAIL, 'run the seed first: demo logins are in .env.local')
+  test.skip(!process.env.DEMO_FIELD_EMAIL, 'run the seed first: demo logins are in .env.local')
 
-  const server = await serverAs('chef')
+  const server = await serverAs('field')
   const { data: existing, error } = await server.from('daily_report').select('report_date').is('deleted_at', null)
   expect(error).toBeNull()
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
@@ -19,7 +19,7 @@ test('the last 60 days list shows each day\'s state and total from the store, wi
   expect(ago, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
   const day = dayAgo(ago!)
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)

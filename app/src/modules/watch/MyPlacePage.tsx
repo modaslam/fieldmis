@@ -24,7 +24,7 @@ function lastDays(now: Date): DateRange {
 
 interface Line { day: string; placeId: string; place: string; served: number }
 
-export default function MySchoolPage() {
+export default function MyPlacePage() {
   const { t } = useTranslation()
   const { access } = useAccess()
   const range = useMemo(() => lastDays(new Date()), [])
@@ -47,7 +47,7 @@ export default function MySchoolPage() {
 
   return (
     <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">{t('nav.myschool', { type: top?.label ?? '' })}</h1>
+      <h1 className="text-2xl font-semibold">{t('nav.myplace', { type: top?.label ?? '' })}</h1>
       <p className="text-sm text-slate-600">{t('mine.period', { from: range.from, to: range.to })}</p>
       {places.map((p) => (
         <PlaceSection key={p.id} place={p} metric={metric.data!} lower={child} range={range} />

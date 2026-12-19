@@ -5,9 +5,9 @@ import { useLive } from '../../core/useLive'
 import { todayLocal } from './dailyForm'
 
 /** The last 60 days at the reporting place, from the local store. Tap a day to open it. */
-export default function DayList({ db, kitchenId, onOpen }: { db: LocalStore; kitchenId: string; onOpen: (day: string) => void }) {
+export default function DayList({ db, reportPlaceId, onOpen }: { db: LocalStore; reportPlaceId: string; onOpen: (day: string) => void }) {
   const { t, i18n } = useTranslation()
-  const rows = useLive(() => readDayList(db, kitchenId, todayLocal()), [db, kitchenId])
+  const rows = useLive(() => readDayList(db, reportPlaceId, todayLocal()), [db, reportPlaceId])
   const label = (day: string) => {
     const [y, m, d] = day.split('-').map(Number)
     return new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })

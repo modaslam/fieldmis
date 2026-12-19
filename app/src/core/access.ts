@@ -53,7 +53,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { key: 'daily', anyOf: ['daily.view', 'daily.enter', 'daily.correct'] },
   { key: 'calendar', anyOf: ['daily.view'] },
-  { key: 'myschool', anyOf: ['daily.view'], readOnlyOnly: true },
+  { key: 'myplace', anyOf: ['daily.view'], readOnlyOnly: true },
   { key: 'stock', anyOf: ['stock.view', 'stock.adjust'] },
   { key: 'procurement', anyOf: ['req.create', 'req.approve', 'invoice.manage'] },
   { key: 'watch', anyOf: ['watch.view'] },

@@ -106,7 +106,7 @@ export function settingMutation(existing: SettingRow | undefined, itemId: string
   }
 }
 
-/** A new price from `from` closes the one in force the day before (same rule as enrolment and supply). */
+/** A new price from `from` closes the one in force the day before (same rule as targets and supply). */
 export function planPrice(prices: PriceRow[], itemId: string, placeId: string, price: number, currency: string, from: string): Planned {
   if (!Number.isFinite(price) || price < 0) return { ok: false, error: 'bad_value' }
   if (!/^[A-Za-z]{3}$/.test(currency.trim())) return { ok: false, error: 'bad_value' }

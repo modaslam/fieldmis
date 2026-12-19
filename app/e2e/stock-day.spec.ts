@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { goOffline, goOnline, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { fx } from './fixture'
 
 function dayAgo(n: number): string {
   const d = new Date()
@@ -19,17 +20,17 @@ async function removeLocally(page: Page, reportId: string, movementIds: string[]
   }, [reportId, movementIds] as const)
 }
 
-test('a head chef records usage and a receipt offline; the server shows them and the balances agree', async ({ page, context }) => {
-  const server = await serverAs('chef')
+test('a field user records usage and a receipt offline; the server shows them and the balances agree', async ({ page, context }) => {
+  const server = await serverAs('field')
   const { data: existing } = await server.from('daily_report').select('report_date').is('deleted_at', null)
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
   const day = [1, 2].map(dayAgo).find((d) => !taken.has(d))
   expect(day, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
 
-  const { data: item } = await server.from('item').select('id, name').eq('name', 'Tomatoes').single()
-  expect(item, 'the demo seed has no Tomatoes').not.toBeNull()
+  const { data: item } = await server.from('item').select('id, name').eq('name', fx.usage_item).single()
+  expect(item, `the demo seed has no ${fx.usage_item}`).not.toBeNull()
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)
@@ -44,13 +45,13 @@ test('a head chef records usage and a receipt offline; the server shows them and
     await goOffline(context)
 
     // Used today: found by search, since nothing is in stock yet.
-    await page.getByLabel('Search other items').fill('Tomatoes')
-    await page.getByLabel('Used: Tomatoes').fill('3')
+    await page.getByLabel('Search other items').fill(fx.usage_item)
+    await page.getByLabel(`Used: ${fx.usage_item}`).fill('3')
 
     // Received today: item, quantity, a vendor typed in, a unit cost.
     await page.getByRole('button', { name: 'Add received item' }).click()
     const receipt = page.getByRole('group', { name: 'Received item 1' })
-    await receipt.getByLabel('Item').selectOption({ label: 'Tomatoes' })
+    await receipt.getByLabel('Item').selectOption({ label: fx.usage_item })
     await receipt.getByLabel('Quantity').fill('10')
     await receipt.getByLabel('Vendor').fill(VENDOR)
     await receipt.getByLabel('Unit cost (optional)').fill('2.5')

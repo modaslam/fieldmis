@@ -1,12 +1,10 @@
 // The admin's side of places (data model section 2): the tree, supply links,
-// enrolment, calendar exceptions and the country-level settings. Online only:
+// dated targets, calendar exceptions and the country-level settings. Online only:
 // everything is read from the server and written through sync_push, so the
 // server's can() and constraints stay the authority. The checks here only
 // choose what to offer and build the mutations in the right order.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { todayHere } from '../../core/placeSettings'
-
-export const ENROLMENT = 'enrolment'
 
 export interface PlaceAdminRow {
   id: string; type_key: string; parent_id: string | null; name: string; code: string | null
@@ -27,6 +25,8 @@ export interface PlacesData {
   links: LinkAdminRow[]
   targets: TargetAdminRow[]
   exceptions: ExceptionAdminRow[]
+  /** The target key the first active metric is measured against (metric.target_key), or null when none is. */
+  targetKey: string | null
 }
 
 export interface Mutation {
@@ -36,11 +36,14 @@ export type Planned = { ok: true; mutations: Mutation[] } | { ok: false; error: 
 
 export async function loadPlaces(db: SupabaseClient): Promise<PlacesData> {
   const live = <T extends { is: (c: string, v: null) => T }>(q: T) => q.is('deleted_at', null)
+  const m = await db.from('metric').select('target_key').eq('active', true).not('target_key', 'is', null).order('sort').limit(1)
+  if (m.error) throw new Error(m.error.message)
+  const targetKey = (m.data?.[0]?.target_key as string | undefined) ?? null
   const [p, ty, l, tg, ex] = await Promise.all([
     live(db.from('place').select('id, type_key, parent_id, name, code, timezone, currency_code, locale, working_weekdays, active')),
     db.from('place_type').select('key, label, parent_type_key, holds_stock, counted, sort').order('sort'),
     live(db.from('place_link').select('id, from_place_id, to_place_id, valid_from, valid_to').eq('kind', 'supplies')),
-    live(db.from('place_target').select('id, place_id, target_key, value, valid_from, valid_to').eq('target_key', ENROLMENT)),
+    live(db.from('place_target').select('id, place_id, target_key, value, valid_from, valid_to').eq('target_key', targetKey ?? '')),
     live(db.from('calendar_exception').select('id, place_id, day, kind, note')).order('day'),
   ])
   const error = p.error ?? ty.error ?? l.error ?? tg.error ?? ex.error
@@ -52,6 +55,7 @@ export async function loadPlaces(db: SupabaseClient): Promise<PlacesData> {
     // numeric comes back as a number from PostgREST; keep it a number either way
     targets: ((tg.data ?? []) as TargetAdminRow[]).map((t) => ({ ...t, value: Number(t.value) })),
     exceptions: (ex.data ?? []) as ExceptionAdminRow[],
+    targetKey,
   }
 }
 
@@ -133,7 +137,7 @@ export type DatedPlan =
   | { kind: 'error'; error: 'later_exists' | 'bad_date' }
 
 /**
- * A new dated figure (an enrolment, a supplier) starting on `from`
+ * A new dated figure (a target, a supplier) starting on `from`
  * closes the one in force the day before. One that starts the same day is
  * replaced; one that starts later blocks it, because ranges may not overlap.
  */
@@ -164,9 +168,9 @@ export const placeMutations = {
     }),
 }
 
-export function planEnrolment(rows: TargetAdminRow[], placeId: string, value: number, from: string): Planned {
+export function planTarget(rows: TargetAdminRow[], placeId: string, targetKey: string, value: number, from: string): Planned {
   if (!Number.isFinite(value) || value < 0) return { ok: false, error: 'bad_value' }
-  const own = rows.filter((r) => r.place_id === placeId && r.target_key === ENROLMENT)
+  const own = rows.filter((r) => r.place_id === placeId && r.target_key === targetKey)
   const plan = planDated(own, from)
   if (plan.kind === 'error') return { ok: false, error: plan.error }
   if (plan.kind === 'replace') return { ok: true, mutations: [mut('place_target', 'upsert', { id: plan.id, value })] }
@@ -174,7 +178,7 @@ export function planEnrolment(rows: TargetAdminRow[], placeId: string, value: nu
     ok: true,
     mutations: [
       ...(plan.close ? [mut('place_target', 'upsert', { id: plan.close.id, valid_to: plan.close.valid_to })] : []),
-      mut('place_target', 'upsert', { id: crypto.randomUUID(), place_id: placeId, target_key: ENROLMENT, value, valid_from: from, valid_to: null }),
+      mut('place_target', 'upsert', { id: crypto.randomUUID(), place_id: placeId, target_key: targetKey, value, valid_from: from, valid_to: null }),
     ],
   }
 }

@@ -1,0 +1,46 @@
+{
+  "$schema": "./config.schema.json",
+  "name": "Clinic programme",
+  "place_types": [
+    { "key": "district", "label": "District", "parent_type_key": null, "holds_stock": false, "reports_daily": false, "counted": false, "sort": 1 },
+    { "key": "clinic", "label": "Clinic", "parent_type_key": "district", "holds_stock": true, "reports_daily": true, "counted": false, "sort": 2 },
+    { "key": "ward", "label": "Ward", "parent_type_key": "clinic", "holds_stock": false, "reports_daily": false, "counted": true, "sort": 3 }
+  ],
+  "roles": [
+    { "key": "nurse", "label": "Nurse", "permissions": ["daily.view", "daily.enter", "stock.view", "req.create"] },
+    { "key": "district_officer", "label": "District officer", "permissions": ["daily.view", "daily.correct", "stock.view", "stock.adjust", "watch.view"] },
+    {
+      "key": "admin",
+      "label": "Admin",
+      "permissions": [
+        "daily.view", "daily.enter", "daily.correct",
+        "stock.view", "stock.adjust",
+        "req.create", "req.approve", "invoice.manage",
+        "watch.view",
+        "admin.users", "admin.places", "admin.items"
+      ]
+    }
+  ],
+  "metrics": [
+    { "key": "patients_seen", "label": "Patients seen", "value_kind": "int", "counted_type_key": "ward", "target_key": "daily_capacity", "sort": 1, "active": true }
+  ],
+  "item_categories": [
+    { "key": "medicines", "label": "Medicines", "sort": 1 },
+    { "key": "dressings", "label": "Dressings", "sort": 2 },
+    { "key": "consumables", "label": "Consumables", "sort": 3 }
+  ],
+  "units": [
+    { "code": "box", "label": "Box" },
+    { "code": "pack", "label": "Pack" },
+    { "code": "bottle", "label": "Bottle" },
+    { "code": "vial", "label": "Vial" },
+    { "code": "each", "label": "Each" }
+  ],
+  "settings": {
+    "correction_window_days": 2,
+    "entry_cutoff_time": "17:00",
+    "price_tolerance": 0.05,
+    "default_high_usage_factor": 2,
+    "languages": ["en", "fr"]
+  }
+}

@@ -36,6 +36,25 @@ describe('buildGroups', () => {
     expect(g[1].rows).toEqual([{ placeId: 'c3', name: 'Row 1', target: null }])
   })
 
+  it('counts places beneath the reporting place itself, with no link (wards of a clinic)', () => {
+    const own: PlaceRow[] = [
+      { id: 'h', type_key: 'T1', parent_id: null, name: 'Clinic' },
+      { id: 'w2', type_key: 'T3', parent_id: 'h', name: 'Ward 2' },
+      { id: 'w1', type_key: 'T3', parent_id: 'h', name: 'Ward 1' },
+      { id: 'x', type_key: 'T3', parent_id: null, name: 'Ward elsewhere' },
+    ]
+    const g = buildGroups('h', '2026-03-10', metric, own, [], [{ place_id: 'w1', target_key: 'enrolment', value: 12, valid_from: '2026-01-01', valid_to: null }])
+    expect(g).toEqual([{ id: 'h', name: 'Clinic', rows: [
+      { placeId: 'w1', name: 'Ward 1', target: 12 },
+      { placeId: 'w2', name: 'Ward 2', target: null },
+    ] }])
+  })
+
+  it('lists its own counted places before the supplied ones when it has both', () => {
+    const both: PlaceRow[] = [...places, { id: 'kc', type_key: 'T3', parent_id: 'k', name: 'Own row' }]
+    expect(buildGroups('k', '2026-03-10', metric, both, links, targets).map((x) => x.name)).toEqual(['Hub', 'North', 'South'])
+  })
+
   it('follows the dates: a link that ended, a target that changed', () => {
     const g = buildGroups('k', '2026-08-01', metric, places, links, targets)
     expect(g.map((x) => x.name)).toEqual(['North'])

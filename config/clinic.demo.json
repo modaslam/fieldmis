@@ -1,0 +1,57 @@
+{
+  "about": "Demo data for config/clinic.example.json: two districts (English, Ugandan shillings, Kampala time, clinics open on Saturdays; French, CFP francs, Tahiti time), clinics with their wards beneath them and no supply links, medical supplies with prices, one user per persona (no read-only viewer). Loaded by npm run seed with FIELDMIS_CONFIG=clinic. See docs/new-project.md.",
+  "valid_from": "2026-01-01",
+  "places": [
+    {"key": "district:A", "type": "district", "parent": null, "name": "District A", "code": "DA", "timezone": "Africa/Kampala", "currency_code": "UGX", "locale": "en", "working_weekdays": [1, 2, 3, 4, 5, 6]},
+    {"key": "district:B", "type": "district", "parent": null, "name": "District B", "code": "DB", "timezone": "Pacific/Tahiti", "currency_code": "XPF", "locale": "fr", "working_weekdays": [1, 2, 3, 4, 5]},
+    {"key": "clinic:Clinic 1", "type": "clinic", "parent": "district:A", "name": "Clinic 1", "code": "C1"},
+    {"key": "clinic:Clinic 2", "type": "clinic", "parent": "district:A", "name": "Clinic 2", "code": "C2"},
+    {"key": "clinic:Clinic 3", "type": "clinic", "parent": "district:A", "name": "Clinic 3", "code": "C3"},
+    {"key": "clinic:Clinique 1", "type": "clinic", "parent": "district:B", "name": "Clinique 1", "code": "CQ1"},
+    {"key": "ward:Clinic 1:Maternity", "type": "ward", "parent": "clinic:Clinic 1", "name": "Clinic 1 Maternity", "code": "C1-M"},
+    {"key": "ward:Clinic 1:Outpatients", "type": "ward", "parent": "clinic:Clinic 1", "name": "Clinic 1 Outpatients", "code": "C1-O"},
+    {"key": "ward:Clinic 2:Maternity", "type": "ward", "parent": "clinic:Clinic 2", "name": "Clinic 2 Maternity", "code": "C2-M"},
+    {"key": "ward:Clinic 2:Outpatients", "type": "ward", "parent": "clinic:Clinic 2", "name": "Clinic 2 Outpatients", "code": "C2-O"},
+    {"key": "ward:Clinic 3:Outpatients", "type": "ward", "parent": "clinic:Clinic 3", "name": "Clinic 3 Outpatients", "code": "C3-O"},
+    {"key": "ward:Clinique 1:Consultations", "type": "ward", "parent": "clinic:Clinique 1", "name": "Clinique 1 Consultations", "code": "CQ1-C"},
+    {"key": "ward:Clinique 1:Maternite", "type": "ward", "parent": "clinic:Clinique 1", "name": "Clinique 1 Maternité", "code": "CQ1-M"}
+  ],
+  "links": [],
+  "targets": [
+    {"place": "ward:Clinic 1:Maternity", "key": "daily_capacity", "value": 20},
+    {"place": "ward:Clinic 1:Outpatients", "key": "daily_capacity", "value": 60},
+    {"place": "ward:Clinic 2:Maternity", "key": "daily_capacity", "value": 15},
+    {"place": "ward:Clinic 2:Outpatients", "key": "daily_capacity", "value": 45},
+    {"place": "ward:Clinic 3:Outpatients", "key": "daily_capacity", "value": 50},
+    {"place": "ward:Clinique 1:Consultations", "key": "daily_capacity", "value": 40},
+    {"place": "ward:Clinique 1:Maternite", "key": "daily_capacity", "value": 12}
+  ],
+  "items": [
+    {"name": "Amoxicillin 250 mg", "category": "medicines", "unit": "box", "prices": {"district:A": 12000, "district:B": 400}},
+    {"name": "Metformin 500 mg", "category": "medicines", "unit": "box", "prices": {"district:A": 9000, "district:B": 300}},
+    {"name": "Oral rehydration salts", "category": "medicines", "unit": "pack", "prices": {"district:A": 3000, "district:B": 100}},
+    {"name": "Paracetamol 500 mg", "category": "medicines", "unit": "box", "prices": {"district:A": 4500, "district:B": 150}},
+    {"name": "Water for injection", "category": "medicines", "unit": "vial", "prices": {"district:A": 600, "district:B": 20}},
+    {"name": "Adhesive tape", "category": "dressings", "unit": "each", "prices": {"district:A": 3500, "district:B": 120}},
+    {"name": "Crepe bandage", "category": "dressings", "unit": "each", "prices": {"district:A": 1800, "district:B": 60}},
+    {"name": "Gauze swabs", "category": "dressings", "unit": "pack", "prices": {"district:A": 2500, "district:B": 80}},
+    {"name": "Examination gloves", "category": "consumables", "unit": "box", "prices": {"district:A": 15000, "district:B": 500}},
+    {"name": "Hand sanitiser", "category": "consumables", "unit": "bottle", "prices": {"district:A": 8000, "district:B": 270}},
+    {"name": "Syringes 5 ml", "category": "consumables", "unit": "box", "prices": {"district:A": 20000, "district:B": 650}}
+  ],
+  "users": [
+    {"persona": "field", "login": "nurse", "name": "Demo nurse", "role": "nurse", "places": ["clinic:Clinic 1"]},
+    {"persona": "field2", "login": "nurse_fr", "name": "Demo nurse (second district)", "role": "nurse", "places": ["clinic:Clinique 1"]},
+    {"persona": "manager", "login": "officer", "name": "Demo district officer", "role": "district_officer", "places": ["district:A"]},
+    {"persona": "admin", "login": "admin", "name": "Demo admin", "role": "admin", "places": ["district:A", "district:B"]}
+  ],
+  "e2e": {
+    "other_reporting_place": "Clinic 2",
+    "category": "medicines",
+    "usage_item": "Paracetamol 500 mg",
+    "adjust_item": "Examination gloves",
+    "new_item": {"category": "consumables", "unit": "box"},
+    "dashboard": {"mine": "District A", "other": "District B", "other_places": ["Clinique 1", "Clinique 1 Consultations", "Clinique 1 Maternité"]},
+    "second_currency_shown": "F ?CFP|XPF"
+  }
+}

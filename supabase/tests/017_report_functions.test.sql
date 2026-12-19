@@ -252,7 +252,7 @@ select is_empty(
                                         '2026-03-01', '2026-03-05', 'day', 'none')$$,
   'teacher: asking for another kitchen gives nothing');
 select results_eq(
-  $$select school_id, class_id, served from public.count_vs_target('meals_served', null, '2026-03-01', '2026-03-05')$$,
+  $$select top_id, place_id, served from public.count_vs_target('meals_served', null, '2026-03-01', '2026-03-05')$$,
   $$values ('d0000000-0000-0000-0000-000000000001'::uuid, null::uuid, 135::numeric),
            ('d0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', 77),
            ('d0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002', 58)$$,

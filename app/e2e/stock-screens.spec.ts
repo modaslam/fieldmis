@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { serverAs, signInAs, waitForHook, waitForOutboxDrain } from './helpers'
+import { fx } from './fixture'
 
 const NOTE = 'E2E stock count correction'
 
 test('a manager records an adjustment with a note and the balance changes', async ({ page }) => {
   const server = await serverAs('manager')
-  const { data: item } = await server.from('item').select('id, name').eq('name', 'Rice').is('deleted_at', null).maybeSingle()
-  expect(item, 'the demo seed has no Rice').not.toBeNull()
+  const { data: item } = await server.from('item').select('id, name').eq('name', fx.adjust_item).is('deleted_at', null).maybeSingle()
+  expect(item, `the demo seed has no ${fx.adjust_item}`).not.toBeNull()
 
   await signInAs(page, 'manager')
   await waitForHook(page)

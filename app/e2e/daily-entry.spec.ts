@@ -17,8 +17,8 @@ async function removeLocally(page: Page, reportId: string, lineIds: string[]) {
   }, [reportId, lineIds] as const)
 }
 
-test('a head chef enters a day offline, submits it, and the rows reach the server as submitted', async ({ page, context }) => {
-  const server = await serverAs('chef')
+test('a field user enters a day offline, submits it, and the rows reach the server as submitted', async ({ page, context }) => {
+  const server = await serverAs('field')
   const { data: existing, error } = await server.from('daily_report').select('report_date').is('deleted_at', null)
   expect(error).toBeNull()
   const taken = new Set((existing ?? []).map((r) => r.report_date as string))
@@ -27,7 +27,7 @@ test('a head chef enters a day offline, submits it, and the rows reach the serve
   // Fail, not skip: this is the task's "Done when" check and must not pass unrun.
   expect(day, 'every recent day already has a report; clear the demo reports to run this').toBeDefined()
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)

@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { signInAs } from './helpers'
+import { fx } from './fixture'
 
-// The teacher's own page: served per day and lower-level place, read only.
+// The viewer's own page: served per day and lower-level place, read only.
 
-test('a teacher sees the read-only page with no input or edit control', async ({ page }) => {
-  await signInAs(page, 'teacher')
+test('a viewer sees the read-only page with no input or edit control', async ({ page }) => {
+  // A project need not have a read-only role (the clinic example has none).
+  test.skip(!fx.hasPersona('viewer'), `the ${fx.project} demo has no read-only viewer`)
+  await signInAs(page, 'viewer')
   await page.getByRole('navigation').getByRole('button', { name: /^My / }).click()
 
   const main = page.locator('main')

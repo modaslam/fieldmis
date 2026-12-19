@@ -5,9 +5,14 @@ import { after, before, describe, it } from 'node:test'
 import { existsSync } from 'node:fs'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { adminClient, connection, ROOT } from '../../seed/lib.ts'
+import { loginVars, personaPlace, readDemo, type Persona } from '../../../config/project.ts'
 import { handle, toAuthEmail, type Deps } from './handler.ts'
 
 if (existsSync(`${ROOT}/.env.local`)) process.loadEnvFile(`${ROOT}/.env.local`)
+
+// The project FIELDMIS_CONFIG names (feeding when unset): its demo places and roles.
+const demo = readDemo()
+const fieldRole = demo.users.find((u) => u.persona === 'field')!.role
 
 describe('invite-user', () => {
   const { url, anonKey } = connection()
@@ -16,11 +21,11 @@ describe('invite-user', () => {
   const dbs: Record<string, SupabaseClient> = {}
   const madeUsers: string[] = []
   const suffix = Date.now()
-  let kitchen = ''
-  let otherKitchen = ''
+  let place = ''
+  let otherPlace = ''
 
-  const creds = (role: string) => ({ email: process.env[`DEMO_${role.toUpperCase()}_EMAIL`]!, password: process.env[`DEMO_${role.toUpperCase()}_PASSWORD`]! })
-  async function login(role: string): Promise<SupabaseClient> {
+  const creds = (role: Persona) => ({ email: process.env[loginVars(role).email]!, password: process.env[loginVars(role).password]! })
+  async function login(role: Persona): Promise<SupabaseClient> {
     const c = createClient(url, anonKey, opts)
     const { error } = await c.auth.signInWithPassword(creds(role))
     assert.ifError(error)
@@ -33,9 +38,9 @@ describe('invite-user', () => {
   const profile = async (id: string) => (await admin.from('profile').select('*').eq('id', id).single()).data!
 
   before(async () => {
-    for (const r of ['chef', 'teacher', 'admin']) dbs[r] = await login(r)
-    kitchen = (await admin.from('place').select('id').eq('name', 'Kitchen 1').single()).data!.id
-    otherKitchen = (await admin.from('place').select('id').eq('name', 'Kitchen 2').single()).data!.id
+    for (const r of ['field', 'manager', 'admin'] as Persona[]) dbs[r] = await login(r)
+    place = (await admin.from('place').select('id').eq('name', personaPlace(demo, 'field').name).single()).data!.id
+    otherPlace = (await admin.from('place').select('id').eq('name', demo.e2e.other_reporting_place).single()).data!.id
   })
   after(async () => {
     for (const id of madeUsers) {
@@ -46,7 +51,7 @@ describe('invite-user', () => {
   })
 
   const invite = (as: string, extra: object = {}) =>
-    call(as, { action: 'invite', login: `fn-test-${suffix}`, full_name: 'Test Chef', role_key: 'head_chef', place_id: kitchen, ...extra })
+    call(as, { action: 'invite', login: `fn-test-${suffix}`, full_name: 'Test Field User', role_key: fieldRole, place_id: place, ...extra })
 
   it('maps a login name like the sign-in form does', () => {
     assert.equal(toAuthEmail('Amina'), 'amina@users.invalid')
@@ -54,7 +59,7 @@ describe('invite-user', () => {
   })
 
   it('refuses a caller without admin.users, creating nothing', async () => {
-    for (const as of ['chef', 'teacher']) {
+    for (const as of ['field', 'manager']) {
       const r = await invite(as)
       assert.equal(r.status, 403, as)
       assert.equal(r.body.error, 'not_permitted')
@@ -80,10 +85,10 @@ describe('invite-user', () => {
     password = String(r.body.temporary_password)
     assert.equal(r.body.login, `fn-test-${suffix}@users.invalid`)
     const p = await profile(userId)
-    assert.equal(p.full_name, 'Test Chef')
+    assert.equal(p.full_name, 'Test Field User')
     assert.equal(p.active, true)
     const { data: a } = await admin.from('assignment').select('role_key, place_id').eq('user_id', userId)
-    assert.deepEqual(a, [{ role_key: 'head_chef', place_id: kitchen }])
+    assert.deepEqual(a, [{ role_key: fieldRole, place_id: place }])
     assert.equal(await canSignIn(String(r.body.login), password), true)
   })
 
@@ -91,26 +96,26 @@ describe('invite-user', () => {
     const again = await invite('admin')
     assert.equal(again.status, 409)
     assert.equal(again.body.error, 'email_taken')
-    const sameDemo = await invite('admin', { login: creds('chef').email.toUpperCase() })
+    const sameDemo = await invite('admin', { login: creds('field').email.toUpperCase() })
     assert.equal(sameDemo.body.error, 'email_taken')
     const { data: a } = await admin.from('assignment').select('id').eq('user_id', userId)
     assert.equal(a!.length, 1)
     assert.equal(await canSignIn(`fn-test-${suffix}@users.invalid`, password), true)
   })
 
-  it('the new chef reaches only their kitchen', async () => {
-    const chef = createClient(url, anonKey, opts)
-    assert.ifError((await chef.auth.signInWithPassword({ email: `fn-test-${suffix}@users.invalid`, password })).error)
-    const { data: mine } = await chef.rpc('can', { p_permission: 'daily.enter', p_place_id: kitchen })
-    const { data: other } = await chef.rpc('can', { p_permission: 'daily.enter', p_place_id: otherKitchen })
+  it('the new user reaches only their place', async () => {
+    const newUser = createClient(url, anonKey, opts)
+    assert.ifError((await newUser.auth.signInWithPassword({ email: `fn-test-${suffix}@users.invalid`, password })).error)
+    const { data: mine } = await newUser.rpc('can', { p_permission: 'daily.enter', p_place_id: place })
+    const { data: other } = await newUser.rpc('can', { p_permission: 'daily.enter', p_place_id: otherPlace })
     assert.equal(mine, true)
     assert.equal(other, false)
   })
 
   it('deactivate: refused for a non-admin; for an admin it blocks sign-in and access at once', async () => {
-    const chef = createClient(url, anonKey, opts)
-    assert.ifError((await chef.auth.signInWithPassword({ email: `fn-test-${suffix}@users.invalid`, password })).error)
-    assert.equal((await call('chef', { action: 'deactivate', user_id: userId })).status, 403)
+    const newUser = createClient(url, anonKey, opts)
+    assert.ifError((await newUser.auth.signInWithPassword({ email: `fn-test-${suffix}@users.invalid`, password })).error)
+    assert.equal((await call('field', { action: 'deactivate', user_id: userId })).status, 403)
     assert.equal((await profile(userId)).active, true)
 
     const r = await call('admin', { action: 'deactivate', user_id: userId })
@@ -118,19 +123,19 @@ describe('invite-user', () => {
     assert.equal((await profile(userId)).active, false)
     assert.equal(await canSignIn(`fn-test-${suffix}@users.invalid`, password), false)
     // The session they already hold is refused by the database straight away.
-    const { data: still } = await chef.rpc('can', { p_permission: 'daily.enter', p_place_id: kitchen })
+    const { data: still } = await newUser.rpc('can', { p_permission: 'daily.enter', p_place_id: place })
     assert.equal(still, false)
-    const { data: pushed } = await chef.rpc('sync_push', {
+    const { data: pushed } = await newUser.rpc('sync_push', {
       p_mutations: [{ mutation_id: crypto.randomUUID(), table: 'profile', op: 'upsert', row: { id: userId, full_name: 'Still me' } }],
     })
     assert.equal((pushed as { status: string }[])[0].status, 'rejected')
-    assert.equal((await profile(userId)).full_name, 'Test Chef')
+    assert.equal((await profile(userId)).full_name, 'Test Field User')
   })
 
   it('reactivate lets them in again; reset_password changes the password', async () => {
     assert.equal((await call('admin', { action: 'reactivate', user_id: userId })).status, 200)
     assert.equal(await canSignIn(`fn-test-${suffix}@users.invalid`, password), true)
-    assert.equal((await call('teacher', { action: 'reset_password', user_id: userId })).status, 403)
+    assert.equal((await call('manager', { action: 'reset_password', user_id: userId })).status, 403)
     const r = await call('admin', { action: 'reset_password', user_id: userId })
     assert.equal(r.status, 200)
     const fresh = String(r.body.temporary_password)

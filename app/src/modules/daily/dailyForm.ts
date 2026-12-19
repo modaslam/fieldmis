@@ -24,9 +24,14 @@ function covers(from: string, to: string | null, day: string): boolean {
   return from <= day && (to === null || day <= to)
 }
 
-/** The places the reporting place supplies on `day`, each with the places counted beneath it. */
+/**
+ * The rows the reporting place counts on `day`, in groups: first the counted
+ * places beneath the reporting place itself, then each place
+ * it supplies on that day with the counted places beneath that. The same
+ * two ways the server's count_line rule allows.
+ */
 export function buildGroups(
-  kitchenId: string,
+  reportPlaceId: string,
   day: string,
   metric: Metric,
   places: PlaceRow[],
@@ -48,18 +53,21 @@ export function buildGroups(
     return t === undefined ? null : Number(t.value)
   }
   const supplied = links
-    .filter((l) => !l.deleted_at && l.kind === 'supplies' && l.from_place_id === kitchenId && covers(l.valid_from, l.valid_to, day))
+    .filter((l) => !l.deleted_at && l.kind === 'supplies' && l.from_place_id === reportPlaceId && covers(l.valid_from, l.valid_to, day))
     .map((l) => byId.get(l.to_place_id))
     .filter((p): p is PlaceRow => p !== undefined)
     .sort((a, b) => a.name.localeCompare(b.name))
-  return supplied.map((head) => ({
+  const groupOf = (head: PlaceRow, ownPlace: boolean): CountGroup => ({
     id: head.id,
     name: head.name,
     rows: live
-      .filter((p) => p.type_key === metric.counted_type_key && under(p.id, head.id))
+      .filter((p) => p.type_key === metric.counted_type_key && under(p.id, head.id) && !(ownPlace && p.id === head.id))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
       .map((p) => ({ placeId: p.id, name: p.name, target: targetOf(p.id) })),
-  }))
+  })
+  const self = byId.get(reportPlaceId)
+  const own = self ? groupOf(self, true) : null
+  return [...(own && own.rows.length > 0 ? [own] : []), ...supplied.map((head) => groupOf(head, false))]
 }
 
 /** What was typed, by place. An empty box is absent. */
@@ -117,7 +125,7 @@ export interface ExistingDay {
 
 /** The form as rows. Ids already on the server or in the store are kept. */
 export function formToRows(
-  kitchenId: string,
+  reportPlaceId: string,
   day: string,
   metric: Metric,
   groups: CountGroup[],
@@ -139,7 +147,7 @@ export function formToRows(
   return {
     report: {
       id: reportId,
-      place_id: kitchenId,
+      place_id: reportPlaceId,
       report_date: day,
       status,
       menu_option_ids: form.menuOptionIds,

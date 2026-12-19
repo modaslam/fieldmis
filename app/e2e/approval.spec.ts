@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { goOffline, goOnline, localRow, localWrite, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { fx } from './fixture'
 
 const NOTE = `E2E approval ${Date.now()}`
 
@@ -11,24 +12,24 @@ const PERIOD = (() => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 })()
 
-test('a chef submits, an admin changes one quantity and approves, the chef sees the approved quantities', async ({ page, browser }) => {
+test('a field user submits, an admin changes one quantity and approves, the field user sees the approved quantities', async ({ page, browser }) => {
   test.setTimeout(120_000)
-  const server = await serverAs('chef')
-  const { data: category } = await server.from('item_category').select('id').eq('label', 'Veggies').single()
+  const server = await serverAs('field')
+  const { data: category } = await server.from('item_category').select('id, label').eq('key', fx.category).single()
   const { data: items } = await server.from('item').select('id, name').eq('category_id', category!.id).is('deleted_at', null).order('name').limit(2)
-  const { data: kitchen } = await server.from('place').select('id').eq('name', 'Kitchen 1').single()
-  const { data: root } = await (await serverAs('admin')).from('place').select('id').is('parent_id', null).eq('name', 'Demoland').single()
-  expect(items?.length, 'the demo seed needs two Veggies items').toBe(2)
+  const { data: reportPlace } = await server.from('place').select('id').eq('name', fx.fieldPlace).single()
+  const { data: root } = await (await serverAs('admin')).from('place').select('id').is('parent_id', null).eq('name', fx.top).single()
+  expect(items?.length, `the demo seed needs two ${fx.category} items`).toBe(2)
   const [first, second] = items!
 
-  // The chef submits a request for two items.
-  await signInAs(page, 'chef')
+  // The field user submits a request for two items.
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)
   const reqId = crypto.randomUUID()
   await localWrite(page, 'requisition', {
-    id: reqId, place_id: kitchen!.id, category_id: category!.id, period_start: PERIOD, period_end: PERIOD, status: 'draft', note: NOTE,
+    id: reqId, place_id: reportPlace!.id, category_id: category!.id, period_start: PERIOD, period_end: PERIOD, status: 'draft', note: NOTE,
   })
   await localWrite(page, 'requisition_line', { requisition_id: reqId, item_id: first.id, stock_on_hand: 0, qty_requested: 10 })
   await localWrite(page, 'requisition_line', { requisition_id: reqId, item_id: second.id, stock_on_hand: 0, qty_requested: 4 })
@@ -72,7 +73,7 @@ test('a chef submits, an admin changes one quantity and approves, the chef sees 
   } finally {
     await adminContext.close()
   }
-  // The chef's device syncs when it comes back online, then shows the decision.
+  // The field user's device syncs when it comes back online, then shows the decision.
   await goOffline(page.context())
   await goOnline(page.context())
   await expect.poll(async () => ((await localRow(page, 'requisition', reqId)) as { status?: string } | undefined)?.status, { timeout: 60_000 }).toBe('approved')

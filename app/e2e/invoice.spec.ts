@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { goOffline, goOnline, localWrite, outboxCounts, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { fx } from './fixture'
 
 const NO = `E2E-INV-${Date.now()}`
 
@@ -20,15 +21,15 @@ async function bigPng(page: import('@playwright/test').Page, width: number, heig
   return Buffer.from(b64, 'base64')
 }
 
-test('an admin records an invoice with a photo offline; it syncs, the photo opens for the admin and not for a chef of another kitchen', async ({ page, context }) => {
+test('an admin records an invoice with a photo offline; it syncs, the photo opens for the admin and not for a field user of another reporting place', async ({ page, context }) => {
   const server = await serverAs('admin')
-  const chefServer = await serverAs('chef')
-  const { data: category } = await server.from('item_category').select('id').eq('label', 'Veggies').single()
+  const fieldServer = await serverAs('field')
+  const { data: category } = await server.from('item_category').select('id, label').eq('key', fx.category).single()
   const { data: item } = await server.from('item').select('id, name').eq('category_id', category!.id).is('deleted_at', null).order('name').limit(1).single()
-  const { data: root } = await server.from('place').select('id').is('parent_id', null).eq('name', 'Demoland').single()
-  // The chef works at Kitchen 1, so the invoice goes to Kitchen 2.
-  const { data: kitchen } = await server.from('place').select('id').eq('name', 'Kitchen 2').single()
-  expect(item, 'the demo seed has no Veggies item').not.toBeNull()
+  const { data: root } = await server.from('place').select('id').is('parent_id', null).eq('name', fx.top).single()
+  // The field user works at their own place, so the invoice goes to another one.
+  const { data: reportPlace } = await server.from('place').select('id').eq('name', fx.other_reporting_place).single()
+  expect(item, `the demo seed has no ${fx.category} item`).not.toBeNull()
 
   await signInAs(page, 'admin')
   await waitForOfflineReady(page)
@@ -46,7 +47,7 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
     await goOffline(context)
     await page.getByRole('button', { name: 'Orders' }).click()
     await page.getByRole('tab', { name: 'Invoices' }).click()
-    await page.getByLabel('Place', { exact: true }).selectOption({ label: 'Kitchen 2' })
+    await page.getByLabel('Place', { exact: true }).selectOption({ label: fx.other_reporting_place })
     await page.getByRole('button', { name: 'New invoice' }).click()
     const form = page.getByRole('form', { name: 'New invoice' })
     await form.getByLabel('Vendor').selectOption({ label: vendorName })
@@ -74,12 +75,12 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
     await goOnline(context)
     await waitForOutboxDrain(page)
     await expect.poll(async () => (await server.from('invoice').select('image_path').eq('invoice_no', NO)).data?.[0]?.image_path, { timeout: 30_000 })
-      .toBe(`${kitchen!.id}/${invoiceId}.jpg`)
+      .toBe(`${reportPlace!.id}/${invoiceId}.jpg`)
     await waitForOutboxDrain(page)
 
     const { data: inv } = await server.from('invoice').select('*').eq('invoice_no', NO).single()
     expect(inv).toMatchObject({
-      id: invoiceId, place_id: kitchen!.id, vendor_id: vendorId, currency_code: expect.any(String), status: 'recorded', flags: [],
+      id: invoiceId, place_id: reportPlace!.id, vendor_id: vendorId, currency_code: expect.any(String), status: 'recorded', flags: [],
     })
     expect(Number(inv!.total_amount)).toBe(50.5)
     const { data: lines } = await server.from('invoice_line').select('item_id, qty, unit_price, line_total').eq('invoice_id', invoiceId).is('deleted_at', null)
@@ -102,9 +103,9 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
     await row.click()
     await expect(page.getByRole('img', { name: 'Photo of the invoice' })).toBeVisible()
 
-    // A chef of another kitchen can neither read the row nor open the photo.
-    expect((await chefServer.from('invoice').select('id').eq('invoice_no', NO)).data).toEqual([])
-    const refused = await chefServer.storage.from('invoices').download(inv!.image_path)
+    // A field user of another reporting place can neither read the row nor open the photo.
+    expect((await fieldServer.from('invoice').select('id').eq('invoice_no', NO)).data).toEqual([])
+    const refused = await fieldServer.storage.from('invoices').download(inv!.image_path)
     expect(refused.data).toBeNull()
     expect(refused.error).not.toBeNull()
   } finally {

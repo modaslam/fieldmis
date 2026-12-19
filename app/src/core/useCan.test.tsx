@@ -62,15 +62,25 @@ describe('useCan', () => {
 })
 
 describe('navigation by role', () => {
-  const config = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../config/feeding.example.json'), 'utf8'))
-  const nav = (roleKey: string) => {
-    const role = config.roles.find((r: { key: string }) => r.key === roleKey)
-    return visibleNav(withGrants(role.permissions.map((permission: string) => ({ permission, place_id: 'R1' })))).map((i) => i.key)
+  // Both example configurations: the menu follows permissions, never role names.
+  const navFor = (file: string) => {
+    const config = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../config', file), 'utf8'))
+    return (roleKey: string) => {
+      const role = config.roles.find((r: { key: string }) => r.key === roleKey)
+      return visibleNav(withGrants(role.permissions.map((permission: string) => ({ permission, place_id: 'R1' })))).map((i) => i.key)
+    }
   }
-  it('each role sees only its own items', () => {
+  it('feeding programme: each role sees only its own items', () => {
+    const nav = navFor('feeding.example.json')
     expect(nav('head_chef')).toEqual(['daily', 'calendar', 'stock', 'procurement'])
-    expect(nav('teacher')).toEqual(['daily', 'calendar', 'myschool'])
+    expect(nav('teacher')).toEqual(['daily', 'calendar', 'myplace'])
     expect(nav('programme_manager')).toEqual(['daily', 'calendar', 'stock', 'watch', 'alerts'])
+    expect(nav('admin')).toEqual(['daily', 'calendar', 'stock', 'procurement', 'watch', 'alerts', 'admin'])
+  })
+  it('clinic programme: each role sees only its own items', () => {
+    const nav = navFor('clinic.example.json')
+    expect(nav('nurse')).toEqual(['daily', 'calendar', 'stock', 'procurement'])
+    expect(nav('district_officer')).toEqual(['daily', 'calendar', 'stock', 'watch', 'alerts'])
     expect(nav('admin')).toEqual(['daily', 'calendar', 'stock', 'procurement', 'watch', 'alerts', 'admin'])
   })
 })

@@ -22,12 +22,12 @@ export function lastDays(today: string, n: number = HISTORY_DAYS): string[] {
 }
 
 /** One row per day for the last 60 days at the reporting place, newest first. */
-export async function readDayList(db: LocalStore, kitchenId: string, today: string, n: number = HISTORY_DAYS): Promise<DayListRow[]> {
+export async function readDayList(db: LocalStore, reportPlaceId: string, today: string, n: number = HISTORY_DAYS): Promise<DayListRow[]> {
   const days = lastDays(today, n)
   const from = days[days.length - 1]
   const reports = (await db.table('daily_report')
     .where('[place_id+report_date]')
-    .between([kitchenId, from], [kitchenId, today], true, true)
+    .between([reportPlaceId, from], [reportPlaceId, today], true, true)
     .toArray()) as (StoredReport & { deleted_at?: string | null })[]
   // As in readDay: the first live report for a day is the day's report.
   const byDay = new Map<string, StoredReport>()
@@ -40,7 +40,7 @@ export async function readDayList(db: LocalStore, kitchenId: string, today: stri
     const layout = await readLayout(db)
     const shown = new Map<string, Set<string>>()
     for (const r of byDay.values()) {
-      const groups = buildGroups(kitchenId, r.report_date, metric, layout.places, layout.links, [])
+      const groups = buildGroups(reportPlaceId, r.report_date, metric, layout.places, layout.links, [])
       shown.set(r.id, new Set(groups.flatMap((g) => g.rows.map((row) => row.placeId))))
     }
     const lines = (await db.table('count_line').where('report_id').anyOf(ids).toArray()) as

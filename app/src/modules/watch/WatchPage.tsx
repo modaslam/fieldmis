@@ -8,7 +8,7 @@ import { BarChart, LineChart } from './Charts'
 import { GRAINS, PRESETS, defaultGrain, isoDay, presetRange, type DateRange, type Grain, type Preset } from './dateRange'
 import * as api from './watchApi'
 import {
-  balanceLines, barsByGroup, percentOfEnrolment, reportedTile, timeSeries, total, usageByItem,
+  balanceLines, barsByGroup, percentOfTarget, reportedTile, timeSeries, total, usageByItem,
   type BalanceLine,
 } from './watchData'
 import DataTable from '../../ui/DataTable'
@@ -109,7 +109,7 @@ export default function WatchPage() {
   const servedToday = useQuery({ queryKey: ['watch', 'served-today', m, placeKey, today], enabled: on, staleTime: 60_000,
     queryFn: async () => total(await api.countSummary(supabase, m!, todayScope, 'day', 'none')) })
   const pct = useQuery({ queryKey: ['watch', 'pct', m, placeKey, today], enabled: on, staleTime: 60_000,
-    queryFn: async () => percentOfEnrolment(await api.countVsTarget(supabase, m!, todayScope)) })
+    queryFn: async () => percentOfTarget(await api.countVsTarget(supabase, m!, todayScope)) })
   const reported = useQuery({ queryKey: ['watch', 'reported', placeKey, today], enabled, staleTime: 60_000,
     queryFn: async () => reportedTile(await api.entryCalendar(supabase, todayScope), today) })
   const alerts = useQuery({ queryKey: ['watch', 'alerts', placeId], enabled, staleTime: 30_000,

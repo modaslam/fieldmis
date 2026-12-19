@@ -7,8 +7,8 @@ function isoDay(d: Date): string {
 }
 
 test('a missing day shows red on the calendar and opens the entry screen for that date', async ({ page }) => {
-  test.skip(!process.env.DEMO_CHEF_EMAIL, 'run the seed first: demo logins are in .env.local')
-  const server = await serverAs('chef')
+  test.skip(!process.env.DEMO_FIELD_EMAIL, 'run the seed first: demo logins are in .env.local')
+  const server = await serverAs('field')
   const { data: perms, error: permError } = await server.from('my_permissions').select('place_id').eq('permission', 'daily.enter')
   expect(permError).toBeNull()
   const placeId = perms![0].place_id as string
@@ -26,7 +26,7 @@ test('a missing day shows red on the calendar and opens the entry screen for tha
   // Fail, not skip: a missing day is the check's precondition. Clear a demo report to create one.
   expect(missing, 'no missing working day in the last 30 days; clear a demo report to run this').toBeDefined()
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await page.getByRole('button', { name: 'Calendar' }).click()
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
 
@@ -35,7 +35,7 @@ test('a missing day shows red on the calendar and opens the entry screen for tha
   await expect(cell).toHaveClass(/bg-red-/)
 
   await cell.click()
-  // The entry screen opens on that date for the same kitchen.
+  // The entry screen opens on that date for the same reporting place.
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue(missing!)
   await expect(page.getByTestId('day-state')).toBeVisible()
 })

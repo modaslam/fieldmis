@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceLines, barsByGroup, percentOfEnrolment, placesAtOrBeneath, reportedTile, timeSeries, total, usageByItem,
+  balanceLines, barsByGroup, percentOfTarget, placesAtOrBeneath, reportedTile, timeSeries, total, usageByItem,
 } from './watchData'
 import { defaultGrain, presetRange } from './dateRange'
 
@@ -53,16 +53,16 @@ describe('bars', () => {
 describe('enrolment percentage', () => {
   it('uses the school rows only, so classes are not counted twice', () => {
     const rows = [
-      { school_id: 's', class_id: null, served: 90, target: 100 },
-      { school_id: 's', class_id: 'c1', served: 40, target: 50 },
-      { school_id: 's', class_id: 'c2', served: 50, target: 50 },
-      { school_id: 't', class_id: null, served: '30', target: '50' },
+      { top_id: 's', place_id: null, served: 90, target: 100 },
+      { top_id: 's', place_id: 'c1', served: 40, target: 50 },
+      { top_id: 's', place_id: 'c2', served: 50, target: 50 },
+      { top_id: 't', place_id: null, served: '30', target: '50' },
     ]
-    expect(percentOfEnrolment(rows)).toBe(80)
+    expect(percentOfTarget(rows)).toBe(80)
   })
   it('is null when there is no target', () => {
-    expect(percentOfEnrolment([])).toBeNull()
-    expect(percentOfEnrolment([{ school_id: 's', class_id: null, served: 5, target: null }])).toBeNull()
+    expect(percentOfTarget([])).toBeNull()
+    expect(percentOfTarget([{ top_id: 's', place_id: null, served: 5, target: null }])).toBeNull()
   })
 })
 

@@ -21,7 +21,7 @@ A is chosen. C stays worth a look at the start of each bid: if a client only nee
 | Good | One codebase for Android, iPhone and Windows. No store review. Update by deploying | Best offline storage and background sync | Store listing with the same code |
 | Bad | On iPhone, sync only runs while the app is open, and the app must be added to the home screen for its storage to be safe from clean-up | Windows needs separate work. Two skill sets. Slower to build | Extra build and signing chores |
 
-The web app is chosen, and store apps were confirmed as wanted on 2026-12-18, so the third column is added on top of the first: the same build is wrapped with Capacitor for the Play Store and App Store (task T39). Windows keeps the browser-installed version.
+The web app is chosen, and store apps were confirmed as wanted on 2026-12-18, so the third column is added on top of the first: the same build is wrapped with Capacitor for the Play Store and App Store (tasks T39 and T40). Windows keeps the browser-installed version.
 
 What the wrapper brings with it:
 - An Apple developer account and a Google Play developer account per publisher, each with a fee. Whether apps are published under the client's account or one's own is decided per client.
@@ -91,7 +91,11 @@ fieldmis/
   CONTRIBUTING.md                 standing rules for whoever implements
   docs/                     these documents
   config/
+    project.ts              which programme a command works on (FIELDMIS_CONFIG)
     feeding.example.json    the feeding programme as configuration
+    feeding.demo.json       its demo data, which the tests run against
+    clinic.example.json     a second programme (district > clinic > ward), proving the first is not in the code
+    clinic.demo.json        its demo data
   supabase/
     migrations/             one numbered SQL file per task
     functions/              edge functions: send-requisition, invite-user
@@ -153,11 +157,11 @@ Words shown to users (the label for "kitchen") come from configuration and trans
 
 ## 8. Deployment
 
-One Supabase project and one Cloudflare Pages site per client, in a region near the client. Migrations applied with the Supabase CLI. Daily database backups are Supabase's; the deploy task adds a weekly export of Storage. A `docs/new-project.md` playbook (final task) lists the steps to stand up a new client.
+One Supabase project and one Cloudflare Pages site per client, in a region near the client. Migrations applied with the Supabase CLI. Daily database backups are Supabase's; the deploy task adds a weekly export of Storage. The `docs/new-project.md` playbook lists the steps to stand up a new client, from the configuration file to the first demo.
 
 ## 9. Known limits
 
-- This limit is for iPhone users who use the browser version instead of the store app; T39 checks how storage behaves inside the store app. On iPhone the app must be added to the home screen. Otherwise Safari may clear its storage after a period of no use, and unsent entries with it. The app shows a blocking reminder on iPhone until installed.
+- This limit is for iPhone users who use the browser version instead of the store app; T40 checks how storage behaves inside the store app. On iPhone the app must be added to the home screen. Otherwise Safari may clear its storage after a period of no use, and unsent entries with it. The app shows a blocking reminder on iPhone until installed.
 - Unsent data lives only on the device. A lost phone loses what had not synced. The sync mark and a "last sent" time are always visible for this reason.
 - Last-write-wins can discard a concurrent edit from view. It is never lost from the audit log.
 - The first sign-in on a device needs a connection.

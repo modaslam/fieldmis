@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 test('the app shell opens offline and the user stays signed in', async ({ page, context }) => {
-  const login = process.env.DEMO_CHEF_EMAIL
-  const password = process.env.DEMO_CHEF_PASSWORD
+  const login = process.env.DEMO_FIELD_EMAIL
+  const password = process.env.DEMO_FIELD_PASSWORD
   test.skip(!login || !password, 'run the seed first: demo logins are in .env.local')
 
   await page.goto('/')

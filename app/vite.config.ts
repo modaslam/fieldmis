@@ -1,15 +1,15 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { resolveProject } from '../config/project'
 
-// The app name in the manifest comes from the project configuration file.
+// The app name in the manifest comes from the project configuration file that
+// FIELDMIS_CONFIG names (a name such as clinic, or a path; feeding when unset).
 // Icons are app/public/icons/icon-192.png and icon-512.png: replace them per client.
-const configPath = process.env.FIELDMIS_CONFIG ?? resolve(import.meta.dirname, '../config/feeding.example.json')
-const projectName: string = JSON.parse(readFileSync(configPath, 'utf8')).name
+const projectName: string = JSON.parse(readFileSync(resolveProject().configPath, 'utf8')).name
 
 export default defineConfig({
   plugins: [

@@ -109,7 +109,7 @@ A teacher's `daily.view` at a school must show only that school's count lines, n
 
 Unique `(place_id, report_date)` where not deleted.
 
-**count_line** (S, A): `id`, `report_id`, `metric_key`, `place_id` (class or school), `value numeric`. Unique `(report_id, metric_key, place_id)`. `kitchen` for statistics is the report's place; `school` is the line's place or its parent.
+**count_line** (S, A): `id`, `report_id`, `metric_key`, `place_id` (class or school), `value numeric`. Unique `(report_id, metric_key, place_id)`. The line's place is a counted place beneath the report's place, or beneath a place the report's place supplies on the report's date (T38: the clinic example counts at wards beneath the clinic). `kitchen` for statistics is the report's place; `school` is the line's place or its parent.
 
 ### Edit rules (enforced in `sync_push` and by trigger)
 - `daily.enter`: may write a report and its lines when `report_date >= today(place) - correction_window_days`.
@@ -187,8 +187,8 @@ How each is raised:
 A working day is: weekday in the place's `working_weekdays`, unless a `closed` exception covers it; or any day with an `open` exception.
 
 ### Report functions (all take place filter and date range, security invoker)
-- `count_summary(p_metric, p_places, p_from, p_to, p_grain, p_group)`: grain `day|week|month|quarter|year`; group `none|kitchen|school|class`.
-- `count_vs_target(p_metric, p_places, p_from, p_to)`: per school and class: served, target, percentage.
+- `count_summary(p_metric, p_places, p_from, p_to, p_grain, p_group)`: grain `day|week|month|quarter|year`; group `none`, or a `place_type` key: a level that reports daily groups by the report's place (kitchen), a counted level by the line's place's ancestor-or-self of that level (school, class). Any other value is refused.
+- `count_vs_target(p_metric, p_places, p_from, p_to)`: per top counted place (`top_id`, `place_id` null) and per counted place beneath it (`place_id`): served, target, percentage.
 - `entry_calendar(p_place, p_from, p_to)`: per day: `entered`, `missing`, `not_working`, `future`.
 - `stock_usage` and `stock_balance` from section 4.
 
@@ -219,6 +219,7 @@ Balances on the device are calculated from the local `stock_movement` rows the s
 | Different level names or depth | `place_type` rows |
 | Different roles | `role`, `role_permission` rows |
 | Counting something else (patients seen, kits handed out) | `metric` rows |
+| Counted places inside the reporting place (wards of a clinic) rather than separate sites it serves | `place_type` nesting; no `place_link` needed |
 | Extra fields on a place | `place.attrs` |
 | A new kind of approval | new module, reusing `can()`, audit and sync |
 | A different daily screen | replace `modules/daily` screens; tables stay |

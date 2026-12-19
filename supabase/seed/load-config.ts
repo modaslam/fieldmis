@@ -1,13 +1,17 @@
 // Validates a configuration file and writes it into the configuration tables.
 // Safe to run again: unchanged rows are not written. Tables that do not exist
 // yet are skipped with a warning; later tasks add their tables to SECTIONS.
+// The file is the one FIELDMIS_CONFIG names (config/project.ts), unless a path
+// is given.
 //
-//   npx tsx supabase/seed/load-config.ts [config/feeding.example.json]
+//   npx tsx supabase/seed/load-config.ts [config/clinic.example.json]
+//   FIELDMIS_CONFIG=clinic npx tsx supabase/seed/load-config.ts
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import Ajv from 'ajv'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { resolveProject } from '../../config/project.ts'
 import { ROOT, adminClient, tableExists, upsertChanged } from './lib.ts'
 
 type Row = Record<string, unknown>
@@ -21,7 +25,8 @@ export interface Config {
   settings: Record<string, unknown>
 }
 
-export const DEFAULT_CONFIG = resolve(ROOT, 'config', 'feeding.example.json')
+/** The configuration FIELDMIS_CONFIG names; feeding when unset. */
+export const DEFAULT_CONFIG = resolveProject().configPath
 const SCHEMA = resolve(ROOT, 'config', 'config.schema.json')
 
 /** Schema check plus the cross-references a schema cannot express. Throws with every problem listed. */

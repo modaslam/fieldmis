@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   childTypes, dayBefore, flattenTree, hasActiveChildren, moveTargets, placeMutations, planDated, planEndSupply,
-  planEnrolment, planSupply, pushAll, suppliedTypeKeys,
+  planSupply, planTarget, pushAll, suppliedTypeKeys,
   type LinkAdminRow, type PlaceAdminRow, type PlaceTypeAdmin, type TargetAdminRow,
 } from './places'
 
@@ -56,19 +56,25 @@ describe('dated figures', () => {
   })
 })
 
-describe('enrolment', () => {
+describe('dated target', () => {
   const rows: TargetAdminRow[] = [{ id: 'a', place_id: 's', target_key: 'enrolment', value: 100, valid_from: '2026-01-01', valid_to: null }]
   it('a new figure closes the previous one, in that order', () => {
-    const r = planEnrolment(rows, 's', 120, '2026-06-01')
+    const r = planTarget(rows, 's', 'enrolment', 120, '2026-06-01')
     expect(r.ok && r.mutations.map((m) => m.row)).toEqual([
       { id: 'a', valid_to: '2026-05-31' },
       expect.objectContaining({ place_id: 's', target_key: 'enrolment', value: 120, valid_from: '2026-06-01', valid_to: null }),
     ])
   })
   it('ignores another place and refuses a bad value', () => {
-    const r = planEnrolment(rows, 'other', 50, '2026-06-01')
+    const r = planTarget(rows, 'other', 'enrolment', 50, '2026-06-01')
     expect(r.ok && r.mutations).toHaveLength(1)
-    expect(planEnrolment(rows, 's', -1, '2026-06-01')).toEqual({ ok: false, error: 'bad_value' })
+    expect(planTarget(rows, 's', 'enrolment', -1, '2026-06-01')).toEqual({ ok: false, error: 'bad_value' })
+  })
+  it('writes the key it is given and leaves figures under another key alone', () => {
+    const r = planTarget(rows, 's', 'daily_capacity', 40, '2026-06-01')
+    expect(r.ok && r.mutations.map((m) => m.row)).toEqual([
+      expect.objectContaining({ place_id: 's', target_key: 'daily_capacity', value: 40, valid_from: '2026-06-01' }),
+    ])
   })
 })
 

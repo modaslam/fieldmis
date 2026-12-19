@@ -53,7 +53,7 @@ export default function DailyPage({ renderStock, initialDay }: { renderStock?: R
   const { place } = useAccess()
   const db = session ? localStoreFor(session.user.id) : null
   if (!db || !place) return <p className="p-4">{t('layout.nothing')}</p>
-  return <DailyEntry key={place.id} db={db} kitchenId={place.id} renderStock={renderStock} initialDay={initialDay} />
+  return <DailyEntry key={place.id} db={db} reportPlaceId={place.id} renderStock={renderStock} initialDay={initialDay} />
 }
 
 function emptyForm(): DayForm {
@@ -67,7 +67,7 @@ function formFromRows(rows: DayRows | undefined, metric: Metric | null | undefin
   return { menuOptionIds: rows.report.menu_option_ids ?? [], note: rows.report.note ?? '', values }
 }
 
-function DailyEntry({ db, kitchenId, renderStock, initialDay }: { db: LocalStore; kitchenId: string; renderStock?: RenderSlot; initialDay?: string }) {
+function DailyEntry({ db, reportPlaceId, renderStock, initialDay }: { db: LocalStore; reportPlaceId: string; renderStock?: RenderSlot; initialDay?: string }) {
   const { t } = useTranslation()
   const [day, setDay] = useState(initialDay ?? todayLocal())
   const [showDays, setShowDays] = useState(false)
@@ -91,28 +91,28 @@ function DailyEntry({ db, kitchenId, renderStock, initialDay }: { db: LocalStore
       </button>
       {showDays && (
         <div className="mt-2">
-          <DayList db={db} kitchenId={kitchenId} onOpen={(d) => { setDay(d); setShowDays(false) }} />
+          <DayList db={db} reportPlaceId={reportPlaceId} onOpen={(d) => { setDay(d); setShowDays(false) }} />
         </div>
       )}
       {metric === undefined ? <p className="mt-4">{t('layout.loading')}</p>
         : metric === null ? <p className="mt-4">{t('daily.noMetric')}</p>
-        : <DayBody key={day} db={db} kitchenId={kitchenId} day={day} metric={metric} renderStock={renderStock} />}
+        : <DayBody key={day} db={db} reportPlaceId={reportPlaceId} day={day} metric={metric} renderStock={renderStock} />}
     </section>
   )
 }
 
-function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; kitchenId: string; day: string; metric: Metric; renderStock?: RenderSlot }) {
+function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalStore; reportPlaceId: string; day: string; metric: Metric; renderStock?: RenderSlot }) {
   const { t } = useTranslation()
-  const mayEnter = useCan('daily.enter', kitchenId)
-  const mayCorrect = useCan('daily.correct', kitchenId)
+  const mayEnter = useCan('daily.enter', reportPlaceId)
+  const mayCorrect = useCan('daily.correct', reportPlaceId)
   const windowDays = useCorrectionWindow(db)
   const refusal = editRefusal({ day, today: todayLocal(), windowDays, mayEnter, mayCorrect })
   const canEdit = refusal === null
   const [editing, setEditing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const layout = useLive(() => readLayout(db), [db])
-  const rows = useLive(() => readDay(db, kitchenId, day), [db, kitchenId, day])
-  const sent = useLive(async () => unsentFor(db, await readDay(db, kitchenId, day)), [db, kitchenId, day])
+  const rows = useLive(() => readDay(db, reportPlaceId, day), [db, reportPlaceId, day])
+  const sent = useLive(async () => unsentFor(db, await readDay(db, reportPlaceId, day)), [db, reportPlaceId, day])
 
   // What the person has changed on this screen sits over what is stored; until
   // the first change the screen shows the store, so a pull that brings the day
@@ -129,8 +129,8 @@ function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; 
   const stored: StoredReport | null = rows?.report ?? null
   const submitted = stored?.status === 'submitted'
 
-  const groups = layout ? buildGroups(kitchenId, day, metric, layout.places, layout.links, layout.targets) : []
-  const options = (layout?.options ?? []).filter((o) => layout?.places && isAncestorOrSelf(o.place_id, kitchenId, layout.places))
+  const groups = layout ? buildGroups(reportPlaceId, day, metric, layout.places, layout.links, layout.targets) : []
+  const options = (layout?.options ?? []).filter((o) => layout?.places && isAncestorOrSelf(o.place_id, reportPlaceId, layout.places))
   const invalid = stockState.invalid || groups.some((g) => g.rows.some((r) => !isValidEntry(form.values[r.placeId] ?? '', metric.value_kind)))
 
   // Saves go one after another, each reading the store afresh, so two quick
@@ -151,8 +151,8 @@ function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; 
     unsaved.current = false
     const { form: f, groups: g, metric: m } = latest.current
     chain.current = chain.current.then(async () => {
-      const current = await readDay(db, kitchenId, day)
-      const rowsOut = formToRows(kitchenId, day, m, g, f, existingOf(current, m.key), status)
+      const current = await readDay(db, reportPlaceId, day)
+      const rowsOut = formToRows(reportPlaceId, day, m, g, f, existingOf(current, m.key), status)
       const empty = f.note.trim() === '' && f.menuOptionIds.length === 0 && rowsOut.lines.length === 0
       if (!current.report && empty && status === 'draft') return
       await saveRows(db, current, rowsOut, why)
@@ -163,10 +163,10 @@ function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; 
   // The day's report, made as a draft when stock is entered before any count.
   function ensureReport(): Promise<string> {
     const made = chain.current.then(async () => {
-      const current = await readDay(db, kitchenId, day)
+      const current = await readDay(db, reportPlaceId, day)
       if (current.report) return current.report.id
       const { form: f, groups: g, metric: m } = latest.current
-      const rowsOut = formToRows(kitchenId, day, m, g, f, existingOf(current, m.key), 'draft')
+      const rowsOut = formToRows(reportPlaceId, day, m, g, f, existingOf(current, m.key), 'draft')
       await saveRows(db, current, rowsOut)
       return rowsOut.report.id
     })
@@ -255,7 +255,7 @@ function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; 
                   return (
                     <li key={r.placeId} className="flex items-center justify-between gap-3 py-2">
                       <label htmlFor={`c-${r.placeId}`} className="flex-1 text-lg">{r.name}</label>
-                      {r.target !== null && <span className="text-slate-400" title={t('daily.enrolment')}>{r.target}</span>}
+                      {r.target !== null && <span className="text-slate-400" title={t('daily.target')}>{r.target}</span>}
                       <input id={`c-${r.placeId}`} type="text" inputMode={metric.value_kind === 'int' ? 'numeric' : 'decimal'}
                         value={text} disabled={lock} aria-invalid={bad} aria-label={`${g.name} ${r.name}`}
                         className={`h-14 w-28 rounded border px-2 text-right text-2xl ${bad ? 'border-red-500' : 'border-slate-300'}`}
@@ -280,7 +280,7 @@ function DayBody({ db, kitchenId, day, metric, renderStock }: { db: LocalStore; 
           {/* ensureReport touches refs only when called, never while rendering */}
           {/* eslint-disable-next-line react-hooks/refs */}
           {renderStock({
-            db, placeId: kitchenId, day, reportId: stored?.id ?? null, ensureReport, lock,
+            db, placeId: reportPlaceId, day, reportId: stored?.id ?? null, ensureReport, lock,
             held: submitted && editing, onHandle, onState: setStockState,
           })}
         </div>

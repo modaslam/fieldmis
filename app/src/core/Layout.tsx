@@ -11,7 +11,7 @@ import StockDay from '../modules/stock/StockDaySection'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
 import CalendarPage from '../modules/watch/CalendarPage'
-import MySchoolPage from '../modules/watch/MySchoolPage'
+import MyPlacePage from '../modules/watch/MyPlacePage'
 import AlertsPage from '../modules/watch/AlertsPage'
 import AdminPage from '../modules/admin/AdminPage'
 import OnlineOnly from '../ui/OnlineOnly'
@@ -50,7 +50,7 @@ export default function Layout() {
   const pages: Record<string, ReactNode> = {
     daily: <DailyPage key={opened?.n ?? 0} initialDay={opened?.day} renderStock={(p) => <StockDay {...p} />} />,
     calendar: <OnlineOnly><CalendarPage onOpenDay={openDay} /></OnlineOnly>,
-    myschool: <OnlineOnly><MySchoolPage /></OnlineOnly>,
+    myplace: <OnlineOnly><MyPlacePage /></OnlineOnly>,
     stock: <StockPage />,
     procurement: <ProcurementPage />,
     watch: <OnlineOnly><WatchPage /></OnlineOnly>,

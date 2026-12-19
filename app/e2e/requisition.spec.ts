@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { goOffline, goOnline, localWrite, outboxCounts, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { fx } from './fixture'
 
 const NOTE = `E2E requisition ${Date.now()}`
 
@@ -9,25 +10,25 @@ function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-test('a chef drafts a requisition offline, submits it, and it reaches the server with the balance at creation', async ({ page, context }) => {
-  const server = await serverAs('chef')
-  const { data: category } = await server.from('item_category').select('id').eq('label', 'Veggies').single()
+test('a field user drafts a requisition offline, submits it, and it reaches the server with the balance at creation', async ({ page, context }) => {
+  const server = await serverAs('field')
+  const { data: category } = await server.from('item_category').select('id, label').eq('key', fx.category).single()
   const { data: item } = await server.from('item').select('id, name').eq('category_id', category!.id).is('deleted_at', null).order('name').limit(1).single()
-  const { data: kitchen } = await server.from('place').select('id').eq('name', 'Kitchen 1').single()
-  expect(item, 'the demo seed has no Veggies item').not.toBeNull()
+  const { data: reportPlace } = await server.from('place').select('id').eq('name', fx.fieldPlace).single()
+  expect(item, `the demo seed has no ${fx.category} item`).not.toBeNull()
 
-  await signInAs(page, 'chef')
+  await signInAs(page, 'field')
   await waitForOfflineReady(page)
   await waitForHook(page)
   await waitForOutboxDrain(page)
 
-  // Stock to count: a receipt the chef records, so the balance is not zero.
+  // Stock to count: a receipt the field user records, so the balance is not zero.
   const movementId = crypto.randomUUID()
   await localWrite(page, 'stock_movement', {
-    id: movementId, place_id: kitchen!.id, item_id: item!.id, movement_date: today(), kind: 'receipt', qty: 12.5, note: NOTE,
+    id: movementId, place_id: reportPlace!.id, item_id: item!.id, movement_date: today(), kind: 'receipt', qty: 12.5, note: NOTE,
   })
   await waitForOutboxDrain(page)
-  const { data: bal } = await server.from('stock_balance').select('qty').eq('place_id', kitchen!.id).eq('item_id', item!.id).single()
+  const { data: bal } = await server.from('stock_balance').select('qty').eq('place_id', reportPlace!.id).eq('item_id', item!.id).single()
   const balanceAtCreation = Number(bal!.qty)
 
   try {
@@ -35,7 +36,7 @@ test('a chef drafts a requisition offline, submits it, and it reaches the server
     await page.getByRole('button', { name: 'Orders' }).click()
     await page.getByRole('button', { name: 'New request' }).click()
     const form = page.getByRole('form', { name: 'New request' })
-    await form.getByLabel('Category').selectOption({ label: 'Veggies' })
+    await form.getByLabel('Category').selectOption({ label: category!.label })
     // The line shows the balance from the device's own sums, and the average daily use.
     await expect(form.getByTestId(`onhand-${item!.id}`)).toHaveText(String(balanceAtCreation))
     await expect(form.getByTestId(`use-${item!.id}`)).toHaveText('0')
@@ -50,7 +51,7 @@ test('a chef drafts a requisition offline, submits it, and it reaches the server
 
     await form.getByRole('button', { name: 'Submit' }).click()
     // Back on the list: the request shows as submitted on the device, though the server has not seen it.
-    await expect(page.getByRole('button', { name: /Veggies/ }).first()).toHaveAttribute('data-status', 'submitted')
+    await expect(page.getByRole('button', { name: new RegExp(category!.label) }).first()).toHaveAttribute('data-status', 'submitted')
     expect((await server.from('requisition').select('id').eq('note', NOTE)).data).toEqual([])
 
     await goOnline(context)
@@ -58,7 +59,7 @@ test('a chef drafts a requisition offline, submits it, and it reaches the server
     await expect.poll(async () => (await server.from('requisition').select('status').eq('note', NOTE)).data?.[0]?.status).toBe('submitted')
 
     const { data: req } = await server.from('requisition').select('id, place_id, category_id, status').eq('note', NOTE).single()
-    expect(req).toMatchObject({ place_id: kitchen!.id, category_id: category!.id, status: 'submitted' })
+    expect(req).toMatchObject({ place_id: reportPlace!.id, category_id: category!.id, status: 'submitted' })
     const { data: lines } = await server.from('requisition_line').select('item_id, stock_on_hand, qty_requested').eq('requisition_id', req!.id).is('deleted_at', null)
     expect(lines).toHaveLength(1)
     expect(lines![0].item_id).toBe(item!.id)

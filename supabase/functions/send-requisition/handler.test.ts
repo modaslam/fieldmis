@@ -7,10 +7,14 @@ import { after, before, describe, it } from 'node:test'
 import { existsSync } from 'node:fs'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { adminClient, connection, ROOT } from '../../seed/lib.ts'
+import { loginVars, personaPlace, readDemo, topOf, type Persona } from '../../../config/project.ts'
 import { handle, type Deps, type Mail, type Mailer } from './handler.ts'
 import { renderRequisitionEmail } from './render.ts'
 
 if (existsSync(`${ROOT}/.env.local`)) process.loadEnvFile(`${ROOT}/.env.local`)
+
+// The project FIELDMIS_CONFIG names (feeding when unset): its demo places.
+const demo = readDemo()
 
 describe('email text', () => {
   const base = {
@@ -54,15 +58,15 @@ describe('send-requisition (dry-run)', () => {
     return Promise.resolve({ ok: true })
   }
   const dbs: Record<string, SupabaseClient> = {}
-  let kitchen = ''
+  let place = ''
   let category = ''
   let items: { id: string; name: string }[] = []
 
-  async function login(role: string): Promise<SupabaseClient> {
+  async function login(role: Persona): Promise<SupabaseClient> {
     const c = createClient(url, anonKey, opts)
     const { error } = await c.auth.signInWithPassword({
-      email: process.env[`DEMO_${role.toUpperCase()}_EMAIL`]!,
-      password: process.env[`DEMO_${role.toUpperCase()}_PASSWORD`]!,
+      email: process.env[loginVars(role).email]!,
+      password: process.env[loginVars(role).password]!,
     })
     assert.ifError(error)
     return c
@@ -71,11 +75,11 @@ describe('send-requisition (dry-run)', () => {
   const call = (userDb: SupabaseClient, requisitionId: string, extra: object = {}) =>
     handle({ requisition_id: requisitionId, ...extra }, deps(userDb))
 
-  /** A request at the chef's kitchen, directly in the database (as the server may). */
+  /** A request at the field user's place, directly in the database (as the server may). */
   async function makeRequest(status: string, withVendor = true): Promise<string> {
     const id = randomUUID()
     const { error } = await admin.from('requisition').insert({
-      id, place_id: kitchen, category_id: category, period_start: '2026-03-02', period_end: '2026-03-08',
+      id, place_id: place, category_id: category, period_start: '2026-03-02', period_end: '2026-03-08',
       status, vendor_id: withVendor ? created.vendor : null,
     })
     assert.ifError(error)
@@ -90,10 +94,10 @@ describe('send-requisition (dry-run)', () => {
   const statusOf = async (id: string) => (await admin.from('requisition').select('status, sent_at').eq('id', id).single()).data!
 
   before(async () => {
-    for (const r of ['chef', 'teacher', 'admin']) dbs[r] = await login(r)
-    const { data: k } = await admin.from('place').select('id, parent_id').eq('name', 'Kitchen 1').single()
-    kitchen = k!.id
-    const { data: root } = await admin.from('place').select('id').is('parent_id', null).limit(1).single()
+    for (const r of ['field', 'field2', 'admin'] as Persona[]) dbs[r] = await login(r)
+    const { data: k } = await admin.from('place').select('id, parent_id').eq('name', personaPlace(demo, 'field').name).single()
+    place = k!.id
+    const { data: root } = await admin.from('place').select('id').is('parent_id', null).eq('name', topOf(demo, personaPlace(demo, 'field')).name).single()
     const { data: its } = await admin.from('item').select('id, name, category_id').eq('active', true).is('deleted_at', null)
     const byCat = Map.groupBy(its!, (i) => i.category_id)
     const [cat, list] = [...byCat.entries()].find(([, l]) => l.length >= 2)!
@@ -123,11 +127,11 @@ describe('send-requisition (dry-run)', () => {
 
   it('refuses a caller without req.approve at the place', async () => {
     const id = await makeRequest('approved')
-    const chef = await call(dbs.chef, id)
-    assert.equal(chef.status, 403)
-    assert.equal(chef.body.error, 'not_permitted')
-    const teacher = await call(dbs.teacher, id) // cannot even see it
-    assert.equal(teacher.status, 404)
+    const field = await call(dbs.field, id)
+    assert.equal(field.status, 403)
+    assert.equal(field.body.error, 'not_permitted')
+    const outsider = await call(dbs.field2, id) // another top-level place: cannot even see it
+    assert.equal(outsider.status, 404)
     assert.deepEqual(await messages(id), [])
     assert.equal((await statusOf(id)).status, 'approved')
     assert.equal(mails.length, 0)

@@ -21,8 +21,8 @@ export interface DayRows {
   lines: StoredLine[]
 }
 
-export async function readDay(db: LocalStore, kitchenId: string, day: string): Promise<DayRows> {
-  const found = (await db.table('daily_report').where('[place_id+report_date]').equals([kitchenId, day]).toArray()) as (StoredReport & { deleted_at?: string | null })[]
+export async function readDay(db: LocalStore, reportPlaceId: string, day: string): Promise<DayRows> {
+  const found = (await db.table('daily_report').where('[place_id+report_date]').equals([reportPlaceId, day]).toArray()) as (StoredReport & { deleted_at?: string | null })[]
   const report = found.find((r) => !r.deleted_at) ?? null
   if (!report) return { report: null, lines: [] }
   const lines = (await db.table('count_line').where('report_id').equals(report.id).toArray()) as (StoredLine & { deleted_at?: string | null })[]

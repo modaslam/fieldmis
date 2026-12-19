@@ -2,7 +2,7 @@
 // No place or role words here: names come from the places and items read.
 
 export interface SummaryRow { period: string; group_id: string | null; value: number | string }
-export interface TargetRow { school_id: string; class_id: string | null; served: number | string; target: number | string | null }
+export interface TargetRow { top_id: string; place_id: string | null; served: number | string; target: number | string | null }
 export interface CalendarRow { place_id: string; day: string; state: string }
 export interface UsageRow { place_id: string; item_id: string; period: string; qty: number | string }
 export interface BalanceRow { place_id: string; item_id: string; qty: number | string }
@@ -48,12 +48,12 @@ export function usageByItem(rows: UsageRow[], label: (id: string) => string, lim
   return topBars(totals, label, limit)
 }
 
-/** Served as a percentage of enrolment: the top-level rows added up. Null with no target. */
-export function percentOfEnrolment(rows: TargetRow[]): number | null {
+/** Served as a percentage of the target: the top-level rows added up. Null with no target. */
+export function percentOfTarget(rows: TargetRow[]): number | null {
   let served = 0
   let target = 0
   for (const r of rows) {
-    if (r.class_id !== null) continue
+    if (r.place_id !== null) continue
     served += num(r.served)
     target += num(r.target)
   }

@@ -16,7 +16,7 @@
     "procurement": "Commandes",
     "watch": "Tableau de bord",
     "alerts": "Alertes",
-    "myschool": "Mon {{type}}",
+    "myplace": "Mon {{type}}",
     "admin": "Administration"
   },
   "layout": {
@@ -108,7 +108,7 @@
     "nextDay": "Jour suivant",
     "noMetric": "Rien à compter pour l'instant. Connectez-vous une fois pour charger la liste.",
     "nothingSupplied": "Rien n'est listé pour ce jour.",
-    "enrolment": "Inscrits",
+    "target": "Objectif",
     "total": "Total {{label}}",
     "badNumber": "Saisissez uniquement des nombres entiers.",
     "badDecimal": "Saisissez des nombres avec au plus trois décimales.",
@@ -268,7 +268,7 @@
     },
     "tiles": {
       "served": "Servis aujourd'hui",
-      "percent": "Des inscrits",
+      "percent": "De l'objectif",
       "reported": "Rapportés aujourd'hui",
       "alerts": "Alertes ouvertes"
     },
@@ -567,9 +567,9 @@
       "end": "Fin",
       "lastDay": "Dernier jour d'approvisionnement de {{name}}",
       "none": "Aucun pour l'instant.",
-      "enrolment": "Effectifs inscrits",
-      "enrolmentNow": "Effectif actuel : {{value}}",
-      "addEnrolment": "Ajouter un chiffre",
+      "target": "Objectif",
+      "targetNow": "Objectif actuel : {{value}}",
+      "addTarget": "Ajouter un chiffre",
       "figure": "Nombre",
       "exceptions": "Exceptions au calendrier",
       "addException": "Ajouter une exception",
@@ -590,7 +590,7 @@
         "settings": "Paramètres enregistrés.",
         "linked": "Approvisionnement enregistré.",
         "linkEnded": "Approvisionnement terminé.",
-        "enrolment": "Effectif enregistré.",
+        "target": "Objectif enregistré.",
         "exception": "Exception ajoutée.",
         "exceptionRemoved": "Exception retirée."
       }
@@ -639,13 +639,13 @@
       "email": "Courriel",
       "phone": "Téléphone",
       "noVendors": "Aucun fournisseur pour l'instant.",
-      "reviewHeading": "Fournisseurs à vérifier (saisis par un chef, ou inactifs)",
+      "reviewHeading": "Fournisseurs à vérifier (saisis sur l'écran du jour, ou inactifs)",
       "menus": "Options de menu",
       "addMenu": "Ajouter une option de menu",
       "programme": "Paramètres du programme",
       "programmeHelp": "Chaque valeur s'écrit en JSON, par exemple 2 ou \"07:00\" ou [\"en\", \"fr\"].",
       "setting": {
-        "correction_window_days": "Jours pendant lesquels un chef peut encore modifier",
+        "correction_window_days": "Jours pendant lesquels une journée peut encore être modifiée",
         "entry_cutoff_time": "Heure de clôture de la saisie du jour",
         "price_tolerance": "Tolérance de prix avant qu'une facture soit signalée",
         "default_high_usage_factor": "Facteur d'utilisation par défaut",

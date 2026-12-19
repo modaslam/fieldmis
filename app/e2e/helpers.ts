@@ -1,12 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
+import { loginVars, type Persona } from '../../config/project'
+import { fx } from './fixture'
 
-export type Role = 'chef' | 'chef_fr' | 'teacher' | 'manager' | 'admin'
+/** Who a test signs in as: the same personas in every project (config/project.ts). */
+export type Role = Persona
 
-/** Demo logins are written to .env.local by the seed script. */
+/** Demo logins are written to .env.local by the seed script, with the project they belong to. */
 export function demoLogin(role: Role): { email: string; password: string } {
-  const email = process.env[`DEMO_${role.toUpperCase()}_EMAIL`]
-  const password = process.env[`DEMO_${role.toUpperCase()}_PASSWORD`]
+  const seeded = process.env.DEMO_PROJECT
+  if (seeded && seeded !== fx.project)
+    throw new Error(`The database holds the ${seeded} demo, but FIELDMIS_CONFIG asks for ${fx.project}: reset and seed it, or set FIELDMIS_CONFIG=${seeded}`)
+  const vars = loginVars(role)
+  const email = process.env[vars.email]
+  const password = process.env[vars.password]
   if (!email || !password) throw new Error(`No demo ${role} login: run the seed first (see .env.local)`)
   return { email, password }
 }

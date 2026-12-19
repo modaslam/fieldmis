@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test'
 import { localRow, serverAs, signInAs, waitForHook } from './helpers'
+import { fx } from './fixture'
 
 const STAMP = Date.now()
 const ITEM = `E2E Item ${STAMP}`
 
-test('an admin adds an item with a price; the chef has the item after sync', async ({ page, browser }) => {
+test('an admin adds an item with a price; the field user has the item after sync', async ({ page, browser }) => {
   const admin = await serverAs('admin')
-  const { data: category } = await admin.from('item_category').select('id, label').eq('key', 'dry_stock').single()
+  const { data: category } = await admin.from('item_category').select('id, label').eq('key', fx.new_item.category).single()
   const { data: types } = await admin.from('place_type').select('key, label, parent_type_key')
-  const { data: kitchen } = await admin.from('place').select('id, type_key, parent_id').eq('name', 'Kitchen 1').single()
-  const { data: region } = await admin.from('place').select('id, type_key, parent_id').eq('id', kitchen!.parent_id!).single()
-  const { data: country } = await admin.from('place').select('id, name, type_key').eq('id', region!.parent_id!).single()
-  const countryLabel = types!.find((t) => t.key === country!.type_key)!.label
-  const priceText = `${countryLabel} · ${country!.name}`
+  // The price is set at the top-level place above the field user's place.
+  const { data: top } = await admin.from('place').select('id, name, type_key').is('parent_id', null).eq('name', fx.top).single()
+  const topLabel = types!.find((t) => t.key === top!.type_key)!.label
+  const priceText = `${topLabel} · ${top!.name}`
 
   await signInAs(page, 'admin')
   await page.getByRole('button', { name: 'Admin' }).click()
@@ -22,11 +22,11 @@ test('an admin adds an item with a price; the chef has the item after sync', asy
   const add = page.getByRole('form', { name: 'Add an item' })
   await add.getByLabel('Category').selectOption({ label: category!.label })
   await add.getByLabel('Name').fill(ITEM)
-  await add.getByLabel('Unit').selectOption({ value: 'kg' })
+  await add.getByLabel('Unit').selectOption({ value: fx.new_item.unit })
   await add.getByRole('button', { name: 'Add an item' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Item saved.' })).toBeVisible()
 
-  // Its price at the country, from the start of the year.
+  // Its price at the top-level place, from the start of the year.
   const price = page.getByRole('form', { name: 'Add a price' })
   await price.getByLabel('Item').selectOption({ label: ITEM })
   await price.getByLabel('Place').selectOption({ label: priceText })
@@ -39,12 +39,12 @@ test('an admin adds an item with a price; the chef has the item after sync', asy
   const itemId = made!.id as string
 
   try {
-    // The chef's own copy of the item arrives with sync.
+    // The field user's own copy of the item arrives with sync.
     const context = await browser.newContext()
-    const chefPage = await context.newPage()
-    await signInAs(chefPage, 'chef')
-    await waitForHook(chefPage)
-    await expect.poll(() => localRow(chefPage, 'item', itemId), { timeout: 30_000 }).toBeTruthy()
+    const fieldPage = await context.newPage()
+    await signInAs(fieldPage, 'field')
+    await waitForHook(fieldPage)
+    await expect.poll(() => localRow(fieldPage, 'item', itemId), { timeout: 30_000 }).toBeTruthy()
     await context.close()
   } finally {
     // Clean up through the same write path the page used.
