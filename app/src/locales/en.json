@@ -363,6 +363,28 @@
       "rejected": "Rejected",
       "sent": "Sent",
       "closed": "Closed"
+    },
+    "detail": "Request",
+    "reopen": "Reopen as draft",
+    "approvals": {
+      "title": "Approvals",
+      "queue": "Waiting for a decision",
+      "none": "No requests waiting.",
+      "decide": "Decide on request",
+      "requested": "Requested",
+      "approved": "Approved",
+      "qtyApproved": "Quantity approved: {{item}}",
+      "vendor": "Vendor",
+      "chooseVendor": "Choose a vendor",
+      "noVendors": "No vendor supplies this category.",
+      "note": "Note",
+      "approve": "Approve",
+      "reject": "Reject",
+      "problem": {
+        "vendor": "Choose a vendor.",
+        "quantity": "Approved quantities must be numbers, zero or more.",
+        "note": "Write a note to reject a request."
+      }
     }
   }
 }

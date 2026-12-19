@@ -19,6 +19,7 @@ export interface RequisitionRow {
   period_start: string
   period_end: string
   status: RequisitionStatus
+  vendor_id?: string | null
   note?: string | null
   decision_note?: string | null
   requested_by?: string | null

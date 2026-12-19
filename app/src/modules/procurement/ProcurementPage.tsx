@@ -6,6 +6,8 @@ import { useAuth } from '../../core/auth'
 import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
 import { localStoreFor } from '../../sync/localStore'
+import ApprovalsPanel from './ApprovalsPanel'
+import RequestDetail from './RequestDetail'
 import RequisitionForm from './RequisitionForm'
 import type { RequisitionRow } from './requisitions'
 
@@ -26,6 +28,8 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
   // null: the list. 'new': a blank form. An id: that draft.
   const [open, setOpen] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
+  const [tab, setTab] = useState<'mine' | 'approvals'>('mine')
+  const canApprove = access.grants.some((g) => g.permission === 'req.approve')
 
   const localTypes = useLive(() => db.table('place_type').toArray() as Promise<TypeRow[]>, [db])
   const holderTypes = useMemo(() => new Set((localTypes ?? []).filter((x) => x.holds_stock).map((x) => x.key)), [localTypes])
@@ -42,13 +46,30 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
   const categories = useLive(() => db.table('item_category').toArray() as Promise<CategoryRow[]>, [db])
 
   if (localTypes === undefined) return <p className="p-4">{t('layout.loading')}</p>
-  if (!place) return <p className="p-4">{t('procurement.noPlace')}</p>
+  if (!place && !canApprove) return <p className="p-4">{t('procurement.noPlace')}</p>
+  if (!place) {
+    return (
+      <section className="mx-auto max-w-2xl p-3">
+        <h1 className="text-xl font-semibold">{t('nav.procurement')}</h1>
+        <ApprovalsPanel db={db} />
+      </section>
+    )
+  }
 
   const catLabel = (id: string) => categories?.find((c) => c.id === id)?.label ?? ''
   const mine = (requests ?? [])
     .filter((r) => !r.deleted_at && (!r.requested_by || r.requested_by === userId))
     .sort((a, b) => b.period_start.localeCompare(a.period_start) || (b.created_at ?? '~').localeCompare(a.created_at ?? '~'))
 
+  const openRequest = open && open !== 'new' ? (requests ?? []).find((r) => r.id === open) ?? null : null
+  if (openRequest && openRequest.status !== 'draft') {
+    return (
+      <section className="mx-auto max-w-2xl p-3">
+        <RequestDetail key={openRequest.id} db={db} request={openRequest} category={catLabel(openRequest.category_id)}
+          onBack={() => setOpen(null)} onReopened={() => undefined} />
+      </section>
+    )
+  }
   if (open !== null) {
     return (
       <section className="mx-auto max-w-2xl p-3">
@@ -68,6 +89,17 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
           </select>
         )}
       </div>
+      {canApprove ? (
+        <div role="tablist" className="mt-3 flex gap-2">
+          {(['mine', 'approvals'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`min-h-12 flex-1 rounded border px-3 ${tab === k ? 'border-slate-900 font-semibold' : 'border-slate-300'}`}>
+              {t(k === 'mine' ? 'procurement.mine' : 'procurement.approvals.title')}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'approvals' && canApprove ? <ApprovalsPanel db={db} /> : <>
       <button type="button" className="mt-3 min-h-12 w-full rounded bg-slate-900 px-3 font-medium text-white"
         onClick={() => setOpen('new')}>{t('procurement.new')}</button>
       <h2 className="mt-4 font-semibold">{t('procurement.mine')}</h2>
@@ -77,7 +109,7 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
             <li key={r.id}>
               <button type="button" data-testid={`request-${r.id}`} data-status={r.status}
                 className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left"
-                disabled={r.status !== 'draft'} onClick={() => setOpen(r.id)}>
+                onClick={() => setOpen(r.id)}>
                 <span>
                   <span className="block font-medium">{catLabel(r.category_id)}</span>
                   <span className="block text-sm text-slate-600">{r.period_start} – {r.period_end}</span>
@@ -90,6 +122,7 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
           ))}
         </ul>
       )}
+      </>}
     </section>
   )
 }
