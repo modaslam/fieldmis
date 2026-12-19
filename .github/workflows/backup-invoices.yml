@@ -1,0 +1,29 @@
+# Weekly copy of the private `invoices` bucket. Needs two repository secrets:
+# SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. The copy is kept as a workflow
+# artifact for 90 days; docs/deploy.md says how to keep it longer elsewhere.
+name: backup-invoices
+on:
+  schedule:
+    - cron: '30 2 * * 0' # Sundays 02:30 UTC
+  workflow_dispatch:
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Copy the bucket
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx supabase/ops/export-invoices.ts invoices-export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: invoices-${{ github.run_id }}
+          path: invoices-export
+          retention-days: 90
+          if-no-files-found: error
