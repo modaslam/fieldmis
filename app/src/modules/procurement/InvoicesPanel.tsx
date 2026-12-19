@@ -19,6 +19,7 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
   // null: the list. 'new': a blank form. An id: that invoice.
   const [open, setOpen] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
+  const [flaggedOnly, setFlaggedOnly] = useState(false)
 
   const types = useLive(() => db.table('place_type').toArray() as Promise<TypeRow[]>, [db])
   const holderTypes = useMemo(() => new Set((types ?? []).filter((x) => x.holds_stock).map((x) => x.key)), [types])
@@ -40,7 +41,7 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
 
   const vendorName = (id: string) => vendors?.find((v) => v.id === id)?.name ?? t('invoices.detail.unknownVendor')
   const rows = (invoices ?? [])
-    .filter((i) => !i.deleted_at)
+    .filter((i) => !i.deleted_at && (!flaggedOnly || (i.flags ?? []).length > 0))
     .sort((a, b) => b.invoice_date.localeCompare(a.invoice_date) || (b.created_at ?? '~').localeCompare(a.created_at ?? '~'))
 
   if (open === 'new') {
@@ -63,7 +64,11 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
       <button type="button" className="mt-3 min-h-12 w-full rounded bg-slate-900 px-3 font-medium text-white"
         onClick={() => setOpen('new')}>{t('invoices.new')}</button>
       <h2 className="mt-4 font-semibold">{t('invoices.tab')}</h2>
-      {rows.length === 0 ? <p className="mt-2 text-slate-600">{t('invoices.none')}</p> : (
+      <label className="mt-2 flex min-h-12 items-center gap-2">
+        <input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} />
+        <span>{t('invoices.flaggedOnly')}</span>
+      </label>
+      {rows.length === 0 ? <p className="mt-2 text-slate-600">{t(flaggedOnly ? 'invoices.noneFlagged' : 'invoices.none')}</p> : (
         <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('invoices.tab')}>
           {rows.map((i) => (
             <li key={i.id}>
@@ -73,6 +78,11 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
                 <span>
                   <span className="block font-medium">{i.invoice_no}</span>
                   <span className="block text-sm text-slate-600">{vendorName(i.vendor_id)} · {i.invoice_date}</span>
+                  {(i.flags ?? []).length > 0 && (
+                    <span data-testid={`flagged-${i.id}`} className="block text-sm font-medium text-amber-800">
+                      {i.status === 'reviewed' ? t('invoices.review.reviewedShort') : t('invoices.flagged')}
+                    </span>
+                  )}
                 </span>
                 <span className="text-sm font-semibold">{Number(i.total_amount).toFixed(2)} {i.currency_code}</span>
               </button>

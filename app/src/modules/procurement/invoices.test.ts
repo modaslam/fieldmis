@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { queuedBlobs } from '../../sync/blobQueue'
 import { openLocalStore, type LocalStore, type OutboxRecord } from '../../sync/db'
 import {
-  currencyFor, fitWithin, invoiceProblem, lineTotal, saveInvoice, sumLines, type InvoiceDraft,
+  currencyFor, fitWithin, invoiceProblem, isPriceHigh, lineTotal, markReviewed, percentOver, saveInvoice,
+  standardPrice, sumLines, type InvoiceDraft,
 } from './invoices'
 
 const K = 'kitchen-1'
@@ -116,5 +117,50 @@ describe('saveInvoice', () => {
   it('writes nothing for an invalid draft', async () => {
     await expect(saveInvoice(db, draft({ vendorId: '' }), 'why')).rejects.toThrow('invoice: vendor')
     expect(await outbox()).toEqual([])
+  })
+})
+
+describe('price check', () => {
+  const places = [
+    { id: 'c', parent_id: null }, { id: 'r', parent_id: 'c' }, { id: K, parent_id: 'r' },
+  ]
+  const prices = [
+    { item_id: 'onion', place_id: 'c', price: 100, valid_from: '2026-01-01', valid_to: '2026-05-31' },
+    { item_id: 'onion', place_id: 'c', price: 50, valid_from: '2026-06-01', valid_to: null },
+    { item_id: 'onion', place_id: 'r', price: 80, valid_from: '2026-01-01', valid_to: null },
+  ]
+
+  it('takes the standard price of the nearest place valid on the invoice date', () => {
+    expect(standardPrice('onion', K, '2026-03-02', prices, places)).toBe(80)
+    expect(standardPrice('onion', 'c', '2026-03-02', prices, places)).toBe(100)
+    expect(standardPrice('onion', 'c', '2026-06-02', prices, places)).toBe(50)
+    expect(standardPrice('carrot', K, '2026-03-02', prices, places)).toBeNull()
+  })
+
+  it('gives the percentage over, and the flag only past the tolerance', () => {
+    expect(percentOver(111, 100)).toBe(11)
+    expect(percentOver(100, 100)).toBeNull()
+    expect(percentOver(5, null)).toBeNull()
+    expect(isPriceHigh(111, 100, 0.1)).toBe(true)
+    expect(isPriceHigh(109, 100, 0.1)).toBe(false)
+    expect(isPriceHigh(110, 100, 0.1)).toBe(false)
+    expect(isPriceHigh(111, null, 0.1)).toBe(false)
+  })
+})
+
+describe('marking reviewed', () => {
+  let db: LocalStore
+  beforeEach(() => { db = openLocalStore(`rev-${Math.random()}`) })
+  afterEach(async () => { await db.delete() })
+
+  it('queues the status change with the note as its reason, and refuses a blank note', async () => {
+    await db.table('invoice').put({ id: 'i1', place_id: K, status: 'recorded', flags: ['price_high'], version: 3 })
+    await expect(markReviewed(db, 'i1', '  ')).rejects.toThrow()
+    await markReviewed(db, 'i1', ' Agreed with the vendor ')
+    const [rec] = (await db.table('outbox').toArray()) as OutboxRecord[]
+    expect(rec.table).toBe('invoice')
+    expect(rec.row).toEqual({ id: 'i1', status: 'reviewed' })
+    expect(rec.reason).toBe('Agreed with the vendor')
+    expect(rec.base_version).toBe(3)
   })
 })

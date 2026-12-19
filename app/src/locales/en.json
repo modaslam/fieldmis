@@ -411,6 +411,22 @@
     "tab": "Invoices",
     "new": "New invoice",
     "none": "No invoices yet.",
+    "noneFlagged": "No flagged invoices.",
+    "flaggedOnly": "Flagged only",
+    "flagged": "Flagged",
+    "flag": {
+      "price_high": "A price is over the standard price.",
+      "total_mismatch": "The total does not match the items."
+    },
+    "priceOver": "Standard price {{standard}}, {{percent}}% over",
+    "review": {
+      "note": "Note for the review",
+      "mark": "Mark reviewed",
+      "problem": "Write a note before marking it reviewed.",
+      "failed": "Could not mark the invoice reviewed. Try again.",
+      "done": "Reviewed.",
+      "reviewedShort": "Flagged, reviewed"
+    },
     "place": "Place",
     "vendor": "Vendor",
     "chooseVendor": "Choose a vendor",

@@ -210,3 +210,54 @@ export async function saveInvoice(db: LocalStore, d: InvoiceDraft, receiptReason
   }
   return id
 }
+
+// ---------------------------------------------------------------- price check
+// The server sets `flags` (data model section 5). The device only shows them:
+// for a line, the standard price on the invoice's date and how far over it is.
+
+export interface PriceRow {
+  item_id: string
+  place_id: string
+  price: number | string
+  valid_from: string
+  valid_to?: string | null
+  deleted_at?: string | null
+}
+
+/** The standard price of an item at a place on a day: the nearest place at
+ *  or above it with a price valid that day. Null when there is none. */
+export function standardPrice(
+  itemId: string, placeId: string, day: string,
+  prices: readonly PriceRow[], places: readonly PlaceRow[],
+): number | null {
+  const byId = new Map(places.map((p) => [p.id, p]))
+  let at = byId.get(placeId)
+  for (let hops = 0; at && hops < 20; hops++) {
+    const here = at.id
+    const hit = prices.find((p) => p.item_id === itemId && p.place_id === here && !p.deleted_at
+      && p.valid_from <= day && (!p.valid_to || p.valid_to >= day))
+    if (hit) return Number(hit.price)
+    at = at.parent_id ? byId.get(at.parent_id) : undefined
+  }
+  return null
+}
+
+/** How far a unit price is over the standard price, in percent to one decimal
+ *  (null when there is no standard price, or it is not over). */
+export function percentOver(unitPrice: number, standard: number | null): number | null {
+  if (standard === null || standard <= 0 || unitPrice <= standard) return null
+  return Math.round(((unitPrice - standard) / standard) * 1000) / 10
+}
+
+/** Whether a line is dearer than the standard price plus the tolerance
+ *  (a fraction: 0.1 is ten percent), as the server decides it. */
+export function isPriceHigh(unitPrice: number, standard: number | null, tolerance: number): boolean {
+  return standard !== null && unitPrice > standard * (1 + tolerance)
+}
+
+/** An admin marks a flagged invoice reviewed, with a note (kept in the audit log). */
+export async function markReviewed(db: LocalStore, invoiceId: string, note: string): Promise<void> {
+  const reason = note.trim()
+  if (!reason) throw new Error('markReviewed: a note is required')
+  await write(db, 'invoice', { id: invoiceId, status: 'reviewed' }, { reason })
+}

@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAccess } from '../../core/AccessContext'
+import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
 import { supabase } from '../../core/supabase'
 import { INVOICE_BUCKET, type BlobQueueRow } from '../../sync/blobQueue'
 import type { LocalStore } from '../../sync/db'
-import type { InvoiceLineRow, InvoiceRow } from './invoices'
+import {
+  isPriceHigh, markReviewed, percentOver, standardPrice,
+  type InvoiceLineRow, type InvoiceRow, type PlaceRow, type PriceRow,
+} from './invoices'
 
 interface ItemRow { id: string; name: string }
 
@@ -43,6 +48,20 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
   const lines = useLive(() => db.table('invoice_line').where('invoice_id').equals(invoice.id).toArray() as Promise<InvoiceLineRow[]>, [db, invoice.id])
   const items = useLive(() => db.table('item').toArray() as Promise<ItemRow[]>, [db])
   const photo = usePhoto(db, invoice)
+  const { access } = useAccess()
+  const prices = useLive(() => db.table('item_price').toArray() as Promise<PriceRow[]>, [db])
+  const places = useLive(() => db.table('place').toArray() as Promise<PlaceRow[]>, [db])
+  const setting = useLive(() => db.table('app_setting').get('price_tolerance') as Promise<{ value: unknown } | undefined>, [db])
+  const tolerance = Number(setting?.value) || 0
+  const [note, setNote] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const flags = invoice.flags ?? []
+  const canReview = invoice.status !== 'reviewed' && flags.length > 0 && canAt(access, 'invoice.manage', invoice.place_id)
+  async function review() {
+    if (!note.trim()) { setProblem(t('invoices.review.problem')); return }
+    setProblem(null)
+    try { await markReviewed(db, invoice.id, note) } catch { setProblem(t('invoices.review.failed')) }
+  }
   const itemName = (id: string) => items?.find((i) => i.id === id)?.name ?? t('invoices.detail.unknownItem')
   const shown = (lines ?? []).filter((l) => !l.deleted_at)
 
@@ -51,14 +70,32 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
       <h1 className="text-xl font-semibold">{invoice.invoice_no}</h1>
       <p className="text-slate-700">{vendor} · {invoice.invoice_date}</p>
       <p className="font-medium">{Number(invoice.total_amount).toFixed(2)} {invoice.currency_code}</p>
+      {flags.length > 0 && (
+        <p role="status" data-testid="invoice-flags" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm">
+          {flags.map((f) => t(`invoices.flag.${f}`, { defaultValue: f })).join(' · ')}
+        </p>
+      )}
+      {invoice.status === 'reviewed' && <p className="text-sm text-slate-700">{t('invoices.review.done')}</p>}
       {shown.length > 0 && (
         <ul className="divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('invoices.lines')}>
-          {shown.map((l) => (
-            <li key={l.id} className="flex justify-between gap-2 px-3 py-2">
-              <span>{itemName(l.item_id)}: {Number(l.qty)} × {Number(l.unit_price).toFixed(2)}</span>
-              <span>{Number(l.line_total).toFixed(2)}</span>
-            </li>
-          ))}
+          {shown.map((l) => {
+            const standard = prices && places ? standardPrice(l.item_id, invoice.place_id, invoice.invoice_date, prices, places) : null
+            const high = flags.includes('price_high') && isPriceHigh(Number(l.unit_price), standard, tolerance)
+            const over = high ? percentOver(Number(l.unit_price), standard) : null
+            return (
+              <li key={l.id} data-flagged={high ? 'true' : undefined} className={`px-3 py-2 ${high ? 'bg-amber-50' : ''}`}>
+                <div className="flex justify-between gap-2">
+                  <span>{itemName(l.item_id)}: {Number(l.qty)} × {Number(l.unit_price).toFixed(2)}</span>
+                  <span>{Number(l.line_total).toFixed(2)}</span>
+                </div>
+                {high && standard !== null && over !== null && (
+                  <p className="text-sm text-amber-900">
+                    {t('invoices.priceOver', { standard: standard.toFixed(2), percent: over })}
+                  </p>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
       {photo.state === 'ready' ? (
@@ -68,6 +105,19 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
           none: 'invoices.detail.photoNone', waiting: 'invoices.detail.photoWaiting', loading: 'layout.loading',
           offline: 'invoices.detail.photoOffline', failed: 'invoices.detail.photoFailed',
         }[photo.state])}</p>
+      )}
+      {canReview && (
+        <div className="space-y-2">
+          <label className="block">
+            <span className="mb-1 block text-sm">{t('invoices.review.note')}</span>
+            <textarea className="w-full rounded border border-slate-300 p-2" rows={2} value={note}
+              onChange={(e) => setNote(e.target.value)} />
+          </label>
+          {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+          <button type="button" className="min-h-12 rounded bg-slate-900 px-3 font-medium text-white" onClick={() => void review()}>
+            {t('invoices.review.mark')}
+          </button>
+        </div>
       )}
       <button type="button" className="min-h-12 rounded border border-slate-300 px-3" onClick={onBack}>{t('invoices.back')}</button>
     </section>

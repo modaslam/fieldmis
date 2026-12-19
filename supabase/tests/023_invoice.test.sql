@@ -126,7 +126,7 @@ select is(pg_temp.push('invoice', jsonb_build_object('id', 'f1000000-0000-0000-0
   pg_temp.refused('not_editable'), 'an invoice cannot move to another kitchen');
 select is(pg_temp.push('invoice', jsonb_build_object('id', 'f1000000-0000-0000-0000-000000000010',
     'status', 'reviewed')),
-  pg_temp.refused('not_editable'), 'the status does not change here');
+  pg_temp.refused('reason_required'), 'the status moves to reviewed only with a note (T32)');
 select is(pg_temp.push('invoice', jsonb_build_object('id', 'f1000000-0000-0000-0000-000000000010',
     'image_path', 'b0000000-0000-0000-0000-000000000002/f1000000-0000-0000-0000-000000000010.jpg')),
   pg_temp.refused('bad_image_path'), 'the photo path must be under the invoice''s own kitchen and id');
