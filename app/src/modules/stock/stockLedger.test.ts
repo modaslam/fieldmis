@@ -74,20 +74,20 @@ describe('balanceRows', () => {
     ])
   })
 
-  it('lists an item nobody has moved at zero, red, when it has a reorder level', () => {
-    const withSalt = [...settings, { item_id: 'salt', place_id: 'region', reorder_level: 5 }]
-    const rows = balanceRows({ ...base, settings: withSalt })
-    expect(rows.map((r) => r.itemId)).toEqual(['tom', 'rice', 'salt'])
-    expect(rows.find((r) => r.itemId === 'salt')).toMatchObject({ balance: 0, reorder: 5, low: true, red: true })
-    // not an inactive or deleted item, and not one whose level is zero
-    const gone = balanceRows({
+  it('never lists an item nobody has moved at the place, whatever its reorder level', () => {
+    const inherited = balanceRows({ ...base, settings: [...settings, { item_id: 'salt', place_id: 'region', reorder_level: 5 }] })
+    expect(inherited.map((r) => r.itemId)).toEqual(['tom', 'rice'])
+    const ownLevel = balanceRows({ ...base, settings: [...settings, { item_id: 'salt', place_id: 'k1', reorder_level: 5 }] })
+    expect(ownLevel.map((r) => r.itemId)).toEqual(['tom', 'rice'])
+  })
+
+  it('lists a moved item at zero red when below an inherited reorder level', () => {
+    const rows = balanceRows({
       ...base,
-      items: [...ITEMS.filter((i) => i.id !== 'salt'), item('salt', 'Salt', 'c-dry', { active: false })],
-      settings: withSalt,
+      movements: [...movements, mv('7', 'salt', '2026-12-01', 'opening', 4), mv('8', 'salt', '2026-12-02', 'consumption', -4)],
+      settings: [...settings, { item_id: 'salt', place_id: 'region', reorder_level: 5 }],
     })
-    expect(gone.map((r) => r.itemId)).toEqual(['tom', 'rice'])
-    const zero = balanceRows({ ...base, settings: [...settings, { item_id: 'salt', place_id: 'k1', reorder_level: 0 }] })
-    expect(zero.map((r) => r.itemId)).toEqual(['tom', 'rice'])
+    expect(rows.find((r) => r.itemId === 'salt')).toMatchObject({ balance: 0, reorder: 5, low: true, red: true })
   })
 
   it('marks an item red when negative or below its reorder level, not at it', () => {
