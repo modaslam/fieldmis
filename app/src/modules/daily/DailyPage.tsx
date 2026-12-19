@@ -46,13 +46,14 @@ export interface DaySlotHandle {
 }
 export type RenderSlot = (props: DaySlotProps) => ReactNode
 
-export default function DailyPage({ renderStock }: { renderStock?: RenderSlot } = {}) {
+/** initialDay: the day to open first (the calendar hands one over); today when absent. */
+export default function DailyPage({ renderStock, initialDay }: { renderStock?: RenderSlot; initialDay?: string } = {}) {
   const { t } = useTranslation()
   const { session } = useAuth()
   const { place } = useAccess()
   const db = session ? localStoreFor(session.user.id) : null
   if (!db || !place) return <p className="p-4">{t('layout.nothing')}</p>
-  return <DailyEntry key={place.id} db={db} kitchenId={place.id} renderStock={renderStock} />
+  return <DailyEntry key={place.id} db={db} kitchenId={place.id} renderStock={renderStock} initialDay={initialDay} />
 }
 
 function emptyForm(): DayForm {
@@ -66,9 +67,9 @@ function formFromRows(rows: DayRows | undefined, metric: Metric | null | undefin
   return { menuOptionIds: rows.report.menu_option_ids ?? [], note: rows.report.note ?? '', values }
 }
 
-function DailyEntry({ db, kitchenId, renderStock }: { db: LocalStore; kitchenId: string; renderStock?: RenderSlot }) {
+function DailyEntry({ db, kitchenId, renderStock, initialDay }: { db: LocalStore; kitchenId: string; renderStock?: RenderSlot; initialDay?: string }) {
   const { t } = useTranslation()
-  const [day, setDay] = useState(todayLocal())
+  const [day, setDay] = useState(initialDay ?? todayLocal())
   const [showDays, setShowDays] = useState(false)
   const today = todayLocal()
   const metric = useLive(() => readMetric(db), [db])

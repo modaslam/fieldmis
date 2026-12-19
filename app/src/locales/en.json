@@ -11,6 +11,7 @@
   },
   "nav": {
     "daily": "Daily",
+    "calendar": "Calendar",
     "stock": "Stock",
     "procurement": "Orders",
     "watch": "Dashboard",
@@ -217,6 +218,22 @@
         "note": "An adjustment needs a note saying why."
       }
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "place": "Place",
+    "previous": "Previous month",
+    "next": "Next month",
+    "allView": "All places",
+    "oneView": "One place",
+    "states": {
+      "entered": "Entered",
+      "missing": "Missing",
+      "not_working": "Not a working day",
+      "future": "Not yet"
+    },
+    "empty": "Nothing to show for this month",
+    "failed": "Could not load"
   },
   "watch": {
     "filters": "Filters",

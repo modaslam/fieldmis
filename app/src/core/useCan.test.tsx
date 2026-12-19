@@ -68,10 +68,10 @@ describe('navigation by role', () => {
     return visibleNav(withGrants(role.permissions.map((permission: string) => ({ permission, place_id: 'R1' })))).map((i) => i.key)
   }
   it('each role sees only its own items', () => {
-    expect(nav('head_chef')).toEqual(['daily', 'stock', 'procurement'])
-    expect(nav('teacher')).toEqual(['daily'])
-    expect(nav('programme_manager')).toEqual(['daily', 'stock', 'watch'])
-    expect(nav('admin')).toEqual(['daily', 'stock', 'procurement', 'watch', 'admin'])
+    expect(nav('head_chef')).toEqual(['daily', 'calendar', 'stock', 'procurement'])
+    expect(nav('teacher')).toEqual(['daily', 'calendar'])
+    expect(nav('programme_manager')).toEqual(['daily', 'calendar', 'stock', 'watch'])
+    expect(nav('admin')).toEqual(['daily', 'calendar', 'stock', 'procurement', 'watch', 'admin'])
   })
 })
 

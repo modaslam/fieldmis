@@ -10,6 +10,7 @@ import StockPage from '../modules/stock/StockPage'
 import StockDay from '../modules/stock/StockDaySection'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
+import CalendarPage from '../modules/watch/CalendarPage'
 import AdminPage from '../modules/admin/AdminPage'
 import OnlineOnly from '../ui/OnlineOnly'
 import { localStoreFor } from '../sync/localStore'
@@ -17,22 +18,30 @@ import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
 import UpdatePrompt from './UpdatePrompt'
 
-const PAGES: Record<string, ReactNode> = {
-  daily: <DailyPage renderStock={(p) => <StockDay {...p} />} />,
-  stock: <StockPage />,
-  procurement: <ProcurementPage />,
-  watch: <OnlineOnly><WatchPage /></OnlineOnly>,
-  admin: <OnlineOnly><AdminPage /></OnlineOnly>,
-}
-
 export default function Layout() {
   const { t } = useTranslation()
   const { signOut, session } = useAuth()
   const db = session ? localStoreFor(session.user.id) : null
   const [showRejected, setShowRejected] = useState(false)
-  const { access, ready, place, types } = useAccess()
+  const { access, ready, place, types, setPlaceId } = useAccess()
   const items = visibleNav(access)
   const [picked, setPicked] = useState<string | null>(null)
+  // A day handed over by the calendar: the place and date the entry screen opens on.
+  // n changes on every hand-over so the entry screen remounts on that day.
+  const [opened, setOpened] = useState<{ day: string; n: number } | null>(null)
+  const openDay = (placeId: string, day: string) => {
+    setPlaceId(placeId)
+    setOpened((cur) => ({ day, n: (cur?.n ?? 0) + 1 }))
+    setPicked('daily')
+  }
+  const pages: Record<string, ReactNode> = {
+    daily: <DailyPage key={opened?.n ?? 0} initialDay={opened?.day} renderStock={(p) => <StockDay {...p} />} />,
+    calendar: <OnlineOnly><CalendarPage onOpenDay={openDay} /></OnlineOnly>,
+    stock: <StockPage />,
+    procurement: <ProcurementPage />,
+    watch: <OnlineOnly><WatchPage /></OnlineOnly>,
+    admin: <OnlineOnly><AdminPage /></OnlineOnly>,
+  }
   const current = items.find((i) => i.key === picked) ?? items[0]
   const typeLabel = types.find((x) => x.key === place?.type_key)?.label
 
@@ -45,7 +54,7 @@ export default function Layout() {
         className="order-last flex justify-around border-t border-slate-200 bg-white md:order-first md:w-56 md:flex-col md:justify-start md:border-r md:border-t-0">
         {items.map((i) => (
           <button key={i.key} type="button" className={btn(i.key === current?.key)}
-            aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => setPicked(i.key)}>
+            aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => { setPicked(i.key); setOpened(null) }}>
             {t(`nav.${i.key}`)}
           </button>
         ))}
@@ -71,7 +80,7 @@ export default function Layout() {
         <main className="flex-1">
           {showRejected && db ? <RejectedPage db={db} onBack={() => setShowRejected(false)} />
             : !ready ? <p className="p-4">{t('layout.loading')}</p>
-            : current ? PAGES[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
+            : current ? pages[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
         </main>
       </div>
     </div>
