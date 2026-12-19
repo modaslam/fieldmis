@@ -406,5 +406,57 @@
         "failed": "Could not send. Try again."
       }
     }
+  },
+  "invoices": {
+    "tab": "Invoices",
+    "new": "New invoice",
+    "none": "No invoices yet.",
+    "place": "Place",
+    "vendor": "Vendor",
+    "chooseVendor": "Choose a vendor",
+    "number": "Invoice number",
+    "date": "Invoice date",
+    "total": "Total on the invoice",
+    "currency": "Currency",
+    "request": "Linked request (optional)",
+    "noRequest": "None",
+    "requestOption": "{{category}}, {{from}} to {{to}}",
+    "lines": "Items",
+    "addLine": "Add item",
+    "removeLine": "Remove item {{n}}",
+    "item": "Item {{n}}",
+    "chooseItem": "Choose an item",
+    "qty": "Quantity, item {{n}}",
+    "unitPrice": "Unit price, item {{n}}",
+    "lineTotal": "Line total",
+    "linesSum": "The items add up to {{amount}}",
+    "photo": "Photo",
+    "takePhoto": "Take photo",
+    "choosePhoto": "Choose file",
+    "removePhoto": "Remove photo",
+    "photoPreview": "Photo of the invoice",
+    "photoFailed": "That file could not be read as an image.",
+    "alsoReceive": "Also record these as stock received",
+    "receiptReason": "Received on invoice {{number}}",
+    "save": "Save invoice",
+    "back": "Back",
+    "saved": "Invoice saved.",
+    "failed": "Could not save the invoice. Try again.",
+    "problem": {
+      "vendor": "Choose the vendor.",
+      "number": "Enter the invoice number.",
+      "date": "Enter the invoice date.",
+      "currency": "This place has no currency set. Enter a three-letter currency code.",
+      "total": "Enter the total on the invoice, with at most two decimals.",
+      "line": "Each item needs an item, a quantity above zero and a unit price with at most two decimals."
+    },
+    "detail": {
+      "photoWaiting": "The photo is waiting to upload.",
+      "photoNone": "No photo.",
+      "photoOffline": "The photo opens when you are online.",
+      "photoFailed": "The photo could not be opened.",
+      "unknownVendor": "Unknown vendor",
+      "unknownItem": "Unknown item"
+    }
   }
 }

@@ -28,6 +28,8 @@ export const SYNCED_TABLES = [
   'notification',
   'requisition',
   'requisition_line',
+  'invoice',
+  'invoice_line',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -126,6 +128,13 @@ export function openLocalStore(userId: string): LocalStore {
   db.version(8).stores({
     requisition: 'id, [place_id+status], place_id',
     requisition_line: 'id, requisition_id',
+  })
+  // Invoices and their lines (data model section 5), and the photos waiting
+  // to upload: one entry per invoice, keyed by the invoice id.
+  db.version(9).stores({
+    invoice: 'id, place_id',
+    invoice_line: 'id, invoice_id',
+    blob_queue: 'invoice_id',
   })
   return db
 }

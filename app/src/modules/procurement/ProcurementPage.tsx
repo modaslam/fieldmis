@@ -7,10 +7,12 @@ import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
 import { localStoreFor } from '../../sync/localStore'
 import ApprovalsPanel from './ApprovalsPanel'
+import InvoicesPanel from './InvoicesPanel'
 import RequestDetail from './RequestDetail'
 import RequisitionForm from './RequisitionForm'
 import type { RequisitionRow } from './requisitions'
 
+type Tab = 'mine' | 'approvals' | 'invoices'
 interface TypeRow { key: string; holds_stock?: boolean }
 interface CategoryRow { id: string; label: string; sort?: number; deleted_at?: string | null }
 
@@ -28,8 +30,9 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
   // null: the list. 'new': a blank form. An id: that draft.
   const [open, setOpen] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
-  const [tab, setTab] = useState<'mine' | 'approvals'>('mine')
+  const [tab, setTab] = useState<Tab>('mine')
   const canApprove = access.grants.some((g) => g.permission === 'req.approve')
+  const canInvoice = access.grants.some((g) => g.permission === 'invoice.manage')
 
   const localTypes = useLive(() => db.table('place_type').toArray() as Promise<TypeRow[]>, [db])
   const holderTypes = useMemo(() => new Set((localTypes ?? []).filter((x) => x.holds_stock).map((x) => x.key)), [localTypes])
@@ -46,12 +49,12 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
   const categories = useLive(() => db.table('item_category').toArray() as Promise<CategoryRow[]>, [db])
 
   if (localTypes === undefined) return <p className="p-4">{t('layout.loading')}</p>
-  if (!place && !canApprove) return <p className="p-4">{t('procurement.noPlace')}</p>
+  if (!place && !canApprove && !canInvoice) return <p className="p-4">{t('procurement.noPlace')}</p>
   if (!place) {
     return (
       <section className="mx-auto max-w-2xl p-3">
         <h1 className="text-xl font-semibold">{t('nav.procurement')}</h1>
-        <ApprovalsPanel db={db} />
+        {canApprove ? <ApprovalsPanel db={db} /> : <InvoicesPanel db={db} />}
       </section>
     )
   }
@@ -89,17 +92,17 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
           </select>
         )}
       </div>
-      {canApprove ? (
+      {canApprove || canInvoice ? (
         <div role="tablist" className="mt-3 flex gap-2">
-          {(['mine', 'approvals'] as const).map((k) => (
+          {(['mine', ...(canApprove ? ['approvals'] : []), ...(canInvoice ? ['invoices'] : [])] as Tab[]).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`min-h-12 flex-1 rounded border px-3 ${tab === k ? 'border-slate-900 font-semibold' : 'border-slate-300'}`}>
-              {t(k === 'mine' ? 'procurement.mine' : 'procurement.approvals.title')}
+              {t(k === 'mine' ? 'procurement.mine' : k === 'approvals' ? 'procurement.approvals.title' : 'invoices.tab')}
             </button>
           ))}
         </div>
       ) : null}
-      {tab === 'approvals' && canApprove ? <ApprovalsPanel db={db} /> : <>
+      {tab === 'approvals' && canApprove ? <ApprovalsPanel db={db} /> : tab === 'invoices' && canInvoice ? <InvoicesPanel db={db} preferred={place.id} /> : <>
       <button type="button" className="mt-3 min-h-12 w-full rounded bg-slate-900 px-3 font-medium text-white"
         onClick={() => setOpen('new')}>{t('procurement.new')}</button>
       <h2 className="mt-4 font-semibold">{t('procurement.mine')}</h2>

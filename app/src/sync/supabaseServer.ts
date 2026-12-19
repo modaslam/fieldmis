@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { INVOICE_BUCKET, type BlobServer } from './blobQueue'
 import type { PushResult } from './db'
 import { KEY_TABLES, type KeyTableServer } from './keyTables'
 import type { PullResponse, PullServer } from './pull'
@@ -6,7 +7,7 @@ import type { PushServer } from './push'
 import type { ReconcileServer } from './reconcile'
 
 /** The sync server functions, backed by the Supabase API. */
-export function supabaseSyncServer(client: SupabaseClient): PullServer & PushServer & ReconcileServer & KeyTableServer {
+export function supabaseSyncServer(client: SupabaseClient): PullServer & PushServer & ReconcileServer & KeyTableServer & BlobServer {
   return {
     async syncPull(cursors, limit) {
       const { data, error } = await client.rpc('sync_pull', { p_cursors: cursors, p_limit: limit })
@@ -32,6 +33,10 @@ export function supabaseSyncServer(client: SupabaseClient): PullServer & PushSer
       const { data, error } = await client.rpc('sync_rows', { p_table: table, p_ids: ids })
       if (error) throw new Error(`sync_rows: ${error.message}`)
       return (data ?? []) as Record<string, unknown>[]
+    },
+    async uploadBlob(path, blob, contentType) {
+      const { error } = await client.storage.from(INVOICE_BUCKET).upload(path, blob, { upsert: true, contentType })
+      if (error) throw new Error(`upload ${path}: ${error.message}`)
     },
     async keyTable(table) {
       const { data, error } = await client.from(table).select('*').order(KEY_TABLES[table])
