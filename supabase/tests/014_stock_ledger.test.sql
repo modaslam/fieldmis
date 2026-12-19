@@ -213,6 +213,8 @@ select lives_ok($$update public.item set name = 'rice (long grain)' where id = p
 insert into public.daily_report (id, place_id, report_date, status) values
   ('30000000-0000-0000-0000-000000000001', pg_temp.place('K1'),
    public.place_today(pg_temp.place('K1')) - 1, 'submitted');
+-- the alert checks (deferred triggers, T22) must run before the table can be altered
+set constraints all immediate;
 alter table public.daily_report disable trigger daily_report_stamp_submit;
 update public.daily_report set submitted_at = now() - interval '1 hour'
  where id = '30000000-0000-0000-0000-000000000001';

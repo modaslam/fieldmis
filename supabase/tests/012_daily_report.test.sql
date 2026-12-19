@@ -165,6 +165,8 @@ select is(
 -- Everything submitted so far was submitted "earlier": a test runs in one
 -- transaction, so move the submit times back as if made in an earlier push.
 reset role;
+-- the alert checks (deferred triggers, T22) must run before the table can be altered
+set constraints all immediate;
 alter table public.daily_report disable trigger daily_report_stamp_submit;
 update public.daily_report set submitted_at = submitted_at - interval '1 hour' where submitted_at is not null;
 alter table public.daily_report enable trigger daily_report_stamp_submit;
