@@ -474,5 +474,48 @@
       "unknownVendor": "Unknown vendor",
       "unknownItem": "Unknown item"
     }
+  },
+  "admin": {
+    "users": "Users",
+    "newUser": "New user",
+    "login": "Email or login name",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "role": "Role",
+    "place": "Place",
+    "create": "Create user",
+    "cancel": "Cancel",
+    "inactive": "Inactive",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "resetPassword": "Reset password",
+    "noAssignments": "No assignments yet.",
+    "addAssignment": "Add",
+    "addAssignmentFor": "Add an assignment for {{name}}",
+    "remove": "Remove",
+    "removeAssignment": "Remove {{role}} at {{place}}",
+    "passwordShown": "Temporary password for {{name}}, shown once:",
+    "loadFailed": "The users could not be loaded.",
+    "done": {
+      "invite": "User created.",
+      "deactivate": "User deactivated. They are signed out of sync and cannot sign in.",
+      "reactivate": "User reactivated.",
+      "reset_password": "Password reset.",
+      "added": "Assignment added.",
+      "removed": "Assignment removed."
+    },
+    "error": {
+      "failed": "That did not work.",
+      "network": "No connection to the server.",
+      "not_permitted": "You may not do that.",
+      "not_signed_in": "Sign in again.",
+      "email_taken": "That email or login name is already used.",
+      "bad_request": "Check the fields.",
+      "unknown_role": "That role does not exist.",
+      "unknown_place": "That place does not exist.",
+      "not_found": "That user was not found.",
+      "cannot_deactivate_self": "You cannot deactivate yourself.",
+      "duplicate": "That assignment already exists."
+    }
   }
 }
