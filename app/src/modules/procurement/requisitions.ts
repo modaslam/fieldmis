@@ -23,6 +23,7 @@ export interface RequisitionRow {
   note?: string | null
   decision_note?: string | null
   requested_by?: string | null
+  decided_at?: string | null
   created_at?: string
   deleted_at?: string | null
 }

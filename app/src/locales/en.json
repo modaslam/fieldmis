@@ -385,6 +385,26 @@
         "quantity": "Approved quantities must be numbers, zero or more.",
         "note": "Write a note to reject a request."
       }
+    },
+    "send": {
+      "title": "Send to vendor",
+      "ready": "Approved, ready to send",
+      "none": "No approved requests waiting to be sent.",
+      "preview": "Preview email",
+      "send": "Send to vendor",
+      "to": "To",
+      "noAddress": "The vendor has no email address",
+      "done": "Sent to the vendor.",
+      "problem": {
+        "network": "Needs a connection. Try again when you are online.",
+        "not_approved": "This request is no longer approved, so it cannot be sent.",
+        "not_permitted": "You may not send requests for this place.",
+        "no_vendor": "This request has no active vendor.",
+        "no_vendor_email": "The vendor has no email address.",
+        "no_lines": "No line has an approved quantity.",
+        "send_failed": "The email provider did not accept the message. Try again later.",
+        "failed": "Could not send. Try again."
+      }
     }
   }
 }

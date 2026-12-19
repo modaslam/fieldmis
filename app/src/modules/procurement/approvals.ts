@@ -43,6 +43,12 @@ export function submittedQueue(rows: readonly RequisitionRow[]): RequisitionRow[
     .sort((a, b) => (a.created_at ?? '~').localeCompare(b.created_at ?? '~') || a.id.localeCompare(b.id))
 }
 
+/** Approved requests waiting to be sent to their vendor, oldest decision first. */
+export function approvedQueue(rows: readonly RequisitionRow[]): RequisitionRow[] {
+  return rows
+    .filter((r) => r.status === 'approved' && !r.deleted_at)
+    .sort((a, b) => (a.decided_at ?? '~').localeCompare(b.decided_at ?? '~') || a.id.localeCompare(b.id))
+}
 /** Active vendors that supply the category, by name. */
 export function vendorsFor(
   vendors: readonly VendorOption[],

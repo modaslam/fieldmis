@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openLocalStore, type LocalStore, type OutboxRecord } from '../../sync/db'
 import {
-  approvalLines, approvalProblem, approveRequisition, reopenRequisition, rejectRequisition, submittedQueue, vendorsFor,
+  approvalLines, approvalProblem, approvedQueue, approveRequisition, reopenRequisition, rejectRequisition, submittedQueue, vendorsFor,
   type VendorLinkRow, type VendorOption,
 } from './approvals'
 import type { RequisitionLineRow, RequisitionRow } from './requisitions'
@@ -24,6 +24,18 @@ describe('the approval queue', () => {
   })
 })
 
+describe('the approved list', () => {
+  it('holds approved requests only, earliest decision first', () => {
+    const rows = [
+      req('a', 'approved', { decided_at: '2026-02-02T00:00:00Z' }),
+      req('b', 'submitted'),
+      req('c', 'approved', { decided_at: '2026-02-01T00:00:00Z' }),
+      req('d', 'sent'),
+      req('e', 'approved', { decided_at: '2026-02-01T00:00:00Z', deleted_at: '2026-02-03T00:00:00Z' }),
+    ]
+    expect(approvedQueue(rows).map((r) => r.id)).toEqual(['c', 'a'])
+  })
+})
 describe('vendors to pick from', () => {
   const vendors: VendorOption[] = [
     { id: 'v1', name: 'Zed Farm', active: true },
