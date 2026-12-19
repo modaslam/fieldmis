@@ -5,13 +5,41 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useAuth } from '../../core/auth'
 import { supabase } from '../../core/supabase'
+import PlacesPanel from './PlacesPanel'
 import { assignmentMutations, loadUsers, pushOne, userAdmin, type AdminAction, type RoleRow, type UserRow } from './users'
 
 const field = 'w-full rounded border border-slate-300 p-2'
 const button = 'rounded border border-slate-300 px-3 py-2 text-sm'
 
-/** Users and their role-at-place assignments (online only; needs admin.users). */
+/** The admin area: one tab for each part the signed-in user has the permission for. */
 export default function AdminPage() {
+  const { t } = useTranslation()
+  const { access } = useAccess()
+  const tabs = [
+    { key: 'users', permission: 'admin.users', body: <UsersPanel /> },
+    { key: 'places', permission: 'admin.places', body: <PlacesPanel /> },
+  ].filter((x) => canAt(access, x.permission))
+  const [chosen, setChosen] = useState('')
+  const current = tabs.find((x) => x.key === chosen) ?? tabs[0]
+  return (
+    <section className="p-4">
+      <h2 className="text-xl font-semibold">{t('nav.admin')}</h2>
+      {tabs.length > 1 && (
+        <div role="tablist" className="mt-3 flex gap-2">
+          {tabs.map((x) => (
+            <button key={x.key} role="tab" aria-selected={x === current} className={`${button} ${x === current ? 'bg-slate-100 font-semibold' : ''}`} onClick={() => setChosen(x.key)}>
+              {t(`admin.tab.${x.key}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3" role="tabpanel">{current?.body}</div>
+    </section>
+  )
+}
+
+/** Users and their role-at-place assignments (online only; needs admin.users). */
+function UsersPanel() {
   const { t } = useTranslation()
   const { access, types } = useAccess()
   const { session } = useAuth()
@@ -56,9 +84,9 @@ export default function AdminPage() {
   if (!users) return <p className="p-4">{t('layout.loading')}</p>
 
   return (
-    <section className="p-4">
+    <section>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">{t('nav.admin')}</h2>
+        <h3 className="text-lg font-semibold">{t('admin.users')}</h3>
         <button className={button} onClick={() => { setCreating(true); setMessage(null); setPassword(null) }}>{t('admin.newUser')}</button>
       </div>
       {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={`mt-3 text-sm ${message.kind === 'error' ? 'text-red-700' : 'text-green-700'}`}>{message.text}</p>}

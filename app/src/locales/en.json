@@ -515,7 +515,82 @@
       "unknown_place": "That place does not exist.",
       "not_found": "That user was not found.",
       "cannot_deactivate_self": "You cannot deactivate yourself.",
-      "duplicate": "That assignment already exists."
+      "duplicate": "That assignment already exists.",
+      "later_exists": "A later figure already exists. Change that one instead.",
+      "bad_date": "Check the date.",
+      "bad_value": "Check the number.",
+      "invalid": "The server refused that. Check the dates do not overlap another entry.",
+      "refused": "The server refused that."
+    },
+    "tab": {
+      "users": "Users",
+      "places": "Places"
+    },
+    "places": {
+      "loadFailed": "The places could not be loaded.",
+      "tree": "Places",
+      "pick": "Pick a place to see and change it.",
+      "edit": "Name and position",
+      "rename": "Rename",
+      "name": "Name",
+      "code": "Code",
+      "move": "Move",
+      "moveTo": "Move under",
+      "add": "Add a place",
+      "type": "Type",
+      "noChildTypes": "Nothing can be added under this place.",
+      "hasChildren": "Deactivate the places beneath it first.",
+      "settings": "Country settings",
+      "timezone": "Time zone",
+      "currency": "Currency",
+      "language": "Language",
+      "weekdays": "Working weekdays",
+      "save": "Save",
+      "weekday": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "supplies": "Places it supplies",
+      "addSupply": "Add a supplied place",
+      "supplied": "Supplied place",
+      "from": "From",
+      "range": "{{from}} to {{to}}",
+      "open": "open",
+      "end": "End",
+      "lastDay": "Last day of supply to {{name}}",
+      "none": "None yet.",
+      "enrolment": "Enrolment",
+      "enrolmentNow": "Current enrolment: {{value}}",
+      "addEnrolment": "Add a figure",
+      "figure": "Number",
+      "exceptions": "Calendar exceptions",
+      "addException": "Add an exception",
+      "day": "Day",
+      "kindLabel": "Kind",
+      "note": "Note",
+      "removeException": "Remove the exception on {{day}}",
+      "kind": {
+        "closed": "Closed",
+        "open": "Extra working day"
+      },
+      "done": {
+        "added": "Place added.",
+        "renamed": "Place saved.",
+        "moved": "Place moved.",
+        "deactivated": "Place deactivated.",
+        "reactivated": "Place reactivated.",
+        "settings": "Settings saved.",
+        "linked": "Supply saved.",
+        "linkEnded": "Supply ended.",
+        "enrolment": "Enrolment saved.",
+        "exception": "Exception added.",
+        "exceptionRemoved": "Exception removed."
+      }
     }
   }
 }
