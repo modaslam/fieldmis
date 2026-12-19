@@ -3,6 +3,18 @@ import { useTranslation } from 'react-i18next'
 import type { ItemRow } from './stockDay'
 import { itemLedger, shiftDay, todayLocal } from './stockLedger'
 import type { StockData } from './stockScreenData'
+import DataTable from '../../ui/DataTable'
+import { reportFileName } from '../../ui/tableExport'
+
+interface LedgerLine {
+  key: string
+  date: string
+  movement: string
+  note: string
+  qty: number | null
+  balance: number
+  testId: string
+}
 
 /** One item's ledger over a date range: opening, each movement with the balance after it, closing. */
 export default function ItemLedgerView({ data, placeId, item, onBack }: {
@@ -29,34 +41,32 @@ export default function ItemLedgerView({ data, placeId, item, onBack }: {
         </label>
       </div>
       {!ledger ? <p role="alert" className="mt-3 text-red-700">{t('stock.badRange')}</p> : (
-        <table className="mt-3 w-full text-sm" data-testid="ledger">
-          <thead>
-            <tr className="text-left text-slate-600">
-              <th className="py-1">{t('stock.date')}</th>
-              <th>{t('stock.movement')}</th>
-              <th className="text-right">{t('stock.qty')}</th>
-              <th className="text-right">{t('stock.balance')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="font-medium" data-testid="ledger-opening">
-              <td className="py-1">{from}</td><td>{t('stock.opening')}</td><td />
-              <td className="text-right tabular-nums">{ledger.opening}</td>
-            </tr>
-            {ledger.entries.map((e) => (
-              <tr key={e.id} className="border-t border-slate-100" data-testid="ledger-entry">
-                <td className="py-1">{e.date}</td>
-                <td>{t(`stock.kind.${e.kind}`)}{e.note ? <span className="block text-xs text-slate-600">{e.note}</span> : null}</td>
-                <td className="text-right tabular-nums">{signed(e.qty)}</td>
-                <td className="text-right tabular-nums">{e.balance}</td>
-              </tr>
-            ))}
-            <tr className="border-t border-slate-300 font-medium" data-testid="ledger-closing">
-              <td className="py-1">{to}</td><td>{t('stock.closing')}</td><td />
-              <td className="text-right tabular-nums">{ledger.closing}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="mt-3">
+          <DataTable<LedgerLine>
+            testId="ledger"
+            fileName={reportFileName(`${t('stock.ledger')} ${item.name}`, from, to)}
+            rows={[
+              { key: 'opening', date: from, movement: t('stock.opening'), note: '', qty: null, balance: ledger.opening, testId: 'ledger-opening' },
+              ...ledger.entries.map((e) => ({
+                key: e.id, date: e.date, movement: t(`stock.kind.${e.kind}`), note: e.note ?? '', qty: e.qty, balance: e.balance,
+                testId: 'ledger-entry',
+              })),
+              { key: 'closing', date: to, movement: t('stock.closing'), note: '', qty: null, balance: ledger.closing, testId: 'ledger-closing' },
+            ]}
+            rowKey={(r) => r.key}
+            rowProps={(r) => ({ 'data-testid': r.testId, className: r.testId === 'ledger-entry' ? '' : 'font-medium' })}
+            columns={[
+              { key: 'date', header: t('stock.date'), kind: 'date', value: (r) => r.date },
+              { key: 'movement', header: t('stock.movement'), kind: 'text', value: (r) => r.movement },
+              { key: 'note', header: t('stock.note'), kind: 'text', value: (r) => r.note },
+              {
+                key: 'qty', header: t('stock.qty'), kind: 'number', right: true, value: (r) => r.qty,
+                render: (r) => (r.qty === null ? '' : signed(r.qty)),
+              },
+              { key: 'balance', header: t('stock.balance'), kind: 'number', right: true, value: (r) => r.balance },
+            ]}
+          />
+        </div>
       )}
     </div>
   )

@@ -41,7 +41,25 @@ export async function readGroupKeys(c: SupabaseClient): Promise<GroupKeys> {
   }
 }
 
-export const countVsTarget = (c: SupabaseClient, metric: string, s: Scope) =>
+/**
+ * The highest counted place type and the counted type directly under it, with
+ * their labels from place_type. Nothing here names them: the labels are data.
+ */
+export interface Level { key: string; label: string }
+export interface CountedLevels { top: Level | null; child: Level | null }
+export async function readCountedLevels(c: SupabaseClient): Promise<CountedLevels> {
+  const { data, error } = await c.from('place_type').select('key, label, counted, parent_type_key')
+  if (error) throw error
+  const rows = (data ?? []) as { key: string; label: string; counted: boolean; parent_type_key: string | null }[]
+  const counted = rows.filter((r) => r.counted)
+  const keys = new Set(counted.map((r) => r.key))
+  const topRow = counted.find((r) => !(r.parent_type_key && keys.has(r.parent_type_key))) ?? null
+  const childRow = topRow ? counted.find((r) => r.parent_type_key === topRow.key) ?? null : null
+  const level = (r: { key: string; label: string } | null): Level | null => (r ? { key: r.key, label: r.label } : null)
+  return { top: level(topRow), child: level(childRow) }
+}
+
+export const countVsTarget =(c: SupabaseClient, metric: string, s: Scope) =>
   rpc<TargetRow>(c, 'count_vs_target', { p_metric: metric, p_places: s.places, p_from: s.from, p_to: s.to })
 
 export async function entryCalendar(c: SupabaseClient, s: Scope): Promise<CalendarRow[]> {

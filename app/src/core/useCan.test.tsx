@@ -69,7 +69,7 @@ describe('navigation by role', () => {
   }
   it('each role sees only its own items', () => {
     expect(nav('head_chef')).toEqual(['daily', 'calendar', 'stock', 'procurement'])
-    expect(nav('teacher')).toEqual(['daily', 'calendar'])
+    expect(nav('teacher')).toEqual(['daily', 'calendar', 'myschool'])
     expect(nav('programme_manager')).toEqual(['daily', 'calendar', 'stock', 'watch', 'alerts'])
     expect(nav('admin')).toEqual(['daily', 'calendar', 'stock', 'procurement', 'watch', 'alerts', 'admin'])
   })

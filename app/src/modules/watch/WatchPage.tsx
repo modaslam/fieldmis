@@ -9,7 +9,10 @@ import { GRAINS, PRESETS, defaultGrain, isoDay, presetRange, type DateRange, typ
 import * as api from './watchApi'
 import {
   balanceLines, barsByGroup, percentOfEnrolment, reportedTile, timeSeries, total, usageByItem,
+  type BalanceLine,
 } from './watchData'
+import DataTable from '../../ui/DataTable'
+import { reportFileName } from '../../ui/tableExport'
 
 const ALL = ''
 
@@ -223,16 +226,17 @@ export default function WatchPage() {
 
       <Panel title={t('watch.balances.title')}>
         {balanceTable.length === 0 ? <p className="text-slate-600">{t('watch.empty')}</p> : (
-          <table className="w-full text-left text-sm" data-testid="table-balances">
-            <thead><tr><th className="py-1">{t('watch.balances.place')}</th><th>{t('watch.balances.item')}</th><th className="text-right">{t('watch.balances.qty')}</th></tr></thead>
-            <tbody>
-              {balanceTable.map((r) => (
-                <tr key={`${r.place}|${r.item}`} className="border-t border-slate-100">
-                  <td className="py-1">{r.place}</td><td>{r.item}</td><td className="text-right tabular-nums">{r.qty}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<BalanceLine>
+            testId="table-balances"
+            fileName={reportFileName(t('watch.balances.title'), today, today)}
+            rows={balanceTable}
+            rowKey={(r) => `${r.place}|${r.item}`}
+            columns={[
+              { key: 'place', header: t('watch.balances.place'), kind: 'text', value: (r) => r.place },
+              { key: 'item', header: t('watch.balances.item'), kind: 'text', value: (r) => r.item },
+              { key: 'qty', header: t('watch.balances.qty'), kind: 'number', right: true, value: (r) => r.qty },
+            ]}
+          />
         )}
       </Panel>
     </div>

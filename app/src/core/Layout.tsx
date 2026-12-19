@@ -11,6 +11,7 @@ import StockDay from '../modules/stock/StockDaySection'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
 import CalendarPage from '../modules/watch/CalendarPage'
+import MySchoolPage from '../modules/watch/MySchoolPage'
 import AlertsPage from '../modules/watch/AlertsPage'
 import AdminPage from '../modules/admin/AdminPage'
 import OnlineOnly from '../ui/OnlineOnly'
@@ -48,6 +49,7 @@ export default function Layout() {
   const pages: Record<string, ReactNode> = {
     daily: <DailyPage key={opened?.n ?? 0} initialDay={opened?.day} renderStock={(p) => <StockDay {...p} />} />,
     calendar: <OnlineOnly><CalendarPage onOpenDay={openDay} /></OnlineOnly>,
+    myschool: <OnlineOnly><MySchoolPage /></OnlineOnly>,
     stock: <StockPage />,
     procurement: <ProcurementPage />,
     watch: <OnlineOnly><WatchPage /></OnlineOnly>,
@@ -56,6 +58,9 @@ export default function Layout() {
   }
   const current = items.find((i) => i.key === picked) ?? items[0]
   const typeLabel = types.find((x) => x.key === place?.type_key)?.label
+  // The label of the level the user's own assignment sits at, for "My ..." navigation.
+  const ownPlace = access.places.find((p) => p.id === access.grants.find((g) => g.permission === 'daily.view')?.place_id)
+  const ownType = types.find((x) => x.key === ownPlace?.type_key)?.label ?? ''
 
   const btn = (active: boolean) =>
     `px-3 py-3 text-sm ${active ? 'font-semibold text-slate-900' : 'text-slate-600'}`
@@ -67,7 +72,7 @@ export default function Layout() {
         {items.map((i) => (
           <button key={i.key} type="button" className={btn(i.key === current?.key)}
             aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => { setPicked(i.key); setOpened(null) }}>
-            {t(`nav.${i.key}`)}
+            {t(`nav.${i.key}`, { type: ownType })}
           </button>
         ))}
       </nav>

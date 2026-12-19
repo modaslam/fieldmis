@@ -16,6 +16,7 @@
     "procurement": "Orders",
     "watch": "Dashboard",
     "alerts": "Alerts",
+    "myschool": "My {{type}}",
     "admin": "Admin"
   },
   "layout": {
@@ -150,6 +151,8 @@
     "refused": "The server refused this day"
   },
   "stock": {
+    "note": "Note",
+    "ledger": "Ledger",
     "day": {
       "used": "Used today",
       "received": "Received today",
@@ -301,6 +304,22 @@
       "acknowledged": "Acknowledged",
       "resolved": "Resolved"
     }
+  },
+  "table": {
+    "exports": "Export",
+    "copy": "Copy",
+    "copied": "Copied to the clipboard",
+    "copyFailed": "Could not copy",
+    "csv": "CSV",
+    "xlsx": "XLSX"
+  },
+  "mine": {
+    "none": "No {{type}} is assigned to you.",
+    "period": "Served from {{from}} to {{to}}",
+    "report": "Served",
+    "trend": "Served per day at {{place}}",
+    "day": "Day",
+    "served": "Served"
   },
   "notify": {
     "bell": "Notifications",

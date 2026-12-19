@@ -39,12 +39,18 @@ export function canAt(access: Access, permission: string, placeId?: string | nul
   )
 }
 
-export interface NavItem { key: string; anyOf: string[] }
+export interface NavItem {
+  key: string
+  anyOf: string[]
+  /** Shown only to a user whose every assignment is read-only daily.view (the place's own read-only page). */
+  readOnlyOnly?: boolean
+}
 
 // Module pages and the permissions that show them.
 export const NAV_ITEMS: NavItem[] = [
   { key: 'daily', anyOf: ['daily.view', 'daily.enter', 'daily.correct'] },
   { key: 'calendar', anyOf: ['daily.view'] },
+  { key: 'myschool', anyOf: ['daily.view'], readOnlyOnly: true },
   { key: 'stock', anyOf: ['stock.view', 'stock.adjust'] },
   { key: 'procurement', anyOf: ['req.create', 'req.approve', 'invoice.manage'] },
   { key: 'watch', anyOf: ['watch.view'] },
@@ -53,7 +59,8 @@ export const NAV_ITEMS: NavItem[] = [
 ]
 
 export function visibleNav(access: Access): NavItem[] {
-  return NAV_ITEMS.filter((n) => n.anyOf.some((p) => canAt(access, p)))
+  const onlyReads = access.grants.length > 0 && access.grants.every((g) => g.permission === 'daily.view')
+  return NAV_ITEMS.filter((n) => n.anyOf.some((p) => canAt(access, p)) && (!n.readOnlyOnly || onlyReads))
 }
 
 /** Places that report daily and that the user reaches under any permission. */
