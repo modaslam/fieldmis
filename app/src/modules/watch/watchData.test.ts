@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceLines, barsByGroup, percentOfEnrolment, reportedTile, timeSeries, total, usageByItem,
+  balanceLines, barsByGroup, percentOfEnrolment, placesAtOrBeneath, reportedTile, timeSeries, total, usageByItem,
 } from './watchData'
 import { defaultGrain, presetRange } from './dateRange'
 
@@ -110,5 +110,25 @@ describe('date presets', () => {
   it('picks a grain that suits the range', () => {
     expect(defaultGrain('week')).toBe('day')
     expect(defaultGrain('year')).toBe('month')
+  })
+})
+
+describe('places at or beneath a place', () => {
+  const places = [
+    { id: 'c', parent_id: null },
+    { id: 'r1', parent_id: 'c' },
+    { id: 'r2', parent_id: 'c' },
+    { id: 'k1', parent_id: 'r1' },
+    { id: 's1', parent_id: 'r1' },
+    { id: 'cl1', parent_id: 's1' },
+    { id: 'k2', parent_id: 'r2' },
+  ]
+
+  it('a region gives itself and everything under it, not its sibling', () => {
+    expect(placesAtOrBeneath(places, 'r1').sort()).toEqual(['cl1', 'k1', 'r1', 's1'])
+  })
+
+  it('a leaf gives itself only', () => {
+    expect(placesAtOrBeneath(places, 'k2')).toEqual(['k2'])
   })
 })

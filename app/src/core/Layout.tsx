@@ -20,7 +20,7 @@ import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
 import UpdatePrompt from './UpdatePrompt'
 import NotificationBell from './NotificationBell'
-import { routeFor, targetOf, type NotificationRow } from './notifications'
+import { reportPlaceOf, routeFor, targetOf, type NotificationRow } from './notifications'
 
 export default function Layout() {
   const { t } = useTranslation()
@@ -39,8 +39,9 @@ export default function Layout() {
     setPicked('daily')
   }
   // A tapped notification opens the day, the item's place or the alerts page.
-  const openNotification = (n: NotificationRow) => {
-    const route = routeFor(access, targetOf(n))
+  const openNotification = async (n: NotificationRow) => {
+    const reportPlace = db ? await reportPlaceOf(db, n) : null
+    const route = routeFor(access, targetOf(n, reportPlace))
     if (route.page === 'daily') return openDay(route.placeId, route.day)
     if (route.placeId) setPlaceId(route.placeId)
     setOpened(null)
@@ -83,7 +84,7 @@ export default function Layout() {
             {place && <span className="text-sm text-slate-600">{typeLabel} · {place.name}</span>}
           </div>
           <div className="flex items-center gap-2">
-            {db ? <NotificationBell db={db} onOpen={openNotification} /> : null}
+            {db ? <NotificationBell db={db} onOpen={(n) => void openNotification(n)} /> : null}
             <PlacePicker />
             <LanguageSwitch />
             <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={() => void signOut()}>

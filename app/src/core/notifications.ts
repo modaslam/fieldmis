@@ -43,16 +43,34 @@ export function parseBody(n: NotificationRow): Record<string, unknown> {
   }
 }
 
-export function targetOf(n: NotificationRow): Target | null {
+/**
+ * Where a notification points. An over-target alert sits at the counted place
+ * (where the count was entered), while the day is entered at the report's place:
+ * pass that place as `reportPlaceId` (see reportPlaceOf); without it there is
+ * no day to open.
+ */
+export function targetOf(n: NotificationRow, reportPlaceId?: string | null): Target | null {
   const kind = kindOf(n)
   const b = parseBody(n)
   const placeId = typeof b.place_id === 'string' ? b.place_id : null
   if (!placeId) return null
   if (kind === 'low_stock' && typeof b.item_id === 'string') return { kind: 'item', placeId, itemId: b.item_id }
-  if ((kind === 'missing_entry' || kind === 'high_usage' || kind === 'over_target') && typeof b.day === 'string') {
+  if (kind === 'over_target') {
+    return reportPlaceId && typeof b.day === 'string' ? { kind: 'day', placeId: reportPlaceId, day: b.day } : null
+  }
+  if ((kind === 'missing_entry' || kind === 'high_usage') && typeof b.day === 'string') {
     return { kind: 'day', placeId, day: b.day }
   }
   return null
+}
+
+/** The place of the report an over-target notification names, from the local store. */
+export async function reportPlaceOf(db: LocalStore, n: NotificationRow): Promise<string | null> {
+  if (kindOf(n) !== 'over_target') return null
+  const refId = parseBody(n).ref_id
+  if (typeof refId !== 'string') return null
+  const report = (await db.table('daily_report').get(refId)) as { place_id?: string } | undefined
+  return report?.place_id ?? null
 }
 
 /** The screen to open for a target, given what the user may see. */

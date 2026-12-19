@@ -26,6 +26,16 @@ describe('notification targets', () => {
     expect(targetOf(note('alert.invoice_flag', { place_id: 'p1', ref_id: 'inv1' }))).toBeNull()
   })
 
+  it('over target opens the day at the report\'s place, not the counted place', () => {
+    const n = note('alert.over_target', { place_id: 'school1', item_id: null, day: '2026-12-10', ref_id: 'r1' })
+    expect(targetOf(n, 'kitchen1')).toEqual({ kind: 'day', placeId: 'kitchen1', day: '2026-12-10' })
+  })
+
+  it('over target opens nothing when the report is not known on the device', () => {
+    const n = note('alert.over_target', { place_id: 'school1', item_id: null, day: '2026-12-10', ref_id: 'r1' })
+    expect(targetOf(n)).toBeNull()
+  })
+
   it('a body that is not JSON opens nothing and parses to an empty object', () => {
     expect(parseBody(note('alert.missing_entry', 'not json'))).toEqual({})
     expect(targetOf(note('alert.missing_entry', 'not json'))).toBeNull()

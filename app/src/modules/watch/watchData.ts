@@ -81,3 +81,26 @@ export function balanceLines(
     .map((r) => ({ place: placeName(r.place_id), item: itemName(r.item_id), qty: num(r.qty) }))
     .sort((a, b) => a.place.localeCompare(b.place) || a.item.localeCompare(b.item))
 }
+
+/**
+ * The place and every place under it, by parent links among `places`.
+ * Alerts sit at the place they are about, at any level, so a
+ * filter on a higher place must cover everything beneath it.
+ */
+export function placesAtOrBeneath(places: { id: string; parent_id: string | null }[], rootId: string): string[] {
+  const children = new Map<string, string[]>()
+  for (const p of places) {
+    if (p.parent_id) children.set(p.parent_id, [...(children.get(p.parent_id) ?? []), p.id])
+  }
+  const out: string[] = []
+  const seen = new Set<string>()
+  const stack = [rootId]
+  while (stack.length > 0) {
+    const id = stack.pop() as string
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push(id)
+    stack.push(...(children.get(id) ?? []))
+  }
+  return out
+}

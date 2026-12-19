@@ -40,6 +40,13 @@ describe('toTsv', () => {
 describe('reportFileName', () => {
   it('carries the report name and the date range, without characters a file name cannot hold', () => {
     expect(reportFileName('Stock balances', '2026-12-01', '2026-12-19')).toBe('stock-balances_2026-12-01_2026-12-19')
+    expect(reportFileName('a/b: c?', '2026-12-01', '2026-12-19')).toBe('a-b-c_2026-12-01_2026-12-19')
+  })
+
+  it('keeps letters of any script', () => {
+    expect(reportFileName('Équilibres du stock', '2026-12-01', '2026-12-19')).toBe('équilibres-du-stock_2026-12-01_2026-12-19')
+    expect(reportFileName('मासिक रिपोर्ट', '2026-12-01', '2026-12-19')).toBe('मासिक-रिपोर्ट_2026-12-01_2026-12-19')
+    expect(reportFileName('Склад', '2026-12-01', '2026-12-19')).toBe('склад_2026-12-01_2026-12-19')
   })
 })
 
@@ -64,7 +71,15 @@ describe('toXlsx', () => {
     const sheet = await readBack()
     expect(sheet.A2.t).toBe('d')
     expect(sheet.A2.v).toBeInstanceOf(Date)
-    expect((sheet.A2.v as Date).toISOString().slice(0, 10)).toBe('2026-12-01')
+  })
+
+  it('writes a date as the whole day, the same in every time zone', async () => {
+    const wb = XLSX.read(await toXlsx(header, rows, kinds), { type: 'array', cellNF: true })
+    const cell = wb.Sheets[wb.SheetNames[0]].A2
+    // 2026-12-01 is day 46357 in Excel's count, with no time of day
+    expect(cell.t).toBe('n')
+    expect(cell.v).toBe(46357)
+    expect(XLSX.SSF.format(cell.z as string, cell.v as number)).toBe('2026-12-01')
   })
 
   it('keeps text as text, commas and quotes included', async () => {

@@ -22,16 +22,27 @@ export function toTsv(header: string[], rows: Cell[][]): string {
   return [header, ...rows].map((r) => r.map(clean).join('\t')).join('\n')
 }
 
-/** `Stock balances` and a range become `stock-balances_2026-12-01_2026-12-19`. */
+/**
+ * `Stock balances` and a range become `stock-balances_2026-12-01_2026-12-19`.
+ * Letters and digits of any script stay (report names are translated); every
+ * other run of characters becomes one hyphen.
+ */
 export function reportFileName(report: string, from: string, to: string): string {
-  const slug = report.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const slug = report.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
   return `${slug}_${from}_${to}`
 }
 
-/** An ISO day (yyyy-mm-dd) as a date at midnight UTC, so the day shows the same in every zone. */
-function isoToDate(s: string): Date {
+const EXCEL_EPOCH = Date.UTC(1899, 11, 30)
+const DAY_MS = 86_400_000
+
+/**
+ * An ISO day (yyyy-mm-dd) as Excel's day number. Written as a number with a
+ * date format, the cell holds the whole day with no time and no time zone: a
+ * Date object would be read in the device's zone and shift the day west of UTC.
+ */
+function isoToSerial(s: string): number {
   const [y, m, d] = s.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d))
+  return (Date.UTC(y, m - 1, d) - EXCEL_EPOCH) / DAY_MS
 }
 
 /** An XLSX file: numbers stored as numbers, ISO days as dates, everything else as text. */
@@ -39,11 +50,17 @@ export async function toXlsx(header: string[], rows: Cell[][], kinds: ColumnKind
   const XLSX = await import('xlsx')
   const body = rows.map((r) => r.map((v, i) => {
     if (v === null) return null
-    if (kinds[i] === 'date') return isoToDate(String(v))
+    if (kinds[i] === 'date') return isoToSerial(String(v))
     if (kinds[i] === 'number') return Number(v)
     return String(v)
   }))
-  const ws = XLSX.utils.aoa_to_sheet([header, ...body], { cellDates: true })
+  const ws = XLSX.utils.aoa_to_sheet([header, ...body])
+  // the date columns' day numbers show as dates
+  body.forEach((r, ri) => r.forEach((v, ci) => {
+    if (v === null || kinds[ci] !== 'date') return
+    const cell = ws[XLSX.utils.encode_cell({ r: ri + 1, c: ci })] as { z?: string } | undefined
+    if (cell) cell.z = 'yyyy-mm-dd'
+  }))
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, 'Report')
   return XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as Uint8Array

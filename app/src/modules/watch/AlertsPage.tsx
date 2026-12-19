@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import * as api from './watchApi'
+import { placesAtOrBeneath } from './watchData'
 
 // Alerts for watch.view users: filter by kind and place, acknowledge an open one.
 // Online only: the server holds the alerts (alert is not a synced table).
@@ -20,10 +21,16 @@ export default function AlertsPage() {
   const places = access.places.filter((p) => canAt(access, 'watch.view', p.id))
   const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? ''
 
+  // Alerts sit at the place they are about: a higher place covers all beneath it.
+  const placeIds = useMemo(
+    () => (placeId ? placesAtOrBeneath(access.places, placeId) : null),
+    [access.places, placeId],
+  )
+
   const alerts = useQuery({
     queryKey: ['alerts', kind, placeId],
     staleTime: 30_000,
-    queryFn: () => api.listAlerts(supabase, { kind: kind || null, placeId: placeId || null }),
+    queryFn: () => api.listAlerts(supabase, { kind: kind || null, placeIds }),
   })
 
   const ack = useMutation({

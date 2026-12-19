@@ -113,13 +113,14 @@ export interface AlertRow {
 }
 
 /** Alerts the user may read (row-level security), newest first. Online only: alert is not synced. */
-export async function listAlerts(c: SupabaseClient, f: { kind: string | null; placeId: string | null }): Promise<AlertRow[]> {
+/** Alerts, newest first. `placeIds`: the chosen place and every place beneath it; null for all. */
+export async function listAlerts(c: SupabaseClient, f: { kind: string | null; placeIds: string[] | null }): Promise<AlertRow[]> {
   let q = c.from('alert')
     .select('id, kind, place_id, item_id, day, ref_id, details, status, created_at')
     .order('created_at', { ascending: false })
     .limit(200)
   if (f.kind) q = q.eq('kind', f.kind)
-  if (f.placeId) q = q.eq('place_id', f.placeId)
+  if (f.placeIds) q = q.in('place_id', f.placeIds)
   const { data, error } = await q
   if (error) throw error
   return (data ?? []) as AlertRow[]
