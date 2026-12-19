@@ -5,6 +5,7 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useAuth } from '../../core/auth'
 import { supabase } from '../../core/supabase'
+import ItemsPanel from './ItemsPanel'
 import PlacesPanel from './PlacesPanel'
 import { assignmentMutations, loadUsers, pushOne, userAdmin, type AdminAction, type RoleRow, type UserRow } from './users'
 
@@ -18,6 +19,7 @@ export default function AdminPage() {
   const tabs = [
     { key: 'users', permission: 'admin.users', body: <UsersPanel /> },
     { key: 'places', permission: 'admin.places', body: <PlacesPanel /> },
+    { key: 'items', permission: 'admin.items', body: <ItemsPanel /> },
   ].filter((x) => canAt(access, x.permission))
   const [chosen, setChosen] = useState('')
   const current = tabs.find((x) => x.key === chosen) ?? tabs[0]
