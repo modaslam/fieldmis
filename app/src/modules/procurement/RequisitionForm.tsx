@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLive } from '../../core/useLive'
+import { formatDateTime, formatMoney, formatNumber } from '../../core/placeSettings'
 import type { StockMovementRow } from '../../core/stockSums'
 import type { LocalStore } from '../../sync/db'
 import {
   addDays, draftProblem, formLines, localToday, quantitiesOf, saveDraft, submitRequisition, withdrawRequisition,
   type FormItem, type RequisitionLineRow, type RequisitionRow,
 } from './requisitions'
+import { currencyFor, standardPrice, type PlaceRow, type PriceRow } from './invoices'
 
 interface CategoryRow { id: string; label: string; sort?: number; deleted_at?: string | null }
 interface UomRow { code: string; label: string }
@@ -26,15 +28,17 @@ export default function RequisitionForm({ db, placeId, editId, onDone }: Props) 
   const today = localToday(openedAt)
 
   const data = useLive(async () => {
-    const [items, categories, uoms, movements, existing, lines] = await Promise.all([
+    const [items, categories, uoms, movements, existing, lines, prices, places] = await Promise.all([
       db.table('item').toArray() as Promise<FormItem[]>,
       db.table('item_category').toArray() as Promise<CategoryRow[]>,
       db.table('uom').toArray() as Promise<UomRow[]>,
       db.table('stock_movement').where('[place_id+item_id]').between([placeId, ''], [placeId, '\uffff']).toArray() as Promise<StockMovementRow[]>,
       editId ? (db.table('requisition').get(editId) as Promise<RequisitionRow | undefined>) : Promise.resolve(undefined),
       editId ? (db.table('requisition_line').where('requisition_id').equals(editId).toArray() as Promise<RequisitionLineRow[]>) : Promise.resolve([]),
+      db.table('item_price').toArray() as Promise<PriceRow[]>,
+      db.table('place').toArray() as Promise<PlaceRow[]>,
     ])
-    return { items, categories, uoms, movements, existing, lines }
+    return { items, categories, uoms, movements, existing, lines, prices, places }
   }, [db, placeId, editId])
 
   if (!data) return <p className="p-4">{t('layout.loading')}</p>
@@ -48,12 +52,14 @@ interface Loaded {
   movements: StockMovementRow[]
   existing: RequisitionRow | undefined
   lines: RequisitionLineRow[]
+  prices: PriceRow[]
+  places: PlaceRow[]
 }
 
 function FormBody({ db, placeId, today, openedAt, data, onDone }: {
   db: LocalStore; placeId: string; today: string; openedAt: Date; data: Loaded; onDone(): void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { existing } = data
   const categories = useMemo(
     () => data.categories.filter((c) => !c.deleted_at).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)),
@@ -76,7 +82,9 @@ function FormBody({ db, placeId, today, openedAt, data, onDone }: {
     [data.items, data.movements, placeId, categoryId, today],
   )
   const uomLabel = (code: string) => data.uoms.find((u) => u.code === code)?.label ?? code
-  const asOf = openedAt.toLocaleString()
+  const currency = currencyFor(placeId, data.places)
+  const priceOf = (itemId: string) => standardPrice(itemId, placeId, today, data.prices, data.places)
+  const asOf = formatDateTime(openedAt, i18n.language)
 
   const draft = { id: existing?.id ?? savedId, placeId, categoryId, periodStart, periodEnd, note, quantities, lines }
 
@@ -129,8 +137,11 @@ function FormBody({ db, placeId, today, openedAt, data, onDone }: {
               <span>
                 <span className="block font-medium">{l.name}</span>
                 <span className="block text-sm text-slate-600">
-                  {t('procurement.onHand')}: <span data-testid={`onhand-${l.itemId}`}>{l.balance}</span> {uomLabel(l.uom)}
-                  {' · '}{t('procurement.dailyUse')}: <span data-testid={`use-${l.itemId}`}>{l.dailyUse}</span>
+                  {t('procurement.onHand')}: <span data-testid={`onhand-${l.itemId}`}>{formatNumber(l.balance, i18n.language, { useGrouping: false })}</span> {uomLabel(l.uom)}
+                  {' · '}{t('procurement.dailyUse')}: <span data-testid={`use-${l.itemId}`}>{formatNumber(l.dailyUse, i18n.language, { useGrouping: false })}</span>
+                  {priceOf(l.itemId) !== null && (
+                    <>{' · '}{t('procurement.price')}: <span data-testid={`price-${l.itemId}`}>{formatMoney(priceOf(l.itemId)!, i18n.language, currency)}</span></>
+                  )}
                 </span>
               </span>
               <label className="flex items-center gap-2 text-sm">

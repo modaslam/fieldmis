@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatNumber } from '../../core/placeSettings'
 import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
 import {
@@ -36,7 +37,7 @@ function FormBody({ db, placeId, data, onDone }: {
   db: LocalStore; placeId: string; onDone(): void
   data: { vendors: VendorRow[]; items: ItemRow[]; places: PlaceRow[]; requisitions: RequisitionRow[]; categories: CategoryRow[] }
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const placeCurrency = currencyFor(placeId, data.places) ?? ''
   const [vendorId, setVendorId] = useState('')
   const [requisitionId, setRequisitionId] = useState('')
@@ -148,7 +149,7 @@ function FormBody({ db, placeId, data, onDone }: {
               <input type="text" inputMode="decimal" aria-label={t('invoices.unitPrice', { n })} className={`${field} text-right`}
                 value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} />
               <span className="flex items-center justify-between gap-2 text-sm">
-                <span>{t('invoices.lineTotal')}: <span data-testid={`line-total-${n}`}>{total === null ? '' : total.toFixed(2)}</span></span>
+                <span>{t('invoices.lineTotal')}: <span data-testid={`line-total-${n}`}>{total === null ? '' : formatNumber(total, i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
                 {lines.length > 1 && (
                   <button type="button" className="min-h-10 rounded border border-slate-300 px-2" aria-label={t('invoices.removeLine', { n })}
                     onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>×</button>

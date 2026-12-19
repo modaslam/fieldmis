@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LocalStore } from '../sync/db'
 import { useLive } from './useLive'
+import { formatDateTime } from './placeSettings'
 import { kindOf, markRead, parseBody, type NotificationRow } from './notifications'
 
 // The bell: the unread count from the local store, and the list of the user's
@@ -52,7 +53,7 @@ export default function Notifications({ db, onOpen }: Props) {
                       }}>
                       <span className="block">{kindOf(n) ? t(n.title) : t('notify.other')}</span>
                       {day ? <span className="block text-xs text-slate-500">{t('notify.day', { day })}</span> : null}
-                      <span className="block text-xs text-slate-500">{new Date(n.created_at).toLocaleString(i18n.language)}</span>
+                      <span className="block text-xs text-slate-500">{formatDateTime(new Date(n.created_at), i18n.language)}</span>
                     </button>
                   </li>
                 )

@@ -1,3 +1,4 @@
+import { todayHere } from '../../core/placeSettings'
 import type { ItemRow } from './stockDay'
 import { stockBalance, stockDaily, type MovementKind, type StockMovementRow } from '../../core/stockSums'
 
@@ -208,11 +209,10 @@ export function withDirection(typed: string, direction: 'add' | 'remove'): strin
   return direction === 'remove' ? `-${text.replace(/^[-+]/, '')}` : text
 }
 
-const p2 = (n: number) => String(n).padStart(2, '0')
 
-/** Today's date on this device, YYYY-MM-DD. */
+/** Today's date at the place being worked at, YYYY-MM-DD. */
 export function todayLocal(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`
+  return todayHere(now)
 }
 
 /** A day moved by `n` days, YYYY-MM-DD. */

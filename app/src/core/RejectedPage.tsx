@@ -4,6 +4,7 @@ import { discardRejected, listRejected } from '../sync/rejected'
 import { syncNow } from '../sync/useSyncLoop'
 import { useRejected } from '../sync/useSyncStatus'
 import { refusalText } from './refusal'
+import { formatDateTime } from './placeSettings'
 
 /** Writes the server refused, with its reason, and a button to discard each. */
 export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: () => void }) {
@@ -25,7 +26,7 @@ export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: (
             const text = refusalText(t, i18n, r)
             return (
             <li key={r.seq} className="rounded border border-slate-200 p-3">
-              <p className="font-medium">{text.table} · {new Date(r.created_at).toLocaleString()}</p>
+              <p className="font-medium">{text.table} · {formatDateTime(new Date(r.created_at), i18n.language)}</p>
               <p className="text-sm text-slate-700">{text.reason}</p>
               {text.detail && <p className="text-sm text-slate-600">{text.detail}</p>}
               <button

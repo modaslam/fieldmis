@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDay, formatMoney, formatNumber } from '../../core/placeSettings'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
@@ -44,7 +45,8 @@ function usePhoto(db: LocalStore, invoice: InvoiceRow): Photo {
 export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
   db: LocalStore; invoice: InvoiceRow; vendor: string; onBack(): void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const money = (n: number) => formatMoney(n, i18n.language, invoice.currency_code)
   const lines = useLive(() => db.table('invoice_line').where('invoice_id').equals(invoice.id).toArray() as Promise<InvoiceLineRow[]>, [db, invoice.id])
   const items = useLive(() => db.table('item').toArray() as Promise<ItemRow[]>, [db])
   const photo = usePhoto(db, invoice)
@@ -68,8 +70,8 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
   return (
     <section className="space-y-3" aria-label={invoice.invoice_no}>
       <h1 className="text-xl font-semibold">{invoice.invoice_no}</h1>
-      <p className="text-slate-700">{vendor} · {invoice.invoice_date}</p>
-      <p className="font-medium">{Number(invoice.total_amount).toFixed(2)} {invoice.currency_code}</p>
+      <p className="text-slate-700">{vendor} · {formatDay(invoice.invoice_date, i18n.language)}</p>
+      <p className="font-medium">{money(Number(invoice.total_amount))}</p>
       {flags.length > 0 && (
         <p role="status" data-testid="invoice-flags" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm">
           {flags.map((f) => t(`invoices.flag.${f}`, { defaultValue: f })).join(' · ')}
@@ -85,12 +87,12 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
             return (
               <li key={l.id} data-flagged={high ? 'true' : undefined} className={`px-3 py-2 ${high ? 'bg-amber-50' : ''}`}>
                 <div className="flex justify-between gap-2">
-                  <span>{itemName(l.item_id)}: {Number(l.qty)} × {Number(l.unit_price).toFixed(2)}</span>
-                  <span>{Number(l.line_total).toFixed(2)}</span>
+                  <span>{itemName(l.item_id)}: {formatNumber(Number(l.qty), i18n.language)} × {money(Number(l.unit_price))}</span>
+                  <span>{money(Number(l.line_total))}</span>
                 </div>
                 {high && standard !== null && over !== null && (
                   <p className="text-sm text-amber-900">
-                    {t('invoices.priceOver', { standard: standard.toFixed(2), percent: over })}
+                    {t('invoices.priceOver', { standard: money(standard), percent: over })}
                   </p>
                 )}
               </li>

@@ -58,8 +58,9 @@ grant execute on function pg_temp.keys(jsonb) to authenticated;
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
 select is(pg_temp.keys(public.sync_ids('place')),
-  array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001']::uuid[],
-  'chef may keep K1 and S1');
+  array['a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001',
+        'c0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001']::uuid[],
+  'chef may keep K1 and S1, and R1 and C1 above K1');
 select is(pg_temp.keys(public.sync_ids('calendar_exception')), array['f0000000-0000-0000-0000-000000000002']::uuid[],
   'soft-deleted rows are listed');
 select is(pg_temp.keys(public.sync_ids('scratch_tx')), array['f2000000-0000-0000-0000-000000000001']::uuid[],
@@ -76,8 +77,9 @@ insert into public.place_link (kind, from_place_id, to_place_id, valid_from) val
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
 select is(pg_temp.keys(public.sync_ids('place')),
-  array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003']::uuid[],
-  'after the change chef may keep K1 and S3, no longer S1');
+  array['a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001',
+        'c0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003']::uuid[],
+  'after the change chef may keep K1 and S3 (and R1, C1 above), no longer S1');
 
 -- ------------------------------------------------------------ sync_rows
 

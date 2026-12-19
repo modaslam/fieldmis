@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 
-export type Role = 'chef' | 'teacher' | 'manager' | 'admin'
+export type Role = 'chef' | 'chef_fr' | 'teacher' | 'manager' | 'admin'
 
 /** Demo logins are written to .env.local by the seed script. */
 export function demoLogin(role: Role): { email: string; password: string } {
@@ -11,13 +11,14 @@ export function demoLogin(role: Role): { email: string; password: string } {
   return { email, password }
 }
 
-export async function signInAs(page: Page, role: Role): Promise<void> {
+/** `signedIn` is the sign-out button's name: the screen may already be in another language. */
+export async function signInAs(page: Page, role: Role, signedIn = 'Sign out'): Promise<void> {
   const { email, password } = demoLogin(role)
   await page.goto('/')
   await page.getByLabel('Email or login name').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: signedIn })).toBeVisible()
 }
 
 /** Waits until the service worker controls the page, so a reload works offline. */

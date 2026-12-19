@@ -4,6 +4,7 @@
 // server's can() and constraints stay the authority. The checks here only
 // choose what to offer and build the mutations in the right order.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { todayHere } from '../../core/placeSettings'
 
 export const ENROLMENT = 'enrolment'
 
@@ -219,6 +220,5 @@ export async function pushAll(db: SupabaseClient, mutations: Mutation[]): Promis
 }
 
 export function todayIso(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+  return todayHere(now)
 }

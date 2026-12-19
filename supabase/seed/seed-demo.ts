@@ -1,5 +1,8 @@
 // Demo data: one country, 2 regions, 3 kitchens, 6 schools with 3 classes each,
-// enrolment figures, supply links, and one user per role. Safe to run again.
+// enrolment figures, supply links, and one user per role. A second country
+// (another language, currency and time zone: French, CFP franc, Tahiti time)
+// has one region, one kitchen, one school with 2 classes and its own head chef.
+// Safe to run again.
 // Passwords are written only to .env.local at the repository root (git-ignored).
 //
 //   npx tsx supabase/seed/seed-demo.ts
@@ -38,6 +41,8 @@ export function demoItems(categoryIds: Map<string, string>): { items: Row[]; pri
     if (!categoryId) throw new Error(`demo item ${name}: category ${cat} is not loaded (run the config loader first)`)
     items.push({ id: id(`item:${name}`), category_id: categoryId, name, uom_code: uom, active: true })
     prices.push({ id: id(`price:${name}`), item_id: id(`item:${name}`), place_id: id('country'), price, currency_code: 'KES', valid_from: FROM, valid_to: null })
+    // The second country prices the same items in its own currency (about 1 KES = 1.2 XPF).
+    prices.push({ id: id(`price:${name}:country2`), item_id: id(`item:${name}`), place_id: id('country2'), price: Math.round(price * 1.2), currency_code: 'XPF', valid_from: FROM, valid_to: null })
   }
   return { items, prices }
 }
@@ -72,7 +77,20 @@ export function demoPlaces(): { levels: Row[][]; links: Row[]; targets: Row[] } 
       }
     }
   }
-  return { levels: [[country], regions, [...kitchens, ...schools], classes], links, targets }
+
+  // Second country: French, CFP franc, Tahiti (UTC-10, a different calendar day from Nairobi for part of every day).
+  const country2: Row = {
+    id: id('country2'), type_key: 'country', parent_id: null, name: 'Demoterre', code: 'DT',
+    timezone: 'Pacific/Tahiti', currency_code: 'XPF', locale: 'fr', working_weekdays: [1, 2, 3, 4, 5],
+  }
+  const region2: Row = { id: id('region:Ouest'), type_key: 'region', parent_id: id('country2'), name: 'Ouest', code: 'O' }
+  const kitchen2: Row = { id: id('kitchen:Cuisine 1'), type_key: 'kitchen', parent_id: id('region:Ouest'), name: 'Cuisine 1', code: 'C1' }
+  const school2: Row = { id: id('school:Ecole 1'), type_key: 'school', parent_id: id('region:Ouest'), name: 'Ecole 1', code: 'E1' }
+  links.push({ id: id('link:Cuisine 1:Ecole 1'), kind: 'supplies', from_place_id: kitchen2.id, to_place_id: school2.id, valid_from: FROM, valid_to: null })
+  const classes2: Row[] = [1, 2].map((c) => ({ id: id(`class:Ecole 1:${c}`), type_key: 'class', parent_id: school2.id, name: `Ecole 1 classe ${c}`, code: `E1-${c}` }))
+  for (const c of classes2) targets.push({ id: id(`target:${c.id}`), place_id: c.id, target_key: 'enrolment', value: 30, valid_from: FROM, valid_to: null })
+
+  return { levels: [[country, country2], [...regions, region2], [...kitchens, kitchen2, ...schools, school2], [...classes, ...classes2]], links, targets }
 }
 
 // ---- users ----------------------------------------------------------------
@@ -80,6 +98,7 @@ export function demoPlaces(): { levels: Row[][]; links: Row[]; targets: Row[] } 
 interface DemoUser { login: string; name: string; role: string; place: string }
 export const DEMO_USERS: DemoUser[] = [
   { login: 'chef', name: 'Demo head chef', role: 'head_chef', place: id('kitchen:Kitchen 1') },
+  { login: 'chef_fr', name: 'Demo chef (second country)', role: 'head_chef', place: id('kitchen:Cuisine 1') },
   { login: 'teacher', name: 'Demo teacher', role: 'teacher', place: id('school:School 1') },
   { login: 'manager', name: 'Demo programme manager', role: 'programme_manager', place: id('region:North') },
   { login: 'admin', name: 'Demo admin', role: 'admin', place: id('country') },
@@ -139,6 +158,8 @@ export async function seedDemo(db: SupabaseClient, log: (m: string) => void = co
   const profiles = DEMO_USERS.map((u) => ({ id: userIds.get(u.login)!, full_name: u.name, active: true }))
   log(`profile: ${await upsertChanged(db, 'profile', ['id'], profiles)} written`)
   const assignments = DEMO_USERS.map((u) => ({ id: id(`assignment:${u.login}`), user_id: userIds.get(u.login)!, role_key: u.role, place_id: u.place }))
+  // The admin runs the whole programme: can_everywhere() wants the permission at every top-level place.
+  assignments.push({ id: id('assignment:admin:country2'), user_id: userIds.get('admin')!, role_key: 'admin', place_id: id('country2') })
   log(`assignment: ${await upsertChanged(db, 'assignment', ['id'], assignments)} written`)
 }
 

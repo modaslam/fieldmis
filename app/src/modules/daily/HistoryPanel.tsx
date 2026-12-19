@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
+import { formatDateTime } from '../../core/placeSettings'
 import { useOnline } from '../../sync/useSyncStatus'
 import { toHistory, type AuditRow, type Change, type HistoryEntry } from './dailyHistory'
 
@@ -69,7 +70,7 @@ export default function HistoryPanel({ reportId, places, options, refreshKey }: 
             {state.entries.map((e) => (
               <li key={e.key} data-testid="history-entry" className="text-sm">
                 <p className="font-medium">
-                  {t('daily.history.by', { who: e.actor ?? t('daily.history.someone') })} · {new Date(e.at).toLocaleString(i18n.language)}
+                  {t('daily.history.by', { who: e.actor ?? t('daily.history.someone') })} · {formatDateTime(new Date(e.at), i18n.language)}
                 </p>
                 {e.reason && <p>{t('daily.history.reason', { reason: e.reason })}</p>}
                 <ul className="ml-4 list-disc">

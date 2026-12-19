@@ -2,7 +2,10 @@
 // to hide screens that would be refused anyway.
 
 export interface Grant { permission: string; place_id: string }
-export interface PlaceRow { id: string; type_key: string; parent_id: string | null; name: string }
+export interface PlaceRow {
+  id: string; type_key: string; parent_id: string | null; name: string
+  timezone?: string | null; currency_code?: string | null; locale?: string | null
+}
 export interface PlaceTypeRow { key: string; label: string; reports_daily: boolean; sort: number }
 export interface SupplyLink { from_place_id: string; to_place_id: string }
 

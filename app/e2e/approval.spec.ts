@@ -17,7 +17,7 @@ test('a chef submits, an admin changes one quantity and approves, the chef sees 
   const { data: category } = await server.from('item_category').select('id').eq('label', 'Veggies').single()
   const { data: items } = await server.from('item').select('id, name').eq('category_id', category!.id).is('deleted_at', null).order('name').limit(2)
   const { data: kitchen } = await server.from('place').select('id').eq('name', 'Kitchen 1').single()
-  const { data: root } = await (await serverAs('admin')).from('place').select('id').is('parent_id', null).single()
+  const { data: root } = await (await serverAs('admin')).from('place').select('id').is('parent_id', null).eq('name', 'Demoland').single()
   expect(items?.length, 'the demo seed needs two Veggies items').toBe(2)
   const [first, second] = items!
 

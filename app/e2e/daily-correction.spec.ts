@@ -73,7 +73,7 @@ test('a head chef corrects yesterday with a reason and a manager sees old and ne
       const mp = await managerContext.newPage()
       await signInAs(mp, 'manager')
       await mp.getByRole('button', { name: 'Daily', exact: true }).click()
-      await mp.locator('header select').selectOption(placeId)
+      await mp.getByRole('combobox', { name: /^Place/ }).selectOption(placeId)
       await mp.getByLabel('Date').fill(day!)
       await expect(mp.getByTestId('day-state')).toContainText('Submitted', { timeout: 30_000 })
       await mp.getByRole('button', { name: 'History' }).click()

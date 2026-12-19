@@ -1,3 +1,4 @@
+import { todayHere } from '../../core/placeSettings'
 import type { LocalStore } from '../../sync/db'
 import { write } from '../../sync/outbox'
 import { stockBalance, stockUsage, type StockMovementRow } from '../../core/stockSums'
@@ -65,8 +66,7 @@ export function addDays(day: string, n: number): string {
 
 /** Today at the device, YYYY-MM-DD. */
 export function localToday(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+  return todayHere(now)
 }
 
 function round3(n: number): number {

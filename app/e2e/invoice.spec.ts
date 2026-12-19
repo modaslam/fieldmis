@@ -25,7 +25,7 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
   const chefServer = await serverAs('chef')
   const { data: category } = await server.from('item_category').select('id').eq('label', 'Veggies').single()
   const { data: item } = await server.from('item').select('id, name').eq('category_id', category!.id).is('deleted_at', null).order('name').limit(1).single()
-  const { data: root } = await server.from('place').select('id').is('parent_id', null).single()
+  const { data: root } = await server.from('place').select('id').is('parent_id', null).eq('name', 'Demoland').single()
   // The chef works at Kitchen 1, so the invoice goes to Kitchen 2.
   const { data: kitchen } = await server.from('place').select('id').eq('name', 'Kitchen 2').single()
   expect(item, 'the demo seed has no Veggies item').not.toBeNull()

@@ -85,7 +85,7 @@ select ok(not public.can('daily.view', 'e0000000-0000-0000-0000-000000000002'), 
 select ok(not public.can('daily.view', 'd0000000-0000-0000-0000-000000000003'), 'expired supplies link stops reaching S3');
 select ok(not public.can('daily.view', 'a0000000-0000-0000-0000-000000000001'), 'chef does not reach region R1 above K1');
 select ok(not public.can('admin.places', 'b0000000-0000-0000-0000-000000000001'), 'chef lacks admin.places at K1');
-select is((select count(*)::int from public.place), 3, 'chef reads K1, S1, S1a');
+select is((select count(*)::int from public.place), 5, 'chef reads K1, S1, S1a and the places above K1: R1, C1');
 select is((select count(*)::int from public.place_link), 2, 'chef reads the two links from K1');
 select is((select count(*)::int from public.place_target), 1, 'chef reads S1 enrolment only');
 select is((select count(*)::int from public.calendar_exception), 0, 'chef reads no region calendar');
@@ -117,7 +117,7 @@ select ok(not public.can('daily.view', 'b0000000-0000-0000-0000-000000000001'), 
 select ok(not public.can('daily.view', 'd0000000-0000-0000-0000-000000000003'), 'teacher does not reach S3');
 select ok(not public.can('daily.view', 'a0000000-0000-0000-0000-000000000001'), 'teacher does not reach region R1');
 select ok(not public.can('daily.enter', 'd0000000-0000-0000-0000-000000000001'), 'teacher lacks daily.enter');
-select is((select count(*)::int from public.place), 2, 'teacher reads S1 and S1a only');
+select is((select count(*)::int from public.place), 4, 'teacher reads S1 and S1a and the places above S1: R1, C1');
 select is((select count(*)::int from public.assignment), 1, 'teacher reads own assignment only');
 select is((select count(*)::int from public.profile), 1, 'teacher reads own profile only');
 reset role;
@@ -131,7 +131,7 @@ select ok(public.can('daily.correct', 'd0000000-0000-0000-0000-000000000003'), '
 select ok(not public.can('daily.correct', 'b0000000-0000-0000-0000-000000000002'), 'manager does not reach K2 in R2');
 select ok(not public.can('daily.correct', 'e0000000-0000-0000-0000-000000000002'), 'manager does not reach S2a in R2');
 select ok(not public.can('daily.correct', 'c0000000-0000-0000-0000-000000000001'), 'manager does not reach the country');
-select is((select count(*)::int from public.place), 5, 'manager reads R1, K1, S1, S1a, S3');
+select is((select count(*)::int from public.place), 6, 'manager reads R1, K1, S1, S1a, S3 and the country above R1');
 select is((select count(*)::int from public.calendar_exception), 1, 'manager reads R1 calendar only');
 reset role;
 

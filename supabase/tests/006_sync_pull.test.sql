@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(31);
 
 -- ------------------------------------------------------------- fixtures
 -- Set up as postgres (row-level security does not apply to the owner).
@@ -95,9 +95,10 @@ insert into pulls values ('chef1', public.sync_pull('{}'));
 reset role;
 
 select is(pg_temp.ids((select result from pulls where name = 'chef1'), 'place'),
-  array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001',
+  array['a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001',
+        'c0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001',
         'e0000000-0000-0000-0000-000000000001'],
-  'chef pulls K1, S1 and S1a only');
+  'chef pulls K1, S1 and S1a, and R1 and C1 above K1, and no other place');
 select is(cardinality(pg_temp.ids((select result from pulls where name = 'chef1'), 'place_link')), 1,
   'chef pulls only the K1 link');
 select is(pg_temp.ids((select result from pulls where name = 'chef1'), 'calendar_exception'),
@@ -117,8 +118,9 @@ select tests.test_login('10000000-0000-0000-0000-000000000002');
 insert into pulls values ('teacher', public.sync_pull('{}'));
 reset role;
 select is(pg_temp.ids((select result from pulls where name = 'teacher'), 'place'),
-  array['d0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001'],
-  'teacher pulls S1 and S1a only');
+  array['a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001',
+        'd0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001'],
+  'teacher pulls S1 and S1a, and R1 and C1 above S1, and no other place');
 select is(cardinality(pg_temp.ids((select result from pulls where name = 'teacher'), 'calendar_exception')), 0,
   'teacher pulls no kitchen exceptions');
 
@@ -162,8 +164,8 @@ select is(pg_temp.ids((select result from pulls where name = 'chef3'), 'place_li
   'unchanged tables return nothing');
 
 -- -------------------------------------------------------------- the cap
--- Chef reaches K1 and S1a (both an hour back, same updated_at) and S1 (now).
--- With a cap of 1 it takes three calls.
+-- Chef reads R1, K1, C1 and S1a (all an hour back, same updated_at, so by id) and S1 (now).
+-- With a cap of 1 it takes five calls.
 
 select tests.test_login('10000000-0000-0000-0000-000000000001');
 insert into pulls values ('cap1', public.sync_pull('{}', 1));
@@ -171,25 +173,33 @@ insert into pulls values ('cap2', public.sync_pull(
   jsonb_build_object('place', (select result from pulls where name = 'cap1') -> 'tables' -> 'place' -> 'cursor'), 1));
 insert into pulls values ('cap3', public.sync_pull(
   jsonb_build_object('place', (select result from pulls where name = 'cap2') -> 'tables' -> 'place' -> 'cursor'), 1));
+insert into pulls values ('cap4', public.sync_pull(
+  jsonb_build_object('place', (select result from pulls where name = 'cap3') -> 'tables' -> 'place' -> 'cursor'), 1));
+insert into pulls values ('cap5', public.sync_pull(
+  jsonb_build_object('place', (select result from pulls where name = 'cap4') -> 'tables' -> 'place' -> 'cursor'), 1));
 reset role;
 
 select is(pg_temp.ids((select result from pulls where name = 'cap1'), 'place'),
-  array['b0000000-0000-0000-0000-000000000001'], 'a call returns at most the cap per table');
+  array['a0000000-0000-0000-0000-000000000001'], 'a call returns at most the cap per table');
 select is((select result from pulls where name = 'cap1') -> 'tables' -> 'place' -> 'more', 'true'::jsonb,
   'the table says there is more');
 select is((select result from pulls where name = 'cap1') -> 'more', 'true'::jsonb, 'the call says there is more');
 select is(pg_temp.ids((select result from pulls where name = 'cap2'), 'place'),
-  array['e0000000-0000-0000-0000-000000000001'],
+  array['b0000000-0000-0000-0000-000000000001'],
   'the next page has the row sharing the previous row''s updated_at');
 select is(pg_temp.ids((select result from pulls where name = 'cap3'), 'place'),
-  array['d0000000-0000-0000-0000-000000000001'], 'the third page has the newer row');
-select is((select result from pulls where name = 'cap3') -> 'tables' -> 'place' -> 'more', 'false'::jsonb,
+  array['c0000000-0000-0000-0000-000000000001'], 'the third page has the next row of the same time');
+select is(pg_temp.ids((select result from pulls where name = 'cap4'), 'place'),
+  array['e0000000-0000-0000-0000-000000000001'], 'the fourth page has the last of the same time');
+select is(pg_temp.ids((select result from pulls where name = 'cap5'), 'place'),
+  array['d0000000-0000-0000-0000-000000000001'], 'the fifth page has the newer row');
+select is((select result from pulls where name = 'cap5') -> 'tables' -> 'place' -> 'more', 'false'::jsonb,
   'and the place table is done');
 select is(
   (select count(distinct id)::int from (
      select unnest(pg_temp.ids((select result from pulls where name = n), 'place')) id
-       from unnest(array['cap1', 'cap2', 'cap3']) n) x),
-  3, 'the pages together hold each reachable place once');
+       from unnest(array['cap1', 'cap2', 'cap3', 'cap4', 'cap5']) n) x),
+  5, 'the pages together hold each readable place once');
 
 -- -------------------------------------------------------------- horizon
 
@@ -202,7 +212,8 @@ select tests.test_login('10000000-0000-0000-0000-000000000001');
 insert into pulls values ('future', public.sync_pull('{}'));
 reset role;
 select is(pg_temp.ids((select result from pulls where name = 'future'), 'place'),
-  array['b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001'],
+  array['a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001',
+        'c0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001'],
   'a row stamped after the call began is held back');
 select hasnt_function('public', 'sync_horizon', 'the horizon helper is not in the API schema');
 

@@ -1,5 +1,6 @@
 // The day's entry: pure rules. Which rows the reporting place counts on a date, how the
 // typed values add up, and how the form becomes daily_report and count_line rows.
+import { todayHere } from '../../core/placeSettings'
 
 export interface PlaceRow { id: string; type_key: string; parent_id: string | null; name: string; deleted_at?: string | null }
 export interface LinkRow { from_place_id: string; to_place_id: string; kind: string; valid_from: string; valid_to: string | null; deleted_at?: string | null }
@@ -159,6 +160,5 @@ export function shiftDay(day: string, by: number): string {
 
 /** Today in the device's calendar. The server judges "the future" at the place. */
 export function todayLocal(now: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+  return todayHere(now)
 }

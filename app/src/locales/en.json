@@ -87,7 +87,8 @@
     "soon": "This page is not built yet."
   },
   "language": {
-    "en": "English"
+    "en": "English",
+    "fr": "Français"
   },
   "install": {
     "title": "Add this app to your home screen",
@@ -342,6 +343,7 @@
     "lines": "Items",
     "onHand": "In stock",
     "dailyUse": "Average use per day (28 days)",
+    "price": "Standard price",
     "qty": "Quantity wanted: {{item}}",
     "note": "Note",
     "noItems": "No items in this category.",
