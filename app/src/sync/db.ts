@@ -25,6 +25,7 @@ export const SYNCED_TABLES = [
   'vendor',
   'vendor_category',
   'stock_movement',
+  'notification',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -113,6 +114,11 @@ export function openLocalStore(userId: string): LocalStore {
     place_type: 'key',
     uom: 'code',
     app_setting: 'key',
+  })
+  // The user's notifications (data model section 6), pulled by sync. The bell
+  // counts the unread ones; the list is newest first.
+  db.version(7).stores({
+    notification: 'id, created_at, read_at',
   })
   return db
 }

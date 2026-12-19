@@ -81,3 +81,34 @@ export async function readItemNames(c: SupabaseClient): Promise<{ id: string; na
   if (error) throw error
   return (data ?? []) as { id: string; name: string }[]
 }
+
+export interface AlertRow {
+  id: string
+  kind: string
+  place_id: string
+  item_id: string | null
+  day: string | null
+  ref_id: string | null
+  details: Record<string, unknown> | null
+  status: 'open' | 'acknowledged' | 'resolved'
+  created_at: string
+}
+
+/** Alerts the user may read (row-level security), newest first. Online only: alert is not synced. */
+export async function listAlerts(c: SupabaseClient, f: { kind: string | null; placeId: string | null }): Promise<AlertRow[]> {
+  let q = c.from('alert')
+    .select('id, kind, place_id, item_id, day, ref_id, details, status, created_at')
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (f.kind) q = q.eq('kind', f.kind)
+  if (f.placeId) q = q.eq('place_id', f.placeId)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []) as AlertRow[]
+}
+
+/** Moves an open alert to acknowledged; the alert guard allows nothing else from the app. */
+export async function acknowledgeAlert(c: SupabaseClient, id: string): Promise<void> {
+  const { error } = await c.from('alert').update({ status: 'acknowledged' }).eq('id', id).eq('status', 'open')
+  if (error) throw error
+}

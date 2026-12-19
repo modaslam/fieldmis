@@ -11,12 +11,15 @@ import StockDay from '../modules/stock/StockDaySection'
 import ProcurementPage from '../modules/procurement/ProcurementPage'
 import WatchPage from '../modules/watch/WatchPage'
 import CalendarPage from '../modules/watch/CalendarPage'
+import AlertsPage from '../modules/watch/AlertsPage'
 import AdminPage from '../modules/admin/AdminPage'
 import OnlineOnly from '../ui/OnlineOnly'
 import { localStoreFor } from '../sync/localStore'
 import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
 import UpdatePrompt from './UpdatePrompt'
+import NotificationBell from './NotificationBell'
+import { routeFor, targetOf, type NotificationRow } from './notifications'
 
 export default function Layout() {
   const { t } = useTranslation()
@@ -34,12 +37,21 @@ export default function Layout() {
     setOpened((cur) => ({ day, n: (cur?.n ?? 0) + 1 }))
     setPicked('daily')
   }
+  // A tapped notification opens the day, the item's place or the alerts page.
+  const openNotification = (n: NotificationRow) => {
+    const route = routeFor(access, targetOf(n))
+    if (route.page === 'daily') return openDay(route.placeId, route.day)
+    if (route.placeId) setPlaceId(route.placeId)
+    setOpened(null)
+    setPicked(route.page)
+  }
   const pages: Record<string, ReactNode> = {
     daily: <DailyPage key={opened?.n ?? 0} initialDay={opened?.day} renderStock={(p) => <StockDay {...p} />} />,
     calendar: <OnlineOnly><CalendarPage onOpenDay={openDay} /></OnlineOnly>,
     stock: <StockPage />,
     procurement: <ProcurementPage />,
     watch: <OnlineOnly><WatchPage /></OnlineOnly>,
+    alerts: <OnlineOnly><AlertsPage /></OnlineOnly>,
     admin: <OnlineOnly><AdminPage /></OnlineOnly>,
   }
   const current = items.find((i) => i.key === picked) ?? items[0]
@@ -66,6 +78,7 @@ export default function Layout() {
             {place && <span className="text-sm text-slate-600">{typeLabel} · {place.name}</span>}
           </div>
           <div className="flex items-center gap-2">
+            {db ? <NotificationBell db={db} onOpen={openNotification} /> : null}
             <PlacePicker />
             <LanguageSwitch />
             <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={() => void signOut()}>

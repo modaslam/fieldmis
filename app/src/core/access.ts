@@ -48,6 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'stock', anyOf: ['stock.view', 'stock.adjust'] },
   { key: 'procurement', anyOf: ['req.create', 'req.approve', 'invoice.manage'] },
   { key: 'watch', anyOf: ['watch.view'] },
+  { key: 'alerts', anyOf: ['watch.view'] },
   { key: 'admin', anyOf: ['admin.users', 'admin.places', 'admin.items'] },
 ]
 

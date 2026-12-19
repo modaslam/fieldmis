@@ -15,6 +15,7 @@
     "stock": "Stock",
     "procurement": "Orders",
     "watch": "Dashboard",
+    "alerts": "Alerts",
     "admin": "Admin"
   },
   "layout": {
@@ -279,5 +280,34 @@
       "qty": "Balance"
     },
     "all": "All"
+  },
+  "alert": {
+    "missing_entry": "Daily entry missing",
+    "low_stock": "Low stock",
+    "high_usage": "High stock use",
+    "invoice_flag": "Invoice price flagged",
+    "over_target": "Above target"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "kind": "Kind",
+    "place": "Place",
+    "all": "All",
+    "acknowledge": "Acknowledge",
+    "empty": "No alerts",
+    "failed": "Could not load",
+    "status": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved"
+    }
+  },
+  "notify": {
+    "bell": "Notifications",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread",
+    "empty": "No notifications",
+    "day": "Day {{day}}",
+    "other": "Notification"
   }
 }
