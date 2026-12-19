@@ -233,8 +233,9 @@ export interface StockPlan {
 /**
  * What to write so the store matches the form. A typed vendor name that
  * matches a vendor (any case) uses it; otherwise a new vendor is made at
- * `vendorPlaceId` and left inactive for an admin to review. Rows already as
- * the form says are left out.
+ * `vendorPlaceId` and left inactive for an admin to review. A stored receipt
+ * whose vendor name was not edited keeps its vendor. Rows already as the form
+ * says are left out.
  */
 export function formToPlan(
   placeId: string,
@@ -260,6 +261,13 @@ export function formToPlan(
     }
     return id
   }
+  // A stored receipt keeps its vendor while the name shown for it is not
+  // edited, even when the vendor has since been rejected (deleted) or is
+  // missing from the device, where formFromRows shows it blank. Otherwise any
+  // save of the day would re-create a rejected vendor or drop the receipt's.
+  const anyName = new Map(vendors.map((v) => [v.id, v.name.trim().toLowerCase()]))
+  const vendorTextUnchanged = (vendorId: string, typed: string): boolean =>
+    (anyName.get(vendorId) ?? '') === typed.trim().toLowerCase()
 
   const old = new Map(stored.map((m) => [m.id, m]))
   const keep = new Set<string>()
@@ -284,7 +292,7 @@ export function formToPlan(
     if (blankReceipt(r) || !r.itemId || n === null) continue
     const prev = old.get(r.id)
     keep.add(r.id)
-    const vendorId = vendorFor(r.vendor)
+    const vendorId = prev?.vendor_id && vendorTextUnchanged(prev.vendor_id, r.vendor) ? prev.vendor_id : vendorFor(r.vendor)
     const cost = r.unitCost.trim() === '' ? null : Number(r.unitCost)
     if (prev && prev.kind === 'receipt' && milli(prev.qty) === milli(n) && prev.item_id === r.itemId
       && (prev.vendor_id ?? null) === vendorId

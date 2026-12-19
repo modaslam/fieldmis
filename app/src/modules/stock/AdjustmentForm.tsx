@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LocalStore } from '../../sync/db'
-import { adjustmentRow, todayLocal, type AdjustmentError } from './stockLedger'
+import { adjustmentRow, todayLocal, withDirection, type AdjustmentError } from './stockLedger'
 import { saveAdjustment, type StockData } from './stockScreenData'
 
 /** "Opening stock / adjustment" for those who hold stock.adjust. */
@@ -26,9 +26,8 @@ export default function AdjustmentForm({ db, data, placeId, onDone }: {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const typed = qty.trim()
     const result = adjustmentRow(
-      { itemId, kind, date, qty: kind === 'adjustment' && direction === 'remove' ? `-${typed}` : typed, note },
+      { itemId, kind, date, qty: kind === 'adjustment' ? withDirection(qty, direction) : qty.trim(), note },
       { placeId, today: todayLocal(), id: crypto.randomUUID() },
     )
     if (!result.ok) { setError(result.error); setSaved(false); return }

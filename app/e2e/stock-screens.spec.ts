@@ -14,6 +14,9 @@ test('a manager records an adjustment with a note and the balance changes', asyn
   await expect(page.getByRole('heading', { name: 'Stock', level: 1 })).toBeVisible()
 
   // What the screen shows for this item before: its balance, or nothing yet.
+  // The adjustment button appears only once the place's stock has loaded;
+  // before that the list is not there and an existing balance would read as 0.
+  await expect(page.getByRole('button', { name: 'Opening stock / adjustment' })).toBeVisible()
   const cell = page.getByTestId(`balance-${item!.id}`)
   const before = (await cell.count()) > 0 ? parseFloat((await cell.textContent()) ?? '0') : 0
 

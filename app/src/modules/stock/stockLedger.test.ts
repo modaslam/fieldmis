@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  adjustmentRow, balanceRows, chainOf, itemLedger, reorderLevel, shiftDay, todayLocal,
+  adjustmentRow, balanceRows, withDirection, chainOf, itemLedger, reorderLevel, shiftDay, todayLocal,
   type CategoryRow, type SettingRow,
 } from './stockLedger'
 import { stockDaily, type StockMovementRow } from './sums'
@@ -74,6 +74,22 @@ describe('balanceRows', () => {
     ])
   })
 
+  it('lists an item nobody has moved at zero, red, when it has a reorder level', () => {
+    const withSalt = [...settings, { item_id: 'salt', place_id: 'region', reorder_level: 5 }]
+    const rows = balanceRows({ ...base, settings: withSalt })
+    expect(rows.map((r) => r.itemId)).toEqual(['tom', 'rice', 'salt'])
+    expect(rows.find((r) => r.itemId === 'salt')).toMatchObject({ balance: 0, reorder: 5, low: true, red: true })
+    // not an inactive or deleted item, and not one whose level is zero
+    const gone = balanceRows({
+      ...base,
+      items: [...ITEMS.filter((i) => i.id !== 'salt'), item('salt', 'Salt', 'c-dry', { active: false })],
+      settings: withSalt,
+    })
+    expect(gone.map((r) => r.itemId)).toEqual(['tom', 'rice'])
+    const zero = balanceRows({ ...base, settings: [...settings, { item_id: 'salt', place_id: 'k1', reorder_level: 0 }] })
+    expect(zero.map((r) => r.itemId)).toEqual(['tom', 'rice'])
+  })
+
   it('marks an item red when negative or below its reorder level, not at it', () => {
     const rows = balanceRows(base)
     expect(rows.find((r) => r.itemId === 'tom')).toMatchObject({ negative: true, low: true, red: true })
@@ -95,7 +111,7 @@ describe('balanceRows', () => {
 
   it('adds thousandths without drift', () => {
     const rows = balanceRows({ ...base, movements: [mv('a', 'rice', '2026-12-01', 'opening', 0.1), mv('b', 'rice', '2026-12-01', 'receipt', 0.2)] })
-    expect(rows[0].balance).toBe(0.3)
+    expect(rows.find((r) => r.itemId === 'rice')?.balance).toBe(0.3)
   })
 })
 
@@ -153,6 +169,15 @@ describe('adjustmentRow', () => {
       ok: true,
       row: { id: 'new-id', place_id: 'k1', item_id: 'rice', movement_date: '2026-12-10', kind: 'adjustment', qty: -2.5, note: 'Spilled in store' },
     })
+  })
+
+  it('takes the sign from the direction, so a minus typed with "remove" is not doubled', () => {
+    expect(withDirection('5', 'remove')).toBe('-5')
+    expect(withDirection(' -5 ', 'remove')).toBe('-5')
+    expect(withDirection('+5', 'remove')).toBe('-5')
+    expect(withDirection('5', 'add')).toBe('5')
+    expect(withDirection('-5', 'add')).toBe('-5')
+    expect(adjustmentRow({ ...ok, qty: withDirection('-2.5', 'remove') }, ctx)).toMatchObject({ ok: true, row: { qty: -2.5 } })
   })
 
   it('needs a note for an adjustment but not for opening stock', () => {

@@ -162,6 +162,36 @@ describe('the form as writes', () => {
     expect(plan.removed).toEqual(['r2'])
   })
 
+  it('keeps a receipt on a vendor an admin has since rejected while its name is untouched', () => {
+    const withRejected: VendorRow[] = [...vendors, { id: 'gone', place_id: R, name: 'Pop Up', active: false, deleted_at: 'then' }]
+    const stored = [
+      mv('c1', 'tomato', '2026-12-18', 'consumption', -4, { report_id: 'rep' }),
+      mv('r1', 'rice', '2026-12-18', 'receipt', 2, { report_id: 'rep', vendor_id: 'gone' }),
+    ]
+    const form = formFromRows(stored, withRejected)
+    expect(form.receipts[0].vendor).toBe('Pop Up')
+    // the chef changes only what was used
+    const plan = formToPlan(K, '2026-12-18', 'rep', { ...form, used: { tomato: '5' } }, stored, withRejected, R, ids)
+    expect(plan.vendors).toEqual([])
+    expect(plan.movements.map((m) => m.id)).toEqual(['c1'])
+  })
+
+  it('keeps a receipt on a vendor the device no longer has, shown blank', () => {
+    const stored = [mv('r1', 'rice', '2026-12-18', 'receipt', 2, { report_id: 'rep', vendor_id: 'unknown' })]
+    const form = formFromRows(stored, vendors)
+    expect(form.receipts[0].vendor).toBe('')
+    const plan = formToPlan(K, '2026-12-18', 'rep', form, stored, vendors, R, ids)
+    expect(plan).toEqual({ vendors: [], movements: [], removed: [] })
+  })
+
+  it('moves a receipt off a rejected vendor once the chef types another name', () => {
+    const withRejected: VendorRow[] = [...vendors, { id: 'gone', place_id: R, name: 'Pop Up', active: false, deleted_at: 'then' }]
+    const stored = [mv('r1', 'rice', '2026-12-18', 'receipt', 2, { report_id: 'rep', vendor_id: 'gone' })]
+    const form: StockForm = { used: {}, receipts: [{ id: 'r1', itemId: 'rice', qty: '2', vendor: 'Corner Shop', unitCost: '' }] }
+    const plan = formToPlan(K, '2026-12-18', 'rep', form, stored, withRejected, R, ids)
+    expect(plan.movements).toMatchObject([{ id: 'r1', vendor_id: 'v1' }])
+  })
+
   it('removes the consumption row when the box is emptied', () => {
     const stored = [mv('c1', 'tomato', '2026-12-18', 'consumption', -4, { report_id: 'rep' })]
     const plan = formToPlan(K, '2026-12-18', 'rep', { used: { tomato: '' }, receipts: [] }, stored, vendors, R, ids)

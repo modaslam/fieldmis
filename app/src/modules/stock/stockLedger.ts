@@ -66,17 +66,24 @@ export interface BalanceListInput {
 }
 
 /**
- * The balance of every item that has a live movement at the place, ordered by
- * category and then name. An item nobody has moved is not listed.
+ * The balance of every item that has a live movement at the place, and of
+ * every active item nobody has moved there whose reorder level is above zero
+ * (at zero, so below the level and red), ordered by category and then name.
  */
 export function balanceRows(input: BalanceListInput): BalanceListRow[] {
   const chain = chainOf(input.placeId, input.places)
   const sort = new Map(input.categories.map((c) => [c.id, c.sort]))
   const unitOf = new Map(input.uoms.map((u) => [u.code, u.label]))
   const itemById = new Map(input.items.map((i) => [i.id, i]))
+  const balances = stockBalance(input.movements).filter((b) => b.place_id === input.placeId)
+  const moved = new Set(balances.map((b) => b.item_id))
+  for (const i of input.items) {
+    if (moved.has(i.id) || !i.active || i.deleted_at) continue
+    const level = reorderLevel(input.settings, i.id, chain)
+    if (level !== null && level > 0) balances.push({ place_id: input.placeId, item_id: i.id, qty: 0 })
+  }
   const rows: BalanceListRow[] = []
-  for (const b of stockBalance(input.movements)) {
-    if (b.place_id !== input.placeId) continue
+  for (const b of balances) {
     const item = itemById.get(b.item_id)
     if (!item || (input.categoryId && item.category_id !== input.categoryId)) continue
     const reorder = reorderLevel(input.settings, item.id, chain)
@@ -192,6 +199,16 @@ export function adjustmentRow(
       kind: form.kind, qty, note: note === '' ? null : note,
     },
   }
+}
+
+/**
+ * The quantity as adjustmentRow takes it, from the box and the add/remove
+ * choice. "Remove" makes it negative whether or not a minus was typed; "add"
+ * keeps what was typed, so a typed minus still removes.
+ */
+export function withDirection(typed: string, direction: 'add' | 'remove'): string {
+  const text = typed.trim()
+  return direction === 'remove' ? `-${text.replace(/^[-+]/, '')}` : text
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0')
