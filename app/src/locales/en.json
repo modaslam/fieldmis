@@ -217,5 +217,50 @@
         "note": "An adjustment needs a note saying why."
       }
     }
+  },
+  "watch": {
+    "filters": "Filters",
+    "place": "Place",
+    "allPlaces": "Everything I can see",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "grain": "Group by",
+    "failed": "Could not load",
+    "empty": "Nothing in this range",
+    "noTarget": "No target",
+    "preset": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "quarter": "This quarter",
+      "year": "This year",
+      "custom": "Custom"
+    },
+    "grains": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year"
+    },
+    "tiles": {
+      "served": "Served today",
+      "percent": "Of enrolment",
+      "reported": "Reported today",
+      "alerts": "Open alerts"
+    },
+    "charts": {
+      "over": "Served over time",
+      "usage": "Stock used by item",
+      "byType": "Served by {{type}}"
+    },
+    "balances": {
+      "title": "Current balances",
+      "place": "Place",
+      "item": "Item",
+      "qty": "Balance"
+    },
+    "all": "All"
   }
 }

@@ -1,0 +1,83 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { BalanceRow, CalendarRow, SummaryRow, TargetRow, UsageRow } from './watchData'
+import type { Grain } from './dateRange'
+
+// Everything the dashboard reads, straight from the server (online only).
+// The report functions run as the caller, so row-level security already
+// limits every answer to the places the user reaches.
+
+async function rpc<T>(client: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<T[]> {
+  const { data, error } = await client.rpc(fn, args)
+  if (error) throw error
+  return (data ?? []) as T[]
+}
+
+export interface Scope { places: string[]; from: string; to: string }
+
+export async function readServedMetric(client: SupabaseClient): Promise<string | null> {
+  const { data, error } = await client.from('metric').select('key')
+    .eq('active', true).order('sort').limit(1)
+  if (error) throw error
+  return (data?.[0]?.key as string | undefined) ?? null
+}
+
+export const countSummary = (c: SupabaseClient, metric: string, s: Scope, grain: Grain, group: string) =>
+  rpc<SummaryRow>(c, 'count_summary', { p_metric: metric, p_places: s.places, p_from: s.from, p_to: s.to, p_grain: grain, p_group: group })
+
+/**
+ * The two grouping names count_summary takes besides none, as the place type
+ * keys they stand for: the type that reports daily, and the highest counted
+ * type. Read from place_type so no place word is written in the app.
+ */
+export interface GroupKeys { reporter: string | null; top: string | null }
+export async function readGroupKeys(c: SupabaseClient): Promise<GroupKeys> {
+  const { data, error } = await c.from('place_type').select('key, reports_daily, counted, parent_type_key')
+  if (error) throw error
+  const rows = (data ?? []) as { key: string; reports_daily: boolean; counted: boolean; parent_type_key: string | null }[]
+  const counted = new Set(rows.filter((r) => r.counted).map((r) => r.key))
+  return {
+    reporter: rows.find((r) => r.reports_daily)?.key ?? null,
+    top: rows.find((r) => r.counted && !(r.parent_type_key && counted.has(r.parent_type_key)))?.key ?? null,
+  }
+}
+
+export const countVsTarget = (c: SupabaseClient, metric: string, s: Scope) =>
+  rpc<TargetRow>(c, 'count_vs_target', { p_metric: metric, p_places: s.places, p_from: s.from, p_to: s.to })
+
+export async function entryCalendar(c: SupabaseClient, s: Scope): Promise<CalendarRow[]> {
+  const parts = await Promise.all(s.places.map((p) => rpc<CalendarRow>(c, 'entry_calendar', { p_place: p, p_from: s.from, p_to: s.to })))
+  // A reporting place can sit under two selected places; count it once.
+  const seen = new Set<string>()
+  return parts.flat().filter((r) => {
+    const k = `${r.place_id}|${r.day}`
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+
+export const stockUsage = (c: SupabaseClient, s: Scope) =>
+  rpc<UsageRow>(c, 'stock_usage', { p_places: s.places, p_from: s.from, p_to: s.to, p_grain: 'year' })
+
+/** placeIds null: everything the caller may read (row-level security limits it). */
+export async function openAlertCount(c: SupabaseClient, placeIds: string[] | null): Promise<number> {
+  let q = c.from('alert').select('id', { count: 'exact', head: true }).eq('status', 'open')
+  if (placeIds) q = q.in('place_id', placeIds)
+  const { count, error } = await q
+  if (error) throw error
+  return count ?? 0
+}
+
+export async function readBalances(c: SupabaseClient, placeIds: string[] | null): Promise<BalanceRow[]> {
+  let q = c.from('stock_balance').select('place_id, item_id, qty')
+  if (placeIds) q = q.in('place_id', placeIds)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []) as BalanceRow[]
+}
+
+export async function readItemNames(c: SupabaseClient): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await c.from('item').select('id, name').is('deleted_at', null)
+  if (error) throw error
+  return (data ?? []) as { id: string; name: string }[]
+}

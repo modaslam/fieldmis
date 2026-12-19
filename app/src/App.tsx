@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AuthProvider, useAuth } from './core/auth'
 import { AccessProvider } from './core/AccessProvider'
@@ -7,6 +8,11 @@ import Layout from './core/Layout'
 import { useSyncLoop } from './sync/useSyncLoop'
 import InstallExplainer from './core/InstallExplainer'
 import { requestPersistentStorage } from './core/pwa'
+
+// Dashboard reads are cached for a short while; each query sets its own freshness.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 60_000, gcTime: 5 * 60_000, retry: 1, refetchOnWindowFocus: false } },
+})
 
 function Gate() {
   const { session, loading } = useAuth()
@@ -33,7 +39,9 @@ export default function App() {
   return (
     <AuthProvider>
       <AccessProvider>
-        <Gate />
+        <QueryClientProvider client={queryClient}>
+          <Gate />
+        </QueryClientProvider>
       </AccessProvider>
     </AuthProvider>
   )
