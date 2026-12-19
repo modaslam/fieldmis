@@ -36,7 +36,8 @@ insert into public.calendar_exception (place_id, day, kind) values
 
 insert into public.app_setting (key, value) values
   ('entry_cutoff_time', '"18:00"'),
-  ('default_high_usage_factor', '1.5')
+  ('default_high_usage_factor', '1.5'),
+  ('correction_window_days', '1')   -- runs look at today and yesterday
 on conflict (key) do update set value = excluded.value;
 
 insert into public.role (key, label) values

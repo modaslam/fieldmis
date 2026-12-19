@@ -178,7 +178,7 @@ Storage bucket `invoices`, private. Path `<place_id>/<invoice_id>.<ext>`. Storag
 How each is raised:
 | kind | when | by |
 |---|---|---|
-| `missing_entry` | a working day at a daily-reporting place has no `submitted` report by the cut-off time (place's time zone). Resolved automatically when the report arrives | `pg_cron` every 30 minutes |
+| `missing_entry` | a working day at a daily-reporting place has no `submitted` report by the cut-off time (place's time zone). Each run looks at today and the days still inside `correction_window_days` (at least yesterday, at most 14 days), so a day that becomes a working day after the fact is caught while it can still be entered. Resolved automatically when the report arrives | `pg_cron` every 30 minutes |
 | `low_stock` | balance below reorder level. Resolved when back above | on movement write, and nightly |
 | `high_usage` | day's consumption per meal served (or raw, if no meals that day) above factor × mean of the previous 28 working days with data. Needs at least 7 such days, otherwise no alert | on report submit |
 | `invoice_flag` | invoice `flags` not empty | invoice trigger |
