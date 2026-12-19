@@ -3,7 +3,7 @@ import {
   adjustmentRow, balanceRows, withDirection, chainOf, itemLedger, reorderLevel, shiftDay, todayLocal,
   type CategoryRow, type SettingRow,
 } from './stockLedger'
-import { stockDaily, type StockMovementRow } from './sums'
+import { stockDaily, type StockMovementRow } from '../../core/stockSums'
 import type { ItemRow } from './stockDay'
 
 const PLACES = [

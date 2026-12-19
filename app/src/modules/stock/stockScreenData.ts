@@ -3,7 +3,7 @@ import type { LocalStore } from '../../sync/db'
 import { write } from '../../sync/outbox'
 import type { ItemRow } from './stockDay'
 import type { AdjustmentWrite, CategoryRow, SettingRow, UomLabel } from './stockLedger'
-import type { StockMovementRow } from './sums'
+import type { StockMovementRow } from '../../core/stockSums'
 
 // What the stock screens read: the local store for the user's own place,
 // the server for a manager looking at a place that is not theirs. Writes

@@ -328,5 +328,41 @@
     "empty": "No notifications",
     "day": "Day {{day}}",
     "other": "Notification"
+  },
+  "procurement": {
+    "new": "New request",
+    "mine": "My requests",
+    "none": "No requests yet.",
+    "noPlace": "You cannot raise requests at any place.",
+    "place": "Place",
+    "category": "Category",
+    "from": "From",
+    "to": "To",
+    "asOf": "Stock as of {{time}}, from this device.",
+    "lines": "Items",
+    "onHand": "In stock",
+    "dailyUse": "Average use per day (28 days)",
+    "qty": "Quantity wanted: {{item}}",
+    "note": "Note",
+    "noItems": "No items in this category.",
+    "saveDraft": "Save draft",
+    "submit": "Submit",
+    "back": "Back",
+    "withdraw": "Withdraw request",
+    "saved": "Draft saved.",
+    "failed": "Could not save the request.",
+    "problem": {
+      "period": "Choose a period that ends on or after its start.",
+      "quantity": "Quantities must be numbers, zero or more.",
+      "empty": "Enter a quantity for at least one item."
+    },
+    "status": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "sent": "Sent",
+      "closed": "Closed"
+    }
   }
 }

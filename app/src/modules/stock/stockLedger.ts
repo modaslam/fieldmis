@@ -1,5 +1,5 @@
 import type { ItemRow } from './stockDay'
-import { stockBalance, stockDaily, type MovementKind, type StockMovementRow } from './sums'
+import { stockBalance, stockDaily, type MovementKind, type StockMovementRow } from '../../core/stockSums'
 
 // The view model of the stock screens: the balances list, an item's ledger
 // and the adjustment form. Pure functions over rows from the local store or

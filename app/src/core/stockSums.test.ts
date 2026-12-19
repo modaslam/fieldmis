@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { stockBalance, stockDaily, stockUsage, type Grain, type StockMovementRow } from './sums'
+import { stockBalance, stockDaily, stockUsage, type Grain, type StockMovementRow } from './stockSums'
 
 // The same fixture as supabase/tests/014_stock_ledger.test.sql: both sides
 // must give the same answers.
@@ -39,7 +39,7 @@ interface Fixture {
 }
 
 const fixture: Fixture = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../../../../supabase/tests/fixtures/stock-ledger.json'), 'utf8'),
+  readFileSync(resolve(import.meta.dirname, '../../../supabase/tests/fixtures/stock-ledger.json'), 'utf8'),
 )
 const placeName = Object.fromEntries(Object.entries(fixture.places).map(([k, v]) => [v, k]))
 const itemName = Object.fromEntries(Object.entries(fixture.items).map(([k, v]) => [v, k]))

@@ -1,4 +1,4 @@
-import { stockBalance, type StockMovementRow } from './sums'
+import { stockBalance, type StockMovementRow } from '../../core/stockSums'
 
 // The stock part of the day's entry (data model section 4): what was used and
 // what was received on one day at one place, as a form and as stock_movement

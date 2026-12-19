@@ -26,6 +26,8 @@ export const SYNCED_TABLES = [
   'vendor_category',
   'stock_movement',
   'notification',
+  'requisition',
+  'requisition_line',
 ] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
@@ -119,6 +121,11 @@ export function openLocalStore(userId: string): LocalStore {
   // counts the unread ones; the list is newest first.
   db.version(7).stores({
     notification: 'id, created_at, read_at',
+  })
+  // Requisitions and their lines (data model section 5).
+  db.version(8).stores({
+    requisition: 'id, [place_id+status], place_id',
+    requisition_line: 'id, requisition_id',
   })
   return db
 }

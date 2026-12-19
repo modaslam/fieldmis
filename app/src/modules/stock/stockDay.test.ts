@@ -3,7 +3,7 @@ import {
   balanceAfter, dayRows, formFromRows, formToPlan, isValidStock, parseQty, searchItems, suggestedItems,
   vendorChoices, type DayMovementRow, type ItemRow, type StockForm, type VendorRow,
 } from './stockDay'
-import { stockBalance } from './sums'
+import { stockBalance } from '../../core/stockSums'
 
 const K = 'k1'
 const R = 'r1'
