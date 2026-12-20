@@ -1,6 +1,6 @@
 # Tasks
 
-Status: draft, 2026-12-18. 55 tasks in 9 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+Status: draft, 2026-12-18. 56 tasks in 9 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
 ## How to hand one out
 
@@ -27,7 +27,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 - [x] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 ✓ T51 ✓
-- [ ] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓
+- [ ] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56
 
 ---
 
@@ -334,6 +334,16 @@ Found by the owner's review of `docs/design/screens/final/` on 2026-12-20. The P
 **Read:** `docs/design/screens/final/index.md`; `app/e2e/whole-app.spec.ts`; `app/e2e/users.spec.ts`. Depends on T52 to T54.
 **Do:** Two faults in the final screenshots. First, leftovers: tests leave users behind ("E2E Field user" appears three times in the users list). Make the e2e run start from the demo data every time (reset before the run, or each test removes what it made), so a second run leaves the same rows as the first. Second, emptiness: the set was taken on a Sunday, so the dashboard chart, the school list and the stock list say "Nothing in this range". Fix the clock for the screenshot run to a working day in the middle of the demo data, so every screen is shown with figures. Keep one empty-state screenshot per screen that has an empty state, named `-empty`. Retake the whole final set after T52 to T54 and rewrite `index.md`.
 **Done when:** `npm run e2e` run twice in a row leaves the users list identical; the final dashboard screenshots at 390 and 1280 show the chart, the school list and stock with data; no screenshot in the final set shows a test user; `index.md` lists every file in the folder; `npm test` passes.
+
+### T56 Last small things · medium
+**Read:** design §2 and §5 (shell, the day's entry); `docs/design/screens/final/admin-dashboard-390.png` and `chef-daily-390.png`; `app/e2e/whole-app.spec.ts`. Depends on T55.
+**Do:** Five small faults. Check each against the current app first; one that is already fixed needs only a line in the report.
+1. The place name is cut in the phone top bar for a user with several places ("Kitchen · Kitche"). The picker takes the width left after the bell and sign-out, shows the place's name without its level word when the full text does not fit, and ends in an ellipsis only as a last resort. The sync status goes under it, as it does for a one-place user.
+2. The date title on the day's entry wraps to two lines at phone width ("Wednesday, December 16"). Use the short weekday and month from `core/dates.ts` below 480 wide ("Wed, Dec 16"), and the long form above. Add the helper there if it is missing; do not format in the screen.
+3. A final screenshot shows a test's own text ("E2E dashboard screenshots" in the Note box). Text that tests type into records which later appear in screenshots must read like real use, or the record is made without a note.
+4. The demo data gives a kitchen negative cabbage stock. Fix the demo seed so every balance is zero or more on every day of the seeded month (receive before use). Do not change the stock rules.
+5. Every `npm run e2e` rewrites the old per-task screenshots in `docs/design/screens/T42` to `T54`, so the folder always shows changes. Only the whole-app run writes pictures, and only to `final/`; the other specs write nowhere unless an environment variable asks for it (say which in `app/README` or the e2e readme).
+**Done when:** screenshots at 360 and 390 as admin show the place name whole or shortened without a cut word; the day's entry title is one line at 360 and 390 in English and French; a test fails if any demo balance is negative on any seeded day; `npm run e2e` run on a clean checkout leaves `git status` showing changes only under `docs/design/screens/final/`, and a second run leaves none; `npm test` passes.
 
 ---
 
