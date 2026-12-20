@@ -50,6 +50,8 @@ test('a field user corrects yesterday with a reason and a manager sees old and n
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(boxes.first()).toBeEnabled()
     await boxes.nth(0).fill('20')
+    // The reason is asked for in a dialog.
+    await page.getByRole('button', { name: 'Save changes' }).click()
     // The reason is required before the correction can be saved.
     await expect(page.getByRole('button', { name: 'Save correction' })).toBeDisabled()
     await page.getByLabel('Reason for the change').fill('miscounted the first row')
@@ -78,7 +80,7 @@ test('a field user corrects yesterday with a reason and a manager sees old and n
       await expect(mp.getByTestId('day-state')).toContainText('Submitted', { timeout: 30_000 })
       await mp.getByRole('button', { name: 'History' }).click()
       const entries = mp.getByTestId('history-entry')
-      await expect(entries.filter({ hasText: 'miscounted the first row' })).toContainText('17 → 20')
+      await expect(entries.filter({ hasText: 'miscounted the first row' })).toContainText('from 17 to 20')
     } finally {
       await managerContext.close()
     }

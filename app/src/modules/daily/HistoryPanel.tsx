@@ -58,26 +58,26 @@ export default function HistoryPanel({ reportId, places, options, refreshKey }: 
   const show = (kind: Change['kind'], v: string | null) => (v === null ? none : kind === 'status' ? t(`daily.status.${v}`) : v)
   const label = (c: Change) => c.kind === 'count' ? c.place : t(`daily.history.field.${c.kind}`)
 
+  const quiet = 'py-3 text-15 text-ink-2'
   return (
-    <section aria-label={t('daily.history.title')} className="rounded border border-slate-200 p-3">
-      <h2 className="font-semibold">{t('daily.history.title')}</h2>
-      {!online ? <p role="status" className="mt-2 text-slate-600">{t('daily.history.offline')}</p>
-        : state.kind === 'loading' ? <p className="mt-2">{t('layout.loading')}</p>
-        : state.kind === 'failed' ? <p role="alert" className="mt-2 text-red-700">{t('daily.history.failed')}</p>
-        : state.entries.length === 0 ? <p className="mt-2">{t('daily.history.empty')}</p>
+    <section aria-label={t('daily.history.title')} className="border-t border-ink">
+      {!online ? <p className={quiet}>{t('daily.history.offline')}</p>
+        : state.kind === 'loading' ? <p className={quiet}>{t('layout.loading')}</p>
+        : state.kind === 'failed' ? <p role="alert" className="py-3 text-15 text-red">{t('daily.history.failed')}</p>
+        : state.entries.length === 0 ? <p className={quiet}>{t('daily.history.empty')}</p>
         : (
-          <ul className="mt-2 space-y-3">
+          <ul>
             {state.entries.map((e) => (
-              <li key={e.key} data-testid="history-entry" className="text-sm">
-                <p className="font-medium">
+              <li key={e.key} data-testid="history-entry" className="border-b border-rule py-3">
+                <p className="text-14 text-ink-2">
                   {t('daily.history.by', { who: e.actor ?? t('daily.history.someone') })} · {formatDateTime(new Date(e.at), i18n.language)}
                 </p>
-                {e.reason && <p>{t('daily.history.reason', { reason: e.reason })}</p>}
-                <ul className="ml-4 list-disc">
-                  {e.changes.map((c, i) => (
-                    <li key={i}>{t('daily.history.change', { what: label(c), from: show(c.kind, c.from), to: show(c.kind, c.to) })}</li>
-                  ))}
-                </ul>
+                {e.changes.map((c, i) => (
+                  <p key={i} className="text-16 text-ink">
+                    {t('daily.history.change', { what: label(c), from: show(c.kind, c.from), to: show(c.kind, c.to) })}
+                  </p>
+                ))}
+                {e.reason && <p className="pt-1 text-14 text-ink-2">{t('daily.history.reason', { reason: e.reason })}</p>}
               </li>
             ))}
           </ul>

@@ -108,6 +108,20 @@ describe('NumberField', () => {
     render(<Controlled />)
     expect(screen.getByText('kg')).toBeTruthy()
   })
+  it('moves to the next open box on Next (Enter), skipping locked ones, and lets go after the last', async () => {
+    render(
+      <>
+        <NumberField label="A" value="" onChange={() => {}} />
+        <NumberField label="B" value="" onChange={() => {}} disabled />
+        <NumberField label="C" value="" onChange={() => {}} />
+      </>,
+    )
+    screen.getByLabelText('A').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toBe(screen.getByLabelText('C'))
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).not.toBe(screen.getByLabelText('C'))
+  })
   it('can take its label from a row instead', () => {
     render(<Row name="Beans" inputId="beans" trailing={<NumberField id="beans" value="" onChange={() => {}} />} />)
     expect(screen.getByLabelText('Beans').tagName).toBe('INPUT')

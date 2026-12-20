@@ -67,6 +67,12 @@ export function formatDay(day: string, lang: string): string {
   return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 }
 
+/** A day as a screen title: weekday, day and month, such as "Friday 18 December". */
+export function formatDayTitle(day: string, lang: string): string {
+  return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+    .format(new Date(`${day}T00:00:00Z`))
+}
+
 /** A moment, in the place's time zone and the language's order. */
 export function formatDateTime(d: Date, lang: string): string {
   return new Intl.DateTimeFormat(lang, {

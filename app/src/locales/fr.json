@@ -134,7 +134,7 @@
     "total": "Total {{label}}",
     "badNumber": "Saisissez uniquement des nombres entiers.",
     "badDecimal": "Saisissez des nombres avec au plus trois décimales.",
-    "menu": "Menu",
+    "menu": "Au menu",
     "note": "Note",
     "submit": "Soumettre",
     "reason": "Raison de la modification",
@@ -153,7 +153,7 @@
       "someone": "Quelqu'un",
       "by": "{{who}}",
       "reason": "Raison : {{reason}}",
-      "change": "{{what}} : {{from}} → {{to}}",
+      "change": "{{what}} : de {{from}} à {{to}}",
       "field": {
         "status": "État",
         "note": "Note",
@@ -171,7 +171,17 @@
     },
     "notSent": "Pas encore envoyé au serveur",
     "sent": "Envoyé au serveur",
-    "refused": "Le serveur a refusé ce jour"
+    "refused": "Le serveur a refusé ce jour",
+    "of": "sur {{n}}",
+    "groupTotal": "Total",
+    "notEntered_one": "{{count}} non saisie",
+    "notEntered_other": "{{count}} non saisies",
+    "saveChanges": "Enregistrer les changements",
+    "correctTitle": "Corriger une journée envoyée",
+    "correctHelp": "Dites en quelques mots pourquoi les chiffres ont changé. Le motif est gardé avec la modification",
+    "back": "Retour",
+    "future": "Ce jour n’est pas encore arrivé",
+    "toToday": "Aller à aujourd’hui"
   },
   "stock": {
     "note": "Note",
@@ -181,7 +191,7 @@
       "received": "Reçu aujourd'hui",
       "search": "Chercher d'autres articles",
       "usedLabel": "Utilisé : {{item}}",
-      "balanceAfter": "Solde après : {{qty}} {{unit}}",
+      "balanceAfter": "{{qty}} {{unit}} restant après",
       "noItems": "Aucun article pour l'instant. Connectez-vous une fois pour charger la liste.",
       "receiptN": "Article reçu {{n}}",
       "item": "Article",
@@ -192,7 +202,12 @@
       "unitCost": "Coût unitaire (facultatif)",
       "addReceipt": "Ajouter un article reçu",
       "remove": "Retirer",
-      "invalid": "Vérifiez les quantités et les coûts : des nombres avec au plus trois décimales pour la quantité et deux pour le coût."
+      "invalid": "Vérifiez les quantités et les coûts : des nombres avec au plus trois décimales pour la quantité et deux pour le coût.",
+      "title": "Stock",
+      "balanceLow": "{{qty}} {{unit}} restant après, recommander à {{level}}",
+      "addItem": "Ajouter un autre article",
+      "noReceipts": "Rien de reçu pour l’instant",
+      "badCost": "Utilisez un nombre avec au plus deux décimales"
     },
     "balances": "Soldes de stock",
     "category": "Catégorie",
@@ -724,7 +739,9 @@
       "empty": "EmptyState",
       "table": "DataTable",
       "chart": "Thème des graphiques",
-      "photo": "Boutons photo"
+      "photo": "Boutons photo",
+      "dayNav": "DayNav",
+      "foot": "FootBar"
     },
     "submit": "Envoyer la journée",
     "edit": "Modifier",
@@ -812,6 +829,9 @@
     "missing": "manquant",
     "scaleNote": "L'échelle commence à 180",
     "total": "Total",
-    "daysValue": "13 sur 14"
+    "daysValue": "13 sur 14",
+    "pickDate": "Choisir une date",
+    "notEntered": "1 non saisie",
+    "submitDay": "Envoyer la journée"
   }
 }

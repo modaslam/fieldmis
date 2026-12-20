@@ -49,6 +49,7 @@ test('a field user records usage and a receipt offline; the server shows them an
     await page.getByLabel(`Used: ${fx.usage_item}`).fill('3')
 
     // Received today: item, quantity, a vendor typed in, a unit cost.
+    await page.getByRole('tab', { name: 'Received today' }).click()
     await page.getByRole('button', { name: 'Add received item' }).click()
     const receipt = page.getByRole('group', { name: 'Received item 1' })
     await receipt.getByLabel('Item').selectOption({ label: fx.usage_item })
@@ -57,7 +58,8 @@ test('a field user records usage and a receipt offline; the server shows them an
     await receipt.getByLabel('Unit cost (optional)').fill('2.5')
 
     // The balance after, on the device, from the local rows only.
-    await expect(page.getByTestId(`balance-${item!.id}`)).toContainText('Balance after')
+    await page.getByRole('tab', { name: 'Used today' }).click()
+    await expect(page.getByTestId(`balance-${item!.id}`)).toContainText('left after')
     await expect(page.getByTestId('day-state')).toContainText('Draft saved')
     await expect(page.getByTestId('day-state')).toContainText('Not sent to the server yet')
 
@@ -96,7 +98,7 @@ test('a field user records usage and a receipt offline; the server shows them an
 
     // The balance shown on the device is the server's stock_balance.
     const { data: bal } = await server.from('stock_balance').select('qty').eq('place_id', placeId).eq('item_id', item!.id).single()
-    await expect(page.getByTestId(`balance-${item!.id}`)).toContainText(`Balance after: ${Number(bal!.qty)} `)
+    await expect(page.getByTestId(`balance-${item!.id}`)).toHaveText(new RegExp(`^${Number(bal!.qty)} \\S+ left after`))
   } finally {
     await goOnline(context)
     if (reportId) {

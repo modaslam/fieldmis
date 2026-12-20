@@ -7,9 +7,11 @@ import Choice from './Choice'
 import { chartTheme } from './chartTheme'
 import DataTable from './DataTable'
 import DayMark from './DayMark'
+import DayNav from './DayNav'
 import Dialog from './Dialog'
 import EmptyState from './EmptyState'
 import Figure, { FigureStrip } from './Figure'
+import FootBar from './FootBar'
 import IconButton from './IconButton'
 import Notice from './Notice'
 import NumberField from './NumberField'
@@ -190,6 +192,28 @@ export default function Gallery() {
               tabs={[{ id: 'used', label: g('used') }, { id: 'received', label: g('received') }]}>
               <p className="py-4 text-15 text-ink-2">{tab === 'used' ? g('usedPanel') : g('receivedPanel')}</p>
             </Tabs>
+          </div>
+        </Section>
+
+        <Section title={g('part.dayNav')}>
+          <States>
+            <Sample state={s('default')}>
+              <div className="w-80"><DayNav title={g('date')} day="2026-12-17" max="2026-12-18" onChange={noop}
+                labels={{ previous: g('previousDay'), next: g('nextDay'), date: g('pickDate') }} /></div>
+            </Sample>
+            <Sample state={s('disabled')}>
+              <div className="w-80"><DayNav title={g('date')} day="2026-12-18" max="2026-12-18" onChange={noop}
+                labels={{ previous: g('previousDay'), next: g('nextDay'), date: g('pickDate') }} /></div>
+            </Sample>
+          </States>
+        </Section>
+
+        <Section title={g('part.foot')}>
+          <div className="relative px-4 md:px-8">
+            <FootBar figure={<><span className="text-22 font-semibold">{n(201)}</span><span className="text-ink-2"> {g('of', { n: n(248) })}</span></>}
+              sub={g('notEntered')}>
+              <Button variant="primary">{g('submitDay')}</Button>
+            </FootBar>
           </div>
         </Section>
 

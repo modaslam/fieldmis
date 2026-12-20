@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, KeyboardEvent } from 'react'
 import { focusRing, motion } from './styles'
 
 export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'className'> {
@@ -25,15 +25,26 @@ export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
  */
 export default function NumberField({
   value, onChange, label, kind = 'decimal', expected = false, unit, invalid = false,
-  enterKeyHint = 'next', className, ...rest
+  enterKeyHint = 'next', className, onKeyDown, ...rest
 }: NumberFieldProps) {
   const empty = expected && value.trim() === ''
   const border = invalid ? 'border-red' : empty ? 'border-[1.5px] border-ink' : 'border-rule-2'
+  // The phone keyboard's Next key arrives as Enter: go to the next open figure
+  // box on the page, top to bottom; after the last one, let go so the keyboard closes.
+  const next = (e: KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(e)
+    if (e.defaultPrevented || e.key !== 'Enter' || enterKeyHint !== 'next') return
+    e.preventDefault()
+    const boxes = [...document.querySelectorAll<HTMLInputElement>('input[data-number-field]:not(:disabled):not([readonly])')]
+    const after = boxes[boxes.indexOf(e.currentTarget) + 1]
+    if (after) after.focus()
+    else e.currentTarget.blur()
+  }
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
       <input type="text" inputMode={kind === 'int' ? 'numeric' : 'decimal'} enterKeyHint={enterKeyHint} autoComplete="off"
         aria-label={label} aria-invalid={invalid ? true : undefined} data-empty={empty ? 'true' : undefined}
-        value={value} onChange={(e) => onChange(e.target.value)}
+        data-number-field="" value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={next}
         className={`h-11 w-22 rounded-lg border bg-surface px-3 text-right text-20 font-medium text-ink read-only:bg-paper disabled:bg-paper disabled:text-ink-2 ${border} ${motion} ${focusRing}`}
         {...rest} />
       {unit && <span className="min-w-8 text-14 text-ink-2">{unit}</span>}

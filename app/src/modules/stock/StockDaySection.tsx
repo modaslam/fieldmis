@@ -7,6 +7,14 @@ import {
   balanceAfter, dayRows, formFromRows, formToPlan, isValidCost, isValidQty, isValidStock, searchItems,
   suggestedItems, vendorChoices, type ItemRow, type ReceiptForm, type StockForm,
 } from './stockDay'
+import { reorderLevel } from './stockLedger'
+import Button from '../../ui/Button'
+import EmptyState from '../../ui/EmptyState'
+import NumberField from '../../ui/NumberField'
+import Row from '../../ui/Row'
+import Select from '../../ui/Select'
+import Tabs from '../../ui/Tabs'
+import TextField from '../../ui/TextField'
 
 /** What the day's screen keeps to drive this section. */
 export interface StockHandle {
@@ -43,6 +51,8 @@ export default function StockDay(props: StockDayProps) {
   const inputs = useLive(() => readStockInputs(db, placeId), [db, placeId])
   const [edits, setEdits] = useState<StockForm | null>(null)
   const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  const [tab, setTab] = useState('used')
 
   const owned = useMemo(() => (inputs ? dayRows(inputs.movements, placeId, day, reportId) : []), [inputs, placeId, day, reportId])
   const stored = useMemo(() => formFromRows(owned, inputs?.vendors ?? []), [owned, inputs])
@@ -129,111 +139,93 @@ export default function StockDay(props: StockDayProps) {
   const addReceipt = () => change({ ...form, receipts: [...form.receipts, emptyReceipt()] })
   const removeReceipt = (id: string) => change({ ...form, receipts: form.receipts.filter((r) => r.id !== id) })
 
-  const balanceText = (item: ItemRow) =>
-    t('stock.day.balanceAfter', {
-      qty: balanceAfter(inputs.movements, placeId, item.id, day, owned, form),
-      unit: unit(item),
-    })
+  const balanceNote = (item: ItemRow) => {
+    const qty = balanceAfter(inputs.movements, placeId, item.id, day, owned, form)
+    const level = reorderLevel(inputs.settings, item.id, inputs.chain)
+    const low = level !== null && qty < level
+    return {
+      low,
+      text: low
+        ? t('stock.day.balanceLow', { qty, unit: unit(item), level })
+        : t('stock.day.balanceAfter', { qty, unit: unit(item) }),
+    }
+  }
 
   const usedRow = (item: ItemRow) => {
     const text = form.used[item.id] ?? ''
     const bad = !isValidQty(text)
+    const note = balanceNote(item)
     return (
-      <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-        <label htmlFor={`u-${item.id}`} className="min-w-0 flex-1 text-lg">{item.name}</label>
-        <input id={`u-${item.id}`} type="text" inputMode="decimal" value={text} disabled={lock}
-          aria-invalid={bad} aria-label={t('stock.day.usedLabel', { item: item.name })}
-          className={`h-14 w-28 rounded border px-2 text-right text-2xl ${bad ? 'border-red-500' : 'border-slate-300'}`}
-          onChange={(e) => setUsed(item.id, e.target.value)} />
-        <span className="w-12 text-slate-600">{unit(item)}</span>
-        <span data-testid={`balance-${item.id}`} className="w-full text-sm text-slate-600">{balanceText(item)}</span>
-      </li>
+      <Row key={item.id} tall inputId={`u-${item.id}`} name={item.name}
+        sub={<span data-testid={`balance-${item.id}`}>{note.text}</span>} subTone={note.low ? 'amber' : 'faint'}
+        trailing={<NumberField id={`u-${item.id}`} label={t('stock.day.usedLabel', { item: item.name })}
+          value={text} onChange={(v) => setUsed(item.id, v)} disabled={lock} invalid={bad} unit={unit(item)} />} />
     )
   }
 
-  return (
-    <div className="space-y-6">
-      <section aria-labelledby="stock-used">
-        <h2 id="stock-used" className="mb-1 text-lg font-semibold">{t('stock.day.used')}</h2>
-        {inputs.items.length === 0 && <p>{t('stock.day.noItems')}</p>}
-        <ul className="divide-y divide-slate-100 rounded border border-slate-200 px-3">
-          {listed.map(usedRow)}
-        </ul>
-        <label className="mt-2 block">
-          <span className="mb-1 block text-sm">{t('stock.day.search')}</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            className="min-h-12 w-full rounded border border-slate-300 px-2" />
-        </label>
-        {found.length > 0 && <ul className="divide-y divide-slate-100 px-3">{found.map(usedRow)}</ul>}
-      </section>
+  const showSearch = searching || listed.length === 0
+  const activeItems = [...items].filter((i) => (i.active && !i.deleted_at))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
-      <section aria-labelledby="stock-received">
-        <h2 id="stock-received" className="mb-1 text-lg font-semibold">{t('stock.day.received')}</h2>
-        <ul className="space-y-3">
-          {form.receipts.map((r, n) => {
-            const item = itemById.get(r.itemId)
-            const badQty = r.qty.trim() !== '' && !isValidQty(r.qty)
-            const badCost = !isValidCost(r.unitCost)
-            const choices = vendorChoices(inputs.vendors, inputs.vendorCategories, item?.category_id ?? null)
-            const typed = r.vendor.trim().toLowerCase()
-            const isNew = typed !== '' && !inputs.vendors.some((v) => !v.deleted_at && v.name.trim().toLowerCase() === typed)
-            return (
-              <li key={r.id} role="group" aria-label={t('stock.day.receiptN', { n: n + 1 })}
-                className="space-y-2 rounded border border-slate-200 p-3">
-                <label className="block">
-                  <span className="mb-1 block text-sm">{t('stock.day.item')}</span>
-                  <select value={r.itemId} disabled={lock} onChange={(e) => setReceipt(r.id, { itemId: e.target.value })}
-                    className="min-h-12 w-full rounded border border-slate-300 px-2">
+  return (
+    <div className="pt-6">
+      <Tabs label={t('stock.day.title')} value={tab} onChange={setTab}
+        tabs={[{ id: 'used', label: t('stock.day.used') }, { id: 'received', label: t('stock.day.received') }]}>
+        {tab === 'used' ? (
+          <div>
+            {inputs.items.length === 0 && <EmptyState>{t('stock.day.noItems')}</EmptyState>}
+            {listed.map(usedRow)}
+            {showSearch ? (
+              <TextField className="pt-3" type="search" label={t('stock.day.search')} value={query}
+                autoFocus={searching} onChange={(e) => setQuery(e.target.value)} />
+            ) : !lock && (
+              <Button variant="quiet" className="-ml-5 mt-1" onClick={() => setSearching(true)}>{t('stock.day.addItem')}</Button>
+            )}
+            {found.map(usedRow)}
+          </div>
+        ) : (
+          <div>
+            {form.receipts.length === 0 && <EmptyState>{t('stock.day.noReceipts')}</EmptyState>}
+            {form.receipts.map((r, n) => {
+              const item = itemById.get(r.itemId)
+              const badQty = r.qty.trim() !== '' && !isValidQty(r.qty)
+              const badCost = !isValidCost(r.unitCost)
+              const choices = vendorChoices(inputs.vendors, inputs.vendorCategories, item?.category_id ?? null)
+              const typed = r.vendor.trim().toLowerCase()
+              const isNew = typed !== '' && !inputs.vendors.some((v) => !v.deleted_at && v.name.trim().toLowerCase() === typed)
+              const note = item ? balanceNote(item) : null
+              const options = item && !activeItems.includes(item) ? [...activeItems, item] : activeItems
+              return (
+                <div key={r.id} role="group" aria-label={t('stock.day.receiptN', { n: n + 1 })}
+                  className="space-y-3 border-b border-rule pt-4 pb-4">
+                  <Select label={t('stock.day.item')} value={r.itemId} disabled={lock}
+                    onChange={(e) => setReceipt(r.id, { itemId: e.target.value })}>
                     <option value="">{t('stock.day.chooseItem')}</option>
-                    {[...items].filter((i) => i.active && !i.deleted_at || i.id === r.itemId)
-                      .sort((a, b) => a.name.localeCompare(b.name))
-                      .map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-                  </select>
-                </label>
-                <div className="flex items-end gap-2">
-                  <label className="flex-1">
-                    <span className="mb-1 block text-sm">{t('stock.day.qty')}</span>
-                    <input type="text" inputMode="decimal" value={r.qty} disabled={lock} aria-invalid={badQty}
-                      onChange={(e) => setReceipt(r.id, { qty: e.target.value })}
-                      className={`h-14 w-full rounded border px-2 text-right text-2xl ${badQty ? 'border-red-500' : 'border-slate-300'}`} />
-                  </label>
-                  <span className="pb-4 text-slate-600">{unit(item)}</span>
-                </div>
-                <label className="block">
-                  <span className="mb-1 block text-sm">{t('stock.day.vendor')}</span>
-                  <input type="text" list={`vendors-${r.id}`} value={r.vendor} disabled={lock}
-                    onChange={(e) => setReceipt(r.id, { vendor: e.target.value })}
-                    className="min-h-12 w-full rounded border border-slate-300 px-2" />
+                    {options.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                  </Select>
+                  <Row inputId={`q-${r.id}`} name={t('stock.day.qty')}
+                    sub={note ? <span data-testid={`balance-${item!.id}-received`}>{note.text}</span> : undefined}
+                    subTone={note?.low ? 'amber' : 'faint'}
+                    trailing={<NumberField id={`q-${r.id}`} value={r.qty} disabled={lock} invalid={badQty}
+                      unit={unit(item)} onChange={(v) => setReceipt(r.id, { qty: v })} />} />
+                  <TextField label={t('stock.day.vendor')} list={`vendors-${r.id}`} value={r.vendor} disabled={lock}
+                    hint={isNew ? t('stock.day.newVendor') : undefined}
+                    onChange={(e) => setReceipt(r.id, { vendor: e.target.value })} />
                   <datalist id={`vendors-${r.id}`}>
                     {choices.map((v) => <option key={v.id} value={v.name} />)}
                   </datalist>
-                </label>
-                {isNew && <p className="text-sm text-amber-800">{t('stock.day.newVendor')}</p>}
-                <label className="block">
-                  <span className="mb-1 block text-sm">{t('stock.day.unitCost')}</span>
-                  <input type="text" inputMode="decimal" value={r.unitCost} disabled={lock} aria-invalid={badCost}
-                    onChange={(e) => setReceipt(r.id, { unitCost: e.target.value })}
-                    className={`min-h-12 w-full rounded border px-2 ${badCost ? 'border-red-500' : 'border-slate-300'}`} />
-                </label>
-                {item && <p data-testid={`balance-${item.id}-received`} className="text-sm text-slate-600">{balanceText(item)}</p>}
-                {!lock && (
-                  <button type="button" onClick={() => removeReceipt(r.id)}
-                    className="min-h-12 w-full rounded border border-slate-300">
-                    {t('stock.day.remove')}
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {!lock && (
-          <button type="button" onClick={addReceipt}
-            className="mt-2 min-h-14 w-full rounded border border-teal-700 text-lg font-semibold text-teal-800">
-            {t('stock.day.addReceipt')}
-          </button>
+                  <TextField label={t('stock.day.unitCost')} inputMode="decimal" value={r.unitCost} disabled={lock}
+                    error={badCost ? t('stock.day.badCost') : undefined}
+                    onChange={(e) => setReceipt(r.id, { unitCost: e.target.value })} />
+                  {!lock && <Button variant="danger" onClick={() => removeReceipt(r.id)}>{t('stock.day.remove')}</Button>}
+                </div>
+              )
+            })}
+            {!lock && <Button className="mt-4 w-full" onClick={addReceipt}>{t('stock.day.addReceipt')}</Button>}
+          </div>
         )}
-      </section>
-      {invalid && <p role="alert" className="text-red-700">{t('stock.day.invalid')}</p>}
+      </Tabs>
+      {invalid && <p role="alert" className="pt-3 text-14 text-red">{t('stock.day.invalid')}</p>}
     </div>
   )
 }

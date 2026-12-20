@@ -6,7 +6,7 @@ import type { LocalStore } from '../../sync/db'
 import { localSetting } from '../../sync/keyTables'
 import { localStoreFor } from '../../sync/localStore'
 import {
-  buildGroups, formToRows, grandTotal, groupTotal, isValidEntry, shiftDay, todayLocal,
+  buildGroups, formToRows, grandTotal, groupTotal, isValidEntry, todayLocal,
   type DayForm, type Metric,
 } from './dailyForm'
 import {
@@ -17,6 +17,20 @@ import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
 import HistoryPanel from './HistoryPanel'
 import DayList from './DayList'
 import { useLive } from '../../core/useLive'
+import { formatDayTitle, formatNumber } from '../../core/placeSettings'
+import Button from '../../ui/Button'
+import Choice from '../../ui/Choice'
+import DayNav from '../../ui/DayNav'
+import Dialog from '../../ui/Dialog'
+import EmptyState from '../../ui/EmptyState'
+import FootBar from '../../ui/FootBar'
+import Notice from '../../ui/Notice'
+import NumberField from '../../ui/NumberField'
+import Row from '../../ui/Row'
+import Section from '../../ui/Section'
+import StatusDot, { type StatusTone } from '../../ui/StatusDot'
+import TextArea from '../../ui/TextArea'
+import TotalRow from '../../ui/TotalRow'
 
 /** The correction window, from the local copy of app_setting. */
 function useCorrectionWindow(db: LocalStore): number {
@@ -68,41 +82,39 @@ function formFromRows(rows: DayRows | undefined, metric: Metric | null | undefin
 }
 
 function DailyEntry({ db, reportPlaceId, renderStock, initialDay }: { db: LocalStore; reportPlaceId: string; renderStock?: RenderSlot; initialDay?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [day, setDay] = useState(initialDay ?? todayLocal())
   const [showDays, setShowDays] = useState(false)
   const today = todayLocal()
   const metric = useLive(() => readMetric(db), [db])
 
   return (
-    <section className="mx-auto max-w-2xl p-3">
-      <div className="flex items-center justify-between gap-2">
-        <button type="button" className="min-h-12 min-w-12 rounded border border-slate-300 text-xl"
-          aria-label={t('daily.previousDay')} onClick={() => setDay(shiftDay(day, -1))}>‹</button>
-        <input type="date" aria-label={t('daily.date')} value={day} max={today}
-          className="min-h-12 flex-1 rounded border border-slate-300 px-2 text-center text-lg"
-          onChange={(e) => { if (e.target.value && e.target.value <= today) setDay(e.target.value) }} />
-        <button type="button" className="min-h-12 min-w-12 rounded border border-slate-300 text-xl disabled:opacity-40"
-          aria-label={t('daily.nextDay')} disabled={day >= today} onClick={() => setDay(shiftDay(day, 1))}>›</button>
-      </div>
-      <button type="button" aria-expanded={showDays} onClick={() => setShowDays((v) => !v)}
-        className="mt-2 min-h-12 w-full rounded border border-slate-300">
-        {t('daily.days.show')}
-      </button>
-      {showDays && (
-        <div className="mt-2">
-          <DayList db={db} reportPlaceId={reportPlaceId} onOpen={(d) => { setDay(d); setShowDays(false) }} />
-        </div>
-      )}
-      {metric === undefined ? <p className="mt-4">{t('layout.loading')}</p>
-        : metric === null ? <p className="mt-4">{t('daily.noMetric')}</p>
-        : <DayBody key={day} db={db} reportPlaceId={reportPlaceId} day={day} metric={metric} renderStock={renderStock} />}
+    <section className="mx-auto w-full max-w-2xl px-4 md:px-8">
+      <DayNav title={formatDayTitle(day, i18n.language)} day={day} max={today} onChange={setDay}
+        labels={{ previous: t('daily.previousDay'), next: t('daily.nextDay'), date: t('daily.date') }} />
+      {metric === undefined ? <p className="py-4 text-16 text-ink-2">{t('layout.loading')}</p>
+        : metric === null ? <EmptyState>{t('daily.noMetric')}</EmptyState>
+        : <DayBody key={day} db={db} reportPlaceId={reportPlaceId} day={day} metric={metric} renderStock={renderStock}
+            onToday={() => setDay(today)}
+            pastDays={(
+              <div className="pt-4">
+                <Button variant="quiet" className="-ml-5" aria-expanded={showDays} onClick={() => setShowDays((v) => !v)}>
+                  {t('daily.days.show')}
+                </Button>
+                {showDays && <DayList db={db} reportPlaceId={reportPlaceId} onOpen={(d) => { setDay(d); setShowDays(false) }} />}
+              </div>
+            )} />}
     </section>
   )
 }
 
-function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalStore; reportPlaceId: string; day: string; metric: Metric; renderStock?: RenderSlot }) {
-  const { t } = useTranslation()
+function DayBody({ db, reportPlaceId, day, metric, renderStock, onToday, pastDays }: {
+  db: LocalStore; reportPlaceId: string; day: string; metric: Metric; renderStock?: RenderSlot
+  onToday(): void
+  /** The list of past days, at the foot of the page. */
+  pastDays: ReactNode
+}) {
+  const { t, i18n } = useTranslation()
   const mayEnter = useCan('daily.enter', reportPlaceId)
   const mayCorrect = useCan('daily.correct', reportPlaceId)
   const windowDays = useCorrectionWindow(db)
@@ -110,6 +122,7 @@ function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalSto
   const canEdit = refusal === null
   const [editing, setEditing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [asking, setAsking] = useState(false)
   const layout = useLive(() => readLayout(db), [db])
   const rows = useLive(() => readDay(db, reportPlaceId, day), [db, reportPlaceId, day])
   const sent = useLive(async () => unsentFor(db, await readDay(db, reportPlaceId, day)), [db, reportPlaceId, day])
@@ -124,7 +137,6 @@ function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalSto
   const [stockState, setStockState] = useState({ dirty: false, invalid: false })
   const [stockKey, setStockKey] = useState(0)
   const onHandle = useCallback((h: DaySlotHandle | null) => { stock.current = h }, [])
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const form = edits ?? formFromRows(rows, metric)
   const stored: StoredReport | null = rows?.report ?? null
   const submitted = stored?.status === 'submitted'
@@ -205,6 +217,7 @@ function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalSto
     await save('submitted', reason.trim())
     await stock.current?.flush(reason.trim())
     setReason('')
+    setAsking(false)
     setEdits(null)
     setStockKey((k) => k + 1)
     setEditing(false)
@@ -224,56 +237,55 @@ function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalSto
     ...form,
     menuOptionIds: form.menuOptionIds.includes(id) ? form.menuOptionIds.filter((x) => x !== id) : [...form.menuOptionIds, id],
   })
-  const toggleGroup = (id: string) => setCollapsed((s) => {
-    const n = new Set(s)
-    if (n.has(id)) n.delete(id); else n.add(id)
-    return n
-  })
 
-  if (!layout || !rows) return <p className="mt-4">{t('layout.loading')}</p>
+  if (!layout || !rows) return <p className="py-4 text-16 text-ink-2">{t('layout.loading')}</p>
+  const today = todayLocal()
+  if (day > today) {
+    return <><EmptyState action={{ label: t('daily.toToday'), onClick: onToday }}>{t('daily.future')}</EmptyState>{pastDays}</>
+  }
   const lock = !canEdit || (submitted && !editing)
+  const num = (n: number) => formatNumber(n, i18n.language)
+  const targetOf = (rs: { target: number | null }[]) => {
+    const known = rs.filter((r) => r.target !== null)
+    return known.length === 0 ? null : known.reduce((sum, r) => sum + (r.target ?? 0), 0)
+  }
+  const allRows = groups.flatMap((g) => g.rows)
+  const allTarget = targetOf(allRows)
+  const missing = allRows.filter((r) => (form.values[r.placeId] ?? '').trim() === '').length
 
   return (
-    <div className="mt-3 space-y-4">
+    <div>
       <DayState status={stored?.status ?? null} pending={sent?.pending ?? 0} rejected={sent?.rejected ?? 0} />
+      {refusal && (
+        <div data-testid="edit-refusal" className="pt-3">
+          <Notice tone="amber">{refusal === 'window' ? t('daily.outsideWindow', { days: windowDays }) : t('daily.noPermission')}</Notice>
+        </div>
+      )}
 
-      {groups.length === 0 && <p>{t('daily.nothingSupplied')}</p>}
+      {groups.length === 0 && <EmptyState>{t('daily.nothingSupplied')}</EmptyState>}
       {groups.map((g) => {
-        const open = !collapsed.has(g.id)
+        const target = targetOf(g.rows)
         return (
-          <div key={g.id} role="group" aria-label={g.name} className="rounded border border-slate-200">
-            <button type="button" aria-expanded={open} onClick={() => toggleGroup(g.id)}
-              className="flex min-h-12 w-full items-center justify-between px-3 text-left font-semibold">
-              <span>{g.name}</span>
-              <span className="text-slate-600">{groupTotal(g, form.values, metric.value_kind)}</span>
-            </button>
-            {open && (
-              <ul className="divide-y divide-slate-100 px-3">
-                {g.rows.map((r) => {
-                  const text = form.values[r.placeId] ?? ''
-                  const bad = !isValidEntry(text, metric.value_kind)
-                  return (
-                    <li key={r.placeId} className="flex items-center justify-between gap-3 py-2">
-                      <label htmlFor={`c-${r.placeId}`} className="flex-1 text-lg">{r.name}</label>
-                      {r.target !== null && <span className="text-slate-400" title={t('daily.target')}>{r.target}</span>}
-                      <input id={`c-${r.placeId}`} type="text" inputMode={metric.value_kind === 'int' ? 'numeric' : 'decimal'}
-                        value={text} disabled={lock} aria-invalid={bad} aria-label={`${g.name} ${r.name}`}
-                        className={`h-14 w-28 rounded border px-2 text-right text-2xl ${bad ? 'border-red-500' : 'border-slate-300'}`}
-                        onChange={(e) => setValue(r.placeId, e.target.value)} />
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+          <div key={g.id} role="group" aria-label={g.name}>
+            <Section title={g.name}>
+              {g.rows.map((r) => {
+                const text = form.values[r.placeId] ?? ''
+                const bad = !isValidEntry(text, metric.value_kind)
+                return (
+                  <Row key={r.placeId} tall inputId={`c-${r.placeId}`} name={r.name}
+                    note={r.target !== null ? t('daily.of', { n: num(r.target) }) : undefined}
+                    trailing={<NumberField id={`c-${r.placeId}`} label={`${g.name} ${r.name}`} kind={metric.value_kind === 'int' ? 'int' : 'decimal'}
+                      value={text} disabled={lock} invalid={bad} expected={!lock} onChange={(v) => setValue(r.placeId, v)} />} />
+                )
+              })}
+              <TotalRow alignWithField label={t('daily.groupTotal')}
+                note={target !== null ? t('daily.of', { n: num(target) }) : undefined}
+                figure={groupTotal(g, form.values, metric.value_kind)} />
+            </Section>
           </div>
         )
       })}
-
-      <p className="flex items-center justify-between text-xl font-semibold">
-        <span>{t('daily.total', { label: metric.label })}</span>
-        <span data-testid="grand-total">{grandTotal(groups, form.values, metric.value_kind)}</span>
-      </p>
-      {invalid && <p role="alert" className="text-red-700">{t(metric.value_kind === 'int' ? 'daily.badNumber' : 'daily.badDecimal')}</p>}
+      {invalid && <p role="alert" className="pt-3 text-14 text-red">{t(metric.value_kind === 'int' ? 'daily.badNumber' : 'daily.badDecimal')}</p>}
 
       {renderStock && (
         <div key={stockKey}>
@@ -287,76 +299,63 @@ function DayBody({ db, reportPlaceId, day, metric, renderStock }: { db: LocalSto
       )}
 
       {options.length > 0 && (
-        <div>
-          <p className="mb-1 font-medium">{t('daily.menu')}</p>
+        <div className="pt-6">
+          <h2 className="pb-2 text-16 font-semibold text-ink">{t('daily.menu')}</h2>
           <div className="flex flex-wrap gap-2">
-            {options.map((o) => {
-              const on = form.menuOptionIds.includes(o.id)
-              return (
-                <button key={o.id} type="button" aria-pressed={on} disabled={lock} onClick={() => toggleOption(o.id)}
-                  className={`min-h-12 rounded-full border px-4 ${on ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300'}`}>
-                  {o.name}
-                </button>
-              )
-            })}
+            {options.map((o) => (
+              <Choice key={o.id} label={o.name} on={form.menuOptionIds.includes(o.id)} disabled={lock}
+                onChange={() => toggleOption(o.id)} />
+            ))}
           </div>
         </div>
       )}
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{t('daily.note')}</span>
-        <textarea value={form.note} disabled={lock} rows={2} className="w-full rounded border border-slate-300 p-2"
-          onChange={(e) => change({ ...form, note: e.target.value })} />
-      </label>
-
-      {!lock && !submitted && (
-        <button type="button" disabled={invalid || groups.length === 0} onClick={() => void submit()}
-          className="min-h-14 w-full rounded bg-teal-700 text-lg font-semibold text-white disabled:opacity-40">
-          {t('daily.submit')}
-        </button>
-      )}
-      {refusal && (
-        <p role="note" data-testid="edit-refusal" className="rounded bg-amber-50 p-2 text-amber-900">
-          {refusal === 'window' ? t('daily.outsideWindow', { days: windowDays }) : t('daily.noPermission')}
-        </p>
-      )}
-      {canEdit && submitted && !editing && (
-        <button type="button" onClick={() => setEditing(true)}
-          className="min-h-14 w-full rounded border border-teal-700 text-lg font-semibold text-teal-800">
-          {t('daily.edit')}
-        </button>
-      )}
-      {canEdit && submitted && editing && (
-        <div className="space-y-2">
-          <label className="block">
-            <span className="mb-1 block font-medium">{t('daily.reason')}</span>
-            <input type="text" value={reason} onChange={(e) => setReason(e.target.value)}
-              className="min-h-12 w-full rounded border border-slate-300 px-2" />
-          </label>
-          <button type="button" disabled={invalid || !(edits || stockState.dirty) || reason.trim() === ''} onClick={() => void correct()}
-            className="min-h-14 w-full rounded bg-teal-700 text-lg font-semibold text-white disabled:opacity-40">
-            {t('daily.saveCorrection')}
-          </button>
-          <button type="button" onClick={cancelEdit} className="min-h-12 w-full rounded border border-slate-300">
-            {t('daily.cancelEdit')}
-          </button>
-        </div>
-      )}
+      <TextArea className="pt-6" label={t('daily.note')} value={form.note} disabled={lock} rows={2}
+        onChange={(e) => change({ ...form, note: e.target.value })} />
 
       {stored && submitted && (
-        <div>
-          <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}
-            className="min-h-12 w-full rounded border border-slate-300">
+        <div className="pt-4">
+          <Button variant="quiet" className="-ml-5" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
             {t('daily.history.show')}
-          </button>
+          </Button>
           {showHistory && (
-            <div className="mt-2">
-              <HistoryPanel reportId={stored.id} places={layout.places} options={layout.options}
-                refreshKey={String(sent?.pending ?? 0)} />
-            </div>
+            <HistoryPanel reportId={stored.id} places={layout.places} options={layout.options}
+              refreshKey={String(sent?.pending ?? 0)} />
           )}
         </div>
       )}
+      {pastDays}
+
+      <FootBar
+        figure={<><span data-testid="grand-total" className="text-22 font-semibold">{grandTotal(groups, form.values, metric.value_kind)}</span>
+          {allTarget !== null && <span className="text-ink-2"> {t('daily.of', { n: num(allTarget) })}</span>}</>}
+        sub={missing > 0 && !lock ? `${metric.label} · ${t('daily.notEntered', { count: missing })}` : metric.label}>
+        {!lock && !submitted && (
+          <Button variant="primary" disabled={invalid || groups.length === 0} onClick={() => void submit()}>{t('daily.submit')}</Button>
+        )}
+        {canEdit && submitted && !editing && <Button onClick={() => setEditing(true)}>{t('daily.edit')}</Button>}
+        {canEdit && submitted && editing && (
+          <>
+            <Button onClick={cancelEdit}>{t('daily.cancelEdit')}</Button>
+            <Button variant="primary" disabled={invalid || !(edits || stockState.dirty)} onClick={() => setAsking(true)}>
+              {t('daily.saveChanges')}
+            </Button>
+          </>
+        )}
+      </FootBar>
+
+      <Dialog open={asking} onClose={() => setAsking(false)} title={t('daily.correctTitle')}
+        actions={(
+          <>
+            <Button onClick={() => setAsking(false)}>{t('daily.back')}</Button>
+            <Button variant="primary" disabled={invalid || reason.trim() === ''} onClick={() => void correct()}>
+              {t('daily.saveCorrection')}
+            </Button>
+          </>
+        )}>
+        <p className="pb-4 text-15 text-ink-2">{t('daily.correctHelp')}</p>
+        <TextArea label={t('daily.reason')} value={reason} rows={2} onChange={(e) => setReason(e.target.value)} />
+      </Dialog>
     </div>
   )
 }
@@ -376,10 +375,12 @@ function DayState({ status, pending, rejected }: { status: 'draft' | 'submitted'
     : rejected > 0 ? t('daily.refused')
     : pending > 0 ? t('daily.notSent')
     : t('daily.sent')
+  const tone: StatusTone | null = status === null ? null : rejected > 0 ? 'red' : pending > 0 ? 'amber' : 'accent'
   return (
-    <p data-testid="day-state" className="flex flex-wrap gap-x-3 text-sm text-slate-700">
+    <p data-testid="day-state" className="flex flex-wrap items-center justify-center gap-x-1.5 pb-1 text-14 text-ink-2">
+      {tone && <StatusDot tone={tone} />}
       <span>{t(`daily.status.${status ?? 'none'}`)}</span>
-      {sentText && <span>{sentText}</span>}
+      {sentText && <><span aria-hidden="true">·</span><span>{sentText}</span></>}
     </p>
   )
 }

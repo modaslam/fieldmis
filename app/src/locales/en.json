@@ -134,7 +134,7 @@
     "total": "Total {{label}}",
     "badNumber": "Enter whole numbers only.",
     "badDecimal": "Enter numbers with at most three decimal places.",
-    "menu": "Menu",
+    "menu": "On the menu",
     "note": "Note",
     "submit": "Submit",
     "reason": "Reason for the change",
@@ -153,7 +153,7 @@
       "someone": "Someone",
       "by": "{{who}}",
       "reason": "Reason: {{reason}}",
-      "change": "{{what}}: {{from}} → {{to}}",
+      "change": "{{what}}: from {{from}} to {{to}}",
       "field": {
         "status": "State",
         "note": "Note",
@@ -171,7 +171,17 @@
     },
     "notSent": "Not sent to the server yet",
     "sent": "Sent to the server",
-    "refused": "The server refused this day"
+    "refused": "The server refused this day",
+    "of": "of {{n}}",
+    "groupTotal": "Total",
+    "notEntered_one": "{{count}} not entered",
+    "notEntered_other": "{{count}} not entered",
+    "saveChanges": "Save changes",
+    "correctTitle": "Correct a submitted day",
+    "correctHelp": "Say briefly why the figures changed. The reason is kept with the change",
+    "back": "Back",
+    "future": "This day has not come yet",
+    "toToday": "Go to today"
   },
   "stock": {
     "note": "Note",
@@ -181,7 +191,7 @@
       "received": "Received today",
       "search": "Search other items",
       "usedLabel": "Used: {{item}}",
-      "balanceAfter": "Balance after: {{qty}} {{unit}}",
+      "balanceAfter": "{{qty}} {{unit}} left after",
       "noItems": "No items yet. Connect once to load the list.",
       "receiptN": "Received item {{n}}",
       "item": "Item",
@@ -192,7 +202,12 @@
       "unitCost": "Unit cost (optional)",
       "addReceipt": "Add received item",
       "remove": "Remove",
-      "invalid": "Check the quantities and costs: numbers with at most three decimal places for quantity and two for cost."
+      "invalid": "Check the quantities and costs: numbers with at most three decimal places for quantity and two for cost.",
+      "title": "Stock",
+      "balanceLow": "{{qty}} {{unit}} left after, reorder at {{level}}",
+      "addItem": "Add another item",
+      "noReceipts": "Nothing received yet",
+      "badCost": "Use a number with at most two decimal places"
     },
     "balances": "Stock balances",
     "category": "Category",
@@ -724,7 +739,9 @@
       "empty": "EmptyState",
       "table": "DataTable",
       "chart": "Chart theme",
-      "photo": "Photo buttons"
+      "photo": "Photo buttons",
+      "dayNav": "DayNav",
+      "foot": "FootBar"
     },
     "submit": "Submit day",
     "edit": "Edit",
@@ -812,6 +829,9 @@
     "missing": "missing",
     "scaleNote": "Scale starts at 180",
     "total": "Total",
-    "daysValue": "13 of 14"
+    "daysValue": "13 of 14",
+    "pickDate": "Pick a date",
+    "notEntered": "1 not entered",
+    "submitDay": "Submit day"
   }
 }

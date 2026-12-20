@@ -1,5 +1,6 @@
 import type { LocalStore } from '../../sync/db'
 import { write } from '../../sync/outbox'
+import { chainOf, type PlaceNode, type SettingRow } from './stockLedger'
 import type {
   DayMovementRow, ItemRow, StockPlan, VendorCategoryRow, VendorRow,
 } from './stockDay'
@@ -18,20 +19,26 @@ export interface StockInputs {
   movements: DayMovementRow[]
   /** The place above the one that holds stock: where a new vendor goes. */
   vendorPlaceId: string | null
+  /** Reorder levels, and the place with each place above it, for the low-stock note. */
+  settings: SettingRow[]
+  chain: string[]
 }
 
 export async function readStockInputs(db: LocalStore, placeId: string): Promise<StockInputs> {
-  const [items, uoms, vendors, vendorCategories, movements, place] = await Promise.all([
+  const [items, uoms, vendors, vendorCategories, movements, place, settings, places] = await Promise.all([
     db.table('item').toArray(),
     db.table('uom').toArray(),
     db.table('vendor').toArray(),
     db.table('vendor_category').toArray(),
     db.table('stock_movement').where('[place_id+item_id]').between([placeId, ''], [placeId, '\uffff']).toArray(),
     db.table('place').get(placeId),
+    db.table('item_place_setting').toArray() as Promise<SettingRow[]>,
+    db.table('place').toArray() as Promise<PlaceNode[]>,
   ])
   return {
     items, uoms, vendors, vendorCategories, movements,
     vendorPlaceId: (place as { parent_id: string | null } | undefined)?.parent_id ?? null,
+    settings, chain: chainOf(placeId, places),
   }
 }
 
