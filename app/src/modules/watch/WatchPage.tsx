@@ -167,7 +167,7 @@ export default function WatchPage() {
     setRange((r) => ({ ...r, ...patch }))
   }
 
-  if (visible.length === 0) return <p className="px-4 py-4 text-16 text-ink-2 md:px-8">{t('layout.nothing')}</p>
+  if (visible.length === 0) return <p className="py-4 text-16 text-ink-2">{t('layout.nothing')}</p>
 
   const num = (n: number) => formatNumber(n, lang)
   const pct = (n: number) => formatNumber(n / 100, lang, { style: 'percent', maximumFractionDigits: 0 })
@@ -247,7 +247,7 @@ export default function WatchPage() {
   const failed = <p role="alert" className="py-4 text-15 text-red">{t('watch.failed')}</p>
 
   return (
-    <div className="px-4 pb-10 md:px-8">
+    <div className="pb-10">
       <PageHeader title={periodTitle(preset, range, lang)}
         subtitle={[placeId ? name(placeId) : t('watch.allPlaces'), ...counts].join(' · ')}
         actions={filters} />

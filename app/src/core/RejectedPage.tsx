@@ -15,7 +15,7 @@ export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: (
   const { t, i18n } = useTranslation()
   const rows = useRejected(db, listRejected)
   return (
-    <section className="px-4 pb-8 md:px-8">
+    <section className="pb-8">
       <PageHeader title={t('sync.rejectedTitle')} back={{ label: t('sync.back'), onClick: onBack }} />
       {rows.length === 0 ? (
         <EmptyState>{t('sync.noRejected')}</EmptyState>

@@ -158,7 +158,7 @@ function Decision({ db, request, category, place, onDone }: {
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  if (lineRows === undefined || itemRows === undefined) return <p className="p-4">{t('layout.loading')}</p>
+  if (lineRows === undefined || itemRows === undefined) return <p className="py-4">{t('layout.loading')}</p>
   const quantities: Record<string, string> = {}
   for (const l of lines) quantities[l.id] = typed[l.id] ?? String(l.approved)
 

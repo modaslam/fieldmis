@@ -24,7 +24,7 @@ export default function AdminPage() {
   const [chosen, setChosen] = useState('')
   const current = tabs.find((x) => x.key === chosen) ?? tabs[0]
   return (
-    <section className="p-4">
+    <section className="py-4">
       <h2 className="text-xl font-semibold">{t('nav.admin')}</h2>
       {tabs.length > 1 && (
         <div role="tablist" className="mt-3 flex gap-2">
@@ -82,8 +82,8 @@ function UsersPanel() {
     await done(r, t(`admin.done.${action}`))
   }
 
-  if (query.isError) return <p role="alert" className="p-4">{t('admin.loadFailed')}</p>
-  if (!users) return <p className="p-4">{t('layout.loading')}</p>
+  if (query.isError) return <p role="alert" className="py-4">{t('admin.loadFailed')}</p>
+  if (!users) return <p className="py-4">{t('layout.loading')}</p>
 
   return (
     <section>

@@ -30,7 +30,7 @@ export default function InvoiceForm({ db, placeId, onDone }: { db: LocalStore; p
     return { vendors, items, places, requisitions, categories }
   }, [db, placeId])
 
-  if (!data) return <p className="p-4">{t('layout.loading')}</p>
+  if (!data) return <p className="py-4">{t('layout.loading')}</p>
   return <FormBody db={db} placeId={placeId} data={data} onDone={onDone} />
 }
 

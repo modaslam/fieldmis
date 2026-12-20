@@ -141,11 +141,12 @@ export default function Layout() {
         </header>
         {/* The store app updates through the store: no service worker there. */}
         {!isNativeApp() && <UpdatePrompt />}
-        <main className="flex-1">
+        {/* The page edge (design section 2): 16 on phones, 32 on wide screens, once for every screen. */}
+        <main className="flex-1 px-4 md:px-8">
           {showRejected && db ? <RejectedPage db={db} onBack={() => setShowRejected(false)} />
             : blocked ? <UpdateRequired status={status} />
-            : !ready ? <p className="p-4 text-16 text-ink-2">{t('layout.loading')}</p>
-            : current ? pages[current.key] : <p className="p-4 text-16 text-ink-2">{t('layout.nothing')}</p>}
+            : !ready ? <p className="py-4 text-16 text-ink-2">{t('layout.loading')}</p>
+            : current ? pages[current.key] : <p className="py-4 text-16 text-ink-2">{t('layout.nothing')}</p>}
         </main>
       </div>
       {!blocked && <nav aria-label={t('layout.menu')}

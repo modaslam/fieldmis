@@ -25,8 +25,8 @@ export default function ItemsPanel() {
   const query = useQuery({ queryKey: ['admin', 'items'], queryFn: () => loadItems(supabase), staleTime: 0 })
   const data = query.data
 
-  if (query.isError) return <p role="alert" className="p-4">{t('admin.items.loadFailed')}</p>
-  if (!data) return <p className="p-4">{t('layout.loading')}</p>
+  if (query.isError) return <p role="alert" className="py-4">{t('admin.items.loadFailed')}</p>
+  if (!data) return <p className="py-4">{t('layout.loading')}</p>
 
   const reload = () => query.refetch()
   const errorText = (code: string) => t(`admin.error.${code}`, { defaultValue: '' }) || t('admin.error.refused')

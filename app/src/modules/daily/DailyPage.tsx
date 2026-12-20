@@ -66,7 +66,7 @@ export default function DailyPage({ renderStock, initialDay }: { renderStock?: R
   const { session } = useAuth()
   const { place } = useAccess()
   const db = session ? localStoreFor(session.user.id) : null
-  if (!db || !place) return <p className="p-4">{t('layout.nothing')}</p>
+  if (!db || !place) return <p className="py-4">{t('layout.nothing')}</p>
   return <DailyEntry key={place.id} db={db} reportPlaceId={place.id} renderStock={renderStock} initialDay={initialDay} />
 }
 
@@ -89,7 +89,7 @@ function DailyEntry({ db, reportPlaceId, renderStock, initialDay }: { db: LocalS
   const metric = useLive(() => readMetric(db), [db])
 
   return (
-    <section className="mx-auto w-full max-w-2xl px-4 md:px-8">
+    <section className="mx-auto w-full max-w-2xl">
       <DayNav title={formatDayTitle(day, i18n.language)} day={day} max={today} onChange={setDay}
         labels={{ previous: t('daily.previousDay'), next: t('daily.nextDay'), date: t('daily.date') }} />
       {metric === undefined ? <p className="py-4 text-16 text-ink-2">{t('layout.loading')}</p>

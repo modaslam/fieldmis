@@ -79,7 +79,7 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
     queryFn: () => api.entryCalendar(supabase, { places: placeIds, from, to }),
   })
 
-  if (reportPlaces.length === 0) return <p className="p-4">{t('layout.nothing')}</p>
+  if (reportPlaces.length === 0) return <p className="py-4">{t('layout.nothing')}</p>
 
   const rows = cal.data ?? []
   const month = new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }).format(new Date(ym.year, ym.month - 1, 1))
@@ -91,7 +91,7 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
   const nameOf = (id: string) => reportPlaces.find((p) => p.id === id)?.name ?? ''
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-4 py-4">
       <h1 className="text-xl font-semibold">{t('calendar.title')}</h1>
       <div className="flex flex-wrap items-end gap-3">
         {!showAll && (

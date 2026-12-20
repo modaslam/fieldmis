@@ -20,7 +20,7 @@ export default function ProcurementPage() {
   const { t } = useTranslation()
   const { session } = useAuth()
   const db = session ? localStoreFor(session.user.id) : null
-  if (!db || !session) return <p className="p-4">{t('layout.nothing')}</p>
+  if (!db || !session) return <p className="py-4">{t('layout.nothing')}</p>
   return <Requisitions db={db} userId={session.user.id} />
 }
 
@@ -48,8 +48,8 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
   )
   const categories = useLive(() => db.table('item_category').toArray() as Promise<CategoryRow[]>, [db])
 
-  if (localTypes === undefined) return <p className="p-4">{t('layout.loading')}</p>
-  if (!place && !canApprove && !canInvoice) return <p className="p-4">{t('procurement.noPlace')}</p>
+  if (localTypes === undefined) return <p className="py-4">{t('layout.loading')}</p>
+  if (!place && !canApprove && !canInvoice) return <p className="py-4">{t('procurement.noPlace')}</p>
   if (!place) {
     return (
       <section className="mx-auto max-w-2xl p-3">

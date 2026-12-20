@@ -39,7 +39,7 @@ export default function AlertsPage() {
   })
 
   return (
-    <section className="p-4">
+    <section className="py-4">
       <h1 className="text-xl font-semibold">{t('alerts.title')}</h1>
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
         <label className="flex flex-col">

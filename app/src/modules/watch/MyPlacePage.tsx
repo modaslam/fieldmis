@@ -45,9 +45,9 @@ export default function MyPlacePage() {
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [access, top])
 
-  if (metric.isError || levels.isError) return <p className="p-4" role="alert">{t('watch.failed')}</p>
-  if (metric.isPending || levels.isPending) return <p className="p-4">…</p>
-  if (!metric.data || !child || places.length === 0) return <p className="p-4">{t('mine.none', { type: top?.label ?? '' })}</p>
+  if (metric.isError || levels.isError) return <p className="py-4" role="alert">{t('watch.failed')}</p>
+  if (metric.isPending || levels.isPending) return <p className="py-4">…</p>
+  if (!metric.data || !child || places.length === 0) return <p className="py-4">{t('mine.none', { type: top?.label ?? '' })}</p>
 
   return (
     <>

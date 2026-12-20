@@ -41,7 +41,7 @@ export default function RequisitionForm({ db, placeId, editId, onDone }: Props) 
     return { items, categories, uoms, movements, existing, lines, prices, places }
   }, [db, placeId, editId])
 
-  if (!data) return <p className="p-4">{t('layout.loading')}</p>
+  if (!data) return <p className="py-4">{t('layout.loading')}</p>
   return <FormBody key={data.existing?.id ?? 'new'} db={db} placeId={placeId} today={today} openedAt={openedAt} data={data} onDone={onDone} />
 }
 

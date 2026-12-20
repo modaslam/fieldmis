@@ -22,9 +22,9 @@ export default function PlacesPanel() {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const query = useQuery({ queryKey: ['admin', 'places'], queryFn: () => loadPlaces(supabase), staleTime: 0 })
 
-  if (query.isError) return <p role="alert" className="p-4">{t('admin.places.loadFailed')}</p>
+  if (query.isError) return <p role="alert" className="py-4">{t('admin.places.loadFailed')}</p>
   const data = query.data
-  if (!data) return <p className="p-4">{t('layout.loading')}</p>
+  if (!data) return <p className="py-4">{t('layout.loading')}</p>
 
   const errorText = (code: string) => t(`admin.error.${code}`, { defaultValue: '' }) || t('admin.error.failed')
   /** Runs a write; shows the result and reloads so the page matches the server. */
