@@ -15,6 +15,8 @@ To hand out a task:
 
 Each task ends with its tests passing: `supabase test db` for database work, `npm test` in `app/` for app logic, `npm run e2e` where the task says so.
 
+Things noticed during a task but outside it go in [open-issues.md](open-issues.md), for review before they become tasks.
+
 ## Progress
 
 - [x] Phase 0: T01 ✓ T02 ✓ T03 ✓ T04 ✓ T05 ✓ T06 ✓ T07 ✓
