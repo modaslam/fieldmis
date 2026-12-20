@@ -1,6 +1,6 @@
 # Final screenshots
 
-Taken by `npm run e2e` (`app/e2e/whole-app.spec.ts`) with the demo data, in English: phone is 390 wide, wide is 1280. The same run checks every screen below, and the first row of every list opened as its detail, in English and French at 360, 390 and 1280 wide, for overflow, cut text, tap targets under 48 high on phones, focus rings and the accessibility check (contrast, labels, focus). Earlier per-task pictures are in `docs/design/screens/T42` to `T50`.
+Taken by `npm run e2e` (`app/e2e/whole-app.spec.ts`) with the demo data, in English, with the browser's clock fixed to Wednesday 16 December 2026 and a month of reports laid down up to that day (so every screen has figures), after test users are removed: phone is 390 wide, wide is 1280. The same run checks every screen below, and the first row of every list opened as its detail, in English and French at 360, 390 and 1280 wide, for overflow, cut text, tap targets under 48 high on phones, focus rings and the accessibility check (contrast, labels, focus). Earlier per-task pictures are in `docs/design/screens/T42` to `T50`.
 
 ## Sign in
 
@@ -60,6 +60,8 @@ Taken by `npm run e2e` (`app/e2e/whole-app.spec.ts`) with the demo data, in Engl
 ### Dashboard
 - [manager-dashboard-1280.png](manager-dashboard-1280.png)
 - [manager-dashboard-390.png](manager-dashboard-390.png)
+- [manager-dashboard-empty-1280.png](manager-dashboard-empty-1280.png)
+- [manager-dashboard-empty-390.png](manager-dashboard-empty-390.png)
 
 ### Stock
 - [manager-stock-1280.png](manager-stock-1280.png)
@@ -90,6 +92,8 @@ Taken by `npm run e2e` (`app/e2e/whole-app.spec.ts`) with the demo data, in Engl
 ### Dashboard
 - [admin-dashboard-1280.png](admin-dashboard-1280.png)
 - [admin-dashboard-390.png](admin-dashboard-390.png)
+- [admin-dashboard-empty-1280.png](admin-dashboard-empty-1280.png)
+- [admin-dashboard-empty-390.png](admin-dashboard-empty-390.png)
 
 ### Orders
 - [admin-orders-1280.png](admin-orders-1280.png)

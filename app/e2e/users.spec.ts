@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { serverAs, signInAs } from './helpers'
 import { fx } from './fixture'
+import { psql, REMOVE_TEST_USERS } from './demo-data'
 
 const LOGIN = `e2e-field-${Date.now()}`
 const NAME = 'E2E Field user'
+
+// The user this test makes is removed again, so a second run leaves the same rows.
+test.beforeAll(() => psql(REMOVE_TEST_USERS))
+test.afterAll(() => psql(REMOVE_TEST_USERS))
 
 test('an admin creates a field user for a reporting place; they sign in and reach only that place', async ({ page, browser }) => {
   const server = await serverAs('admin')

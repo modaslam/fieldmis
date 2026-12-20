@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs, type Role } from './helpers'
+import { layDown, psql, REMOVE_TEST_USERS, TAKE_AWAY } from './demo-data'
 
 // Whole-app check (T51): every screen as each role, in English and French, at 360, 390 and 1280 wide.
 // It fails on anything that overflows, any tap target under 48 high on phones, a missing focus ring,
@@ -23,7 +24,20 @@ const WIDTHS = [
 const LANGS = ['en', 'fr']
 const MIN_TAP = 48
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+// The set is taken on a working day in the middle of a month of demo data, not on the day it is run
+// (a Sunday shows nothing). The browser's clock is fixed to FINAL_DAY, and reports are laid down
+// for the month up to that day.
+const FINAL_DAY = '2026-12-16'
+const FINAL_TIME = new Date(`${FINAL_DAY}T10:00:00`)
+
+test.beforeAll(() => {
+  mkdirSync(SHOTS, { recursive: true })
+  psql(REMOVE_TEST_USERS)
+  psql(TAKE_AWAY)
+  psql(layDown(FINAL_DAY))
+})
+test.afterAll(() => psql(TAKE_AWAY))
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(FINAL_TIME) })
 
 async function setLanguage(page: Page, lang: string) {
   await page.evaluate((l) => localStorage.setItem('fieldmis.language', l), lang)
@@ -209,6 +223,22 @@ for (const { role, label } of ROLES) {
             await settle(page)
           }
         }
+      }
+    }
+    // One empty-state picture for the dashboard: a range long before the demo data.
+    if (pages.includes('Dashboard')) {
+      await setLanguage(page, 'en')
+      await page.waitForTimeout(500)
+      for (const w of WIDTHS.filter((x) => x.width !== 360)) {
+        await page.setViewportSize(w)
+        await openPage(page, 'Dashboard', w.width < 768)
+        const filters = page.getByRole('form', { name: 'Filters' })
+        await filters.getByLabel('Period').selectOption('custom')
+        await filters.getByLabel('From').fill('2020-01-01')
+        await filters.getByLabel('To').fill('2020-01-31')
+        await expect(page.getByText('Nothing in this range').first()).toBeVisible()
+        await settle(page)
+        await page.screenshot({ path: `${SHOTS}/${label}-dashboard-empty-${w.width}.png`, fullPage: true })
       }
     }
     expect(found).toEqual([])
