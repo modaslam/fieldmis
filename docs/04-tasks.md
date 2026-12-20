@@ -27,7 +27,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 - [x] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 ✓ T51 ✓
-- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓
+- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓ T57 ✓
 
 ---
 
@@ -344,6 +344,12 @@ Found by the owner's review of `docs/design/screens/final/` on 2026-12-20. The P
 4. The demo data gives a kitchen negative cabbage stock. Fix the demo seed so every balance is zero or more on every day of the seeded month (receive before use). Do not change the stock rules.
 5. Every `npm run e2e` rewrites the old per-task screenshots in `docs/design/screens/T42` to `T54`, so the folder always shows changes. Only the whole-app run writes pictures, and only to `final/`; the other specs write nowhere unless an environment variable asks for it (say which in `app/README` or the e2e readme).
 **Done when:** screenshots at 360 and 390 as admin show the place name whole or shortened without a cut word; the day's entry title is one line at 360 and 390 in English and French; a test fails if any demo balance is negative on any seeded day; `npm run e2e` run on a clean checkout leaves `git status` showing changes only under `docs/design/screens/final/`, and a second run leaves none; `npm test` passes.
+
+### T57 History reads audit by row id · small
+**Read:** `docs/03-data-model.md` (audit_log, count_line); `app/src/modules/daily/HistoryPanel.tsx`; the migration that defines the `audit_log_read` policy. Depends on T56.
+**Found by:** T56. The day's History panel took 8.5 s as an app user at about 18.7k audit rows (12 ms as postgres), so `day-entry-screens.spec.ts` times out once a dev database has had several full e2e runs. The `->>` jsonb filters are not leakproof, so Postgres runs the policy's `can()` on every daily_report and count_line audit row before they apply; only `table_name` reaches the index.
+**Do:** In `HistoryPanel`, replace the `.or(row_id…, new_row->>report_id…, old_row->>report_id…)` query: read the ids of the report's `count_line` rows (soft-deleted included), then read `audit_log` with `.in('table_name', ['daily_report','count_line']).in('row_id', [reportId, ...lineIds]).order('at')`. No jsonb predicate against `audit_log` from the app. No migration. History of a line that was hard-deleted is not found; the app only soft-deletes.
+**Done when:** a Vitest test shows the panel builds the row-id query and still shows the history of a soft-deleted line; a pgTAP test shows a user with `daily.view` at the place gets the report's and its lines' audit rows (soft-deleted line included) through the row-id query and a user without reach gets none; `EXPLAIN` as `authenticated` shows an index scan on `audit_log_row_idx` with no thousands of "Rows Removed by Filter"; `tests/day-entry-screens.spec.ts` passes with at least 20k `audit_log` rows; `npm test` and `npm run e2e` pass.
 
 ---
 

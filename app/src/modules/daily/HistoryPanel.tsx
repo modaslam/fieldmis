@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
 import { formatDateTime } from '../../core/dates'
 import { useOnline } from '../../sync/useSyncStatus'
-import { toHistory, type AuditRow, type Change, type HistoryEntry } from './dailyHistory'
+import { readHistoryRows, type HistoryClient } from './historyQuery'
+import { toHistory, type Change, type HistoryEntry } from './dailyHistory'
 
 interface Props {
   reportId: string
@@ -26,13 +27,7 @@ export default function HistoryPanel({ reportId, places, options, refreshKey }: 
     let live = true
     void (async () => {
       try {
-        const { data, error } = await supabase.from('audit_log')
-          .select('id, table_name, row_id, action, old_row, new_row, reason, actor_id, at')
-          .in('table_name', ['daily_report', 'count_line'])
-          .or(`row_id.eq.${reportId},new_row->>report_id.eq.${reportId},old_row->>report_id.eq.${reportId}`)
-          .order('at', { ascending: true })
-        if (error) throw error
-        const rows = (data ?? []) as AuditRow[]
+        const rows = await readHistoryRows(supabase as unknown as HistoryClient, reportId)
         const actorIds = [...new Set(rows.map((r) => r.actor_id).filter((x): x is string => !!x))]
         const people = new Map<string, string>()
         if (actorIds.length > 0) {
