@@ -1,10 +1,9 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // The parts gallery (T42) exists in the end-to-end build at /gallery. No sign-in, no data.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T42')
+const SHOTS = shotsDir('T42')
 const WIDTHS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'wide', width: 1280, height: 800 },
@@ -17,14 +16,14 @@ async function openGallery(page: Page, width: number, height: number) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 for (const w of WIDTHS) {
   test(`gallery looks as approved at ${w.name} width`, async ({ page }) => {
     await openGallery(page, w.width, w.height)
     // The bundled font, not a fallback.
     expect(await page.evaluate(() => document.fonts.check('16px "Atkinson Hyperlegible Next"'))).toBe(true)
-    await page.screenshot({ path: `${SHOTS}/gallery-${w.width}.png`, fullPage: true })
+    await page.screenshot({ ...shotTo(SHOTS, `gallery-${w.width}.png`), fullPage: true })
     await expect(page).toHaveScreenshot(`gallery-${w.name}.png`, { fullPage: true, maxDiffPixelRatio: 0.002 })
   })
 }
@@ -35,7 +34,7 @@ test('the dialog opens as a sheet on phones', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Why the change' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByLabel('Reason for the change')).toBeFocused()
-  await page.screenshot({ path: `${SHOTS}/gallery-dialog-390.png` })
+  await page.screenshot({ ...shotTo(SHOTS, `gallery-dialog-390.png`) })
   await expect(page).toHaveScreenshot('gallery-dialog-phone.png', { maxDiffPixelRatio: 0.002 })
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  formatDateTime, formatDay, formatDayShort, formatMonth, formatRange, formatTick, formatTime, weekdayNames,
+  formatDateTime, formatDay, formatDayShort, formatDayTitle, formatMonth, formatRange, formatTick, formatTime, weekdayNames,
 } from './dates'
 import { setActiveSettings } from './placeSettings'
 
@@ -14,6 +14,15 @@ describe('formatDay', () => {
   it('writes the weekday, month and day', () => {
     expect(formatDay('2026-12-20', 'en')).toBe('Sunday, December 20')
     expect(formatDay('2026-12-20', 'fr')).toBe('dimanche 20 décembre')
+  })
+})
+
+describe('formatDayTitle', () => {
+  it('is the long day, or the short weekday and month on a narrow screen', () => {
+    expect(formatDayTitle('2026-12-16', 'en', false)).toBe('Wednesday, December 16')
+    expect(formatDayTitle('2026-12-16', 'en', true)).toBe('Wed, Dec 16')
+    expect(formatDayTitle('2026-12-16', 'fr', false)).toBe('mercredi 16 décembre')
+    expect(formatDayTitle('2026-12-16', 'fr', true)).toBe('mer. 16 déc.')
   })
 })
 

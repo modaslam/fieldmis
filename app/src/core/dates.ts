@@ -14,6 +14,11 @@ export function formatDay(day: string, lang: string): string {
   return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', ...UTC }).format(at(day))
 }
 
+/** A day as a page title: the long form, or "Sun, Dec 20" when `narrow` (phones under 480 wide). */
+export function formatDayTitle(day: string, lang: string, narrow: boolean): string {
+  return narrow ? formatDayShort(day, lang, { weekday: true }) : formatDay(day, lang)
+}
+
 /** A short day: "Dec 20". `year` adds the year ("Dec 20, 2026"), `weekday` the day name ("Sun, Dec 20"). */
 export function formatDayShort(day: string, lang: string, o: { year?: boolean; weekday?: boolean } = {}): string {
   return new Intl.DateTimeFormat(lang, {

@@ -1,20 +1,19 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { fx } from './fixture'
 import { signInAs } from './helpers'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // Past days and the school page (T45): screenshots for the design check.
 // Pictures go to docs/design/screens/T45.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T45')
+const SHOTS = shotsDir('T45')
 const PHONE = { width: 390, height: 844 }
 const WIDE = { width: 1280, height: 800 }
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage: true })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled', fullPage: true })
 }
 
 test('the last 60 days list at phone width shows a state on every row', async ({ page }) => {

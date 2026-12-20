@@ -17,7 +17,8 @@ import { DEFAULT_CORRECTION_WINDOW_DAYS, editRefusal } from './dailyHistory'
 import HistoryPanel from './HistoryPanel'
 import DayList from './DayList'
 import { useLive } from '../../core/useLive'
-import { formatDay } from '../../core/dates'
+import { formatDayTitle } from '../../core/dates'
+import { useBelow } from '../../core/useBelow'
 import { formatNumber } from '../../core/placeSettings'
 import Button from '../../ui/Button'
 import Choice from '../../ui/Choice'
@@ -87,11 +88,12 @@ function DailyEntry({ db, reportPlaceId, renderStock, initialDay }: { db: LocalS
   const [day, setDay] = useState(initialDay ?? todayLocal())
   const [showDays, setShowDays] = useState(false)
   const today = todayLocal()
+  const narrow = useBelow(480)
   const metric = useLive(() => readMetric(db), [db])
 
   return (
     <section className="mx-auto w-full max-w-2xl">
-      <DayNav title={formatDay(day, i18n.language)} day={day} max={today} onChange={setDay}
+      <DayNav title={formatDayTitle(day, i18n.language, narrow)} day={day} max={today} onChange={setDay}
         labels={{ previous: t('daily.previousDay'), next: t('daily.nextDay'), date: t('daily.date') }} />
       {metric === undefined ? <p className="py-4 text-16 text-ink-2">{t('layout.loading')}</p>
         : metric === null ? <EmptyState>{t('daily.noMetric')}</EmptyState>

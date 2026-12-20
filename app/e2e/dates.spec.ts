@@ -1,19 +1,18 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { fx } from './fixture'
 import { localWrite, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // Dates in words (T53): a request's period reads "Dec 28 to Jan 3", not two ISO dates.
 // Pictures go to docs/design/screens/T53.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T53')
+const SHOTS = shotsDir('T53')
 const MARK = `E2E dates ${Date.now()}`
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage: true })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled', fullPage: true })
 }
 
 test('a request shows its period in words', async ({ browser }) => {

@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs, type Role } from './helpers'
-import { layDown, psql, REMOVE_TEST_USERS, TAKE_AWAY } from './demo-data'
+import { CLEAR_ALERTS, CLEAR_ORDERS, layDown, PAUSE_ALERT_JOB, psql, REMOVE_TEST_USERS, RESUME_ALERT_JOB, TAKE_AWAY } from './demo-data'
 
 // Whole-app check (T51): every screen as each role, in English and French, at 360, 390 and 1280 wide.
 // It fails on anything that overflows, any tap target under 48 high on phones, a missing focus ring,
@@ -30,13 +30,22 @@ const MIN_TAP = 48
 const FINAL_DAY = '2026-12-16'
 const FINAL_TIME = new Date(`${FINAL_DAY}T10:00:00`)
 
+// Nothing focused and the pointer out of the way, so a picture shows the screen and not where the checks left focus.
+async function still(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.mouse.move(0, 0)
+}
+
 test.beforeAll(() => {
   mkdirSync(SHOTS, { recursive: true })
   psql(REMOVE_TEST_USERS)
+  psql(PAUSE_ALERT_JOB)
   psql(TAKE_AWAY)
+  psql(CLEAR_ALERTS)
+  psql(CLEAR_ORDERS)
   psql(layDown(FINAL_DAY))
 })
-test.afterAll(() => psql(TAKE_AWAY))
+test.afterAll(() => { psql(TAKE_AWAY); psql(RESUME_ALERT_JOB) })
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(FINAL_TIME) })
 
 async function setLanguage(page: Page, lang: string) {
@@ -178,7 +187,7 @@ test('sign-in passes at every width in both languages', async ({ page }) => {
       const phone = w.width < 768
       for (const p of [...await layoutProblems(page, phone), ...await axeProblems(page), ...await focusProblems(page)])
         found.push(`sign-in ${lang} ${w.width}: ${p}`)
-      if (lang === 'en' && w.width !== 360) await page.screenshot({ path: `${SHOTS}/sign-in-${w.width}.png`, fullPage: true })
+      if (lang === 'en' && w.width !== 360) await page.screenshot({ path: `${SHOTS}/sign-in-${w.width}.png`, fullPage: true, animations: 'disabled' })
     }
   }
   expect(found).toEqual([])
@@ -206,8 +215,10 @@ for (const { role, label } of ROLES) {
           const where = `${label} ${lang} ${w.width} "${name}"`
           for (const p of [...await layoutProblems(page, phone), ...await axeProblems(page), ...await focusProblems(page)])
             found.push(`${where}: ${p}`)
-          if (lang === 'en' && w.width !== 360)
-            await page.screenshot({ path: `${SHOTS}/${label}-${slug(name)}-${w.width}.png`, fullPage: true })
+          if (lang === 'en' && w.width !== 360) {
+            await still(page)
+            await page.screenshot({ path: `${SHOTS}/${label}-${slug(name)}-${w.width}.png`, fullPage: true, animations: 'disabled' })
+          }
           // The first row of a list opens its detail: check that screen too (rows only open things, they change nothing).
           const row = page.locator('main button[class*="grid-cols-"]').first()
           if (await row.count()) {
@@ -215,8 +226,10 @@ for (const { role, label } of ROLES) {
             await settle(page)
             for (const p of [...await layoutProblems(page, phone), ...await axeProblems(page), ...await focusProblems(page)])
               found.push(`${where} detail: ${p}`)
-            if (lang === 'en' && w.width !== 360)
-              await page.screenshot({ path: `${SHOTS}/${label}-${slug(name)}-detail-${w.width}.png`, fullPage: true })
+            if (lang === 'en' && w.width !== 360) {
+              await still(page)
+              await page.screenshot({ path: `${SHOTS}/${label}-${slug(name)}-detail-${w.width}.png`, fullPage: true, animations: 'disabled' })
+            }
             await page.reload()
             await settle(page)
             await openPage(page, name, phone)
@@ -238,7 +251,7 @@ for (const { role, label } of ROLES) {
         await filters.getByLabel('To').fill('2020-01-31')
         await expect(page.getByText('Nothing in this range').first()).toBeVisible()
         await settle(page)
-        await page.screenshot({ path: `${SHOTS}/${label}-dashboard-empty-${w.width}.png`, fullPage: true })
+        await page.screenshot({ path: `${SHOTS}/${label}-dashboard-empty-${w.width}.png`, fullPage: true, animations: 'disabled' })
       }
     }
     expect(found).toEqual([])

@@ -130,10 +130,10 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-rule bg-paper px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-0 md:gap-3 md:px-8 md:py-2">
           {/* One row: the place on the left with the sync state beside it (under it when the place is plain text). */}
-          <div className={`flex min-w-0 flex-1 gap-x-4 ${reporting.length >= 2 ? 'items-center' : 'flex-col justify-center md:flex-row md:items-center'}`}>
-            {reporting.length >= 2 ? <div className="min-w-0 flex-1 md:max-w-72"><PlacePicker /></div>
+          <div className={`flex min-w-0 flex-1 gap-x-4 flex-col justify-center md:flex-row md:items-center`}>
+            {reporting.length >= 2 ? <div className="min-w-0 md:w-72"><PlacePicker /></div>
               : place && <span className="min-w-0 text-17 font-semibold text-ink [overflow-wrap:anywhere]">{typeLabel} · {place.name}</span>}
-            <div className={`shrink-0 ${reporting.length >= 2 ? 'max-md:max-w-20' : ''}`}><SyncStatus db={db} onShowRejected={() => setShowRejected(true)} /></div>
+            <div className="relative shrink-0"><SyncStatus db={db} onShowRejected={() => setShowRejected(true)} /></div>
           </div>
           <div className="flex shrink-0 items-center">
             {db ? <NotificationBell db={db} onOpen={(n) => void openNotification(n)} /> : null}

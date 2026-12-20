@@ -1,14 +1,13 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { serverAs, signInAs, waitForHook, waitForOutboxDrain } from './helpers'
 import { fx } from './fixture'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T46')
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+const SHOTS = shotsDir('T46')
+test.beforeAll(() => prepareShots(SHOTS))
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage: true })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled', fullPage: true })
 }
 
 const NOTE = 'E2E stock count correction'

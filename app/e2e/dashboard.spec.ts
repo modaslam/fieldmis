@@ -1,11 +1,10 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { serverAs, signInAs, type Role } from './helpers'
 import { fx } from './fixture'
 import { layDown, psql, TAKE_AWAY } from './demo-data'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T47')
+const SHOTS = shotsDir('T47')
 
 // The demo data (config/<project>.demo.json, e2e.dashboard): the admin reaches
 // every top-level place; the manager reaches only their own part of the tree.
@@ -84,10 +83,10 @@ test.describe('screenshots', () => {
 test.beforeAll(() => { psql(TAKE_AWAY); psql(layDown()) })
 test.afterAll(() => psql(TAKE_AWAY))
 for (const role of ['admin', 'manager'] as const) test(`this month and an empty custom range, as ${role}`, async ({ page }) => {
-  mkdirSync(SHOTS, { recursive: true })
+  prepareShots(SHOTS)
   const shot = async (name: string) => {
     await page.evaluate(() => document.fonts.ready)
-    await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage: true })
+    await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled', fullPage: true })
   }
   {
     await page.setViewportSize({ width: 1280, height: 800 })

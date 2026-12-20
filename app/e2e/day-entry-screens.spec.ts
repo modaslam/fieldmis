@@ -1,25 +1,24 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { fx } from './fixture'
 import { goOffline, goOnline, serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // The day's entry (T44): a screenshot of every state for the design check, and
 // the number boxes filled top to bottom with the keyboard's Next key alone.
 // Pictures go to docs/design/screens/T44.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T44')
+const SHOTS = shotsDir('T44')
 const PHONE = { width: 390, height: 844 }
 const NARROW = { width: 360, height: 800 }
 const WIDE = { width: 1280, height: 800 }
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 // What a phone shows: the window, not the full page, so the fixed bottom area
 // and the bottom bar sit where people see them. `bottom` scrolls to the end first.
 async function shot(page: Page, name: string, bottom = false) {
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate((b) => window.scrollTo(0, b ? document.body.scrollHeight : 0), bottom)
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled' })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled' })
   await page.evaluate(() => window.scrollTo(0, 0))
 }
 
@@ -135,7 +134,7 @@ test('every state of the day\'s entry, and Next moves down the boxes', async ({ 
     await page.getByRole('button', { name: 'Save changes' }).click()
     await page.getByLabel('Reason for the change').fill('miscounted the first row')
     await expect(page.getByRole('button', { name: 'Save correction' })).toBeEnabled()
-    await page.screenshot({ path: `${SHOTS}/correction-dialog-390.png`, animations: 'disabled' })
+    await page.screenshot({ ...shotTo(SHOTS, `correction-dialog-390.png`), animations: 'disabled' })
     await page.getByRole('button', { name: 'Save correction' }).click()
     await expect(boxes.first()).toBeDisabled()
     await waitForOutboxDrain(page)
@@ -144,7 +143,7 @@ test('every state of the day\'s entry, and Next moves down the boxes', async ({ 
     await page.getByRole('button', { name: 'History' }).click()
     await expect(page.getByTestId('history-entry').filter({ hasText: 'miscounted the first row' })).toContainText('from 1 to 20')
     await page.getByTestId('history-entry').last().scrollIntoViewIfNeeded()
-    await page.screenshot({ path: `${SHOTS}/history-390.png`, animations: 'disabled' })
+    await page.screenshot({ ...shotTo(SHOTS, `history-390.png`), animations: 'disabled' })
 
     // A rejected change: a change to the submitted day with no reason, which the server refuses.
     await page.evaluate((id) => (window as unknown as { __fieldmisE2E: Hook }).__fieldmisE2E

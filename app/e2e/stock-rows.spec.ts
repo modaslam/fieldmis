@@ -1,20 +1,19 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { fx } from './fixture'
 import { serverAs, signInAs, waitForHook, waitForOfflineReady, waitForOutboxDrain } from './helpers'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // T54: a kitchen that holds stock sees its items as rows in the day's entry,
 // without typing in the search box. Pictures go to docs/design/screens/T54.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T54')
+const SHOTS = shotsDir('T54')
 const PHONE = { width: 390, height: 844 }
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
   await page.locator('[role="tablist"]').evaluate((el) => el.scrollIntoView({ block: 'start' }))
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled' })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), animations: 'disabled' })
 }
 
 test('a kitchen with stock lists its items as rows, and the quantity moves "left after"', async ({ page }) => {

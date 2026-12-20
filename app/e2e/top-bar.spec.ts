@@ -1,19 +1,18 @@
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs, type Role } from './helpers'
+import { prepareShots, shotsDir, shotTo } from './shots'
 
 // The top bar (T52): one row on phones at every role, language in "More" and at the foot of
 // the side navigation, the place shown once. Pictures go to docs/design/screens/T52.
-const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T52')
+const SHOTS = shotsDir('T52')
 const PHONE = { width: 390, height: 844 }
 const WIDE = { width: 1280, height: 800 }
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+test.beforeAll(() => prepareShots(SHOTS))
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true })
+  await page.screenshot({ ...shotTo(SHOTS, `${name}.png`), fullPage: true })
 }
 
 const ROLES: { role: Role; label: string }[] = [
