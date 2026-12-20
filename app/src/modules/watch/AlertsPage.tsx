@@ -6,7 +6,7 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import * as api from './watchApi'
 import { placesAtOrBeneath } from './watchData'
-import { formatDateTime, formatDayTitle } from '../../core/placeSettings'
+import { formatDateTime, formatDay } from '../../core/dates'
 import { timeAgo } from '../../core/timeAgo'
 import Button from '../../ui/Button'
 import EmptyState from '../../ui/EmptyState'
@@ -74,7 +74,7 @@ export default function AlertsPage() {
             <div className="min-w-0">
               <p className="text-17 text-ink">{t(`alert.${a.kind}`)}</p>
               <p className="text-14 text-ink-2">
-                {[placeName(a.place_id), a.day ? formatDayTitle(a.day, i18n.language) : ''].filter(Boolean).join(', ')}
+                {[placeName(a.place_id), a.day ? formatDay(a.day, i18n.language) : ''].filter(Boolean).join(', ')}
               </p>
               <time dateTime={a.created_at} title={formatDateTime(new Date(a.created_at), i18n.language)} className="text-13 text-ink-3">
                 {timeAgo(a.created_at, now, i18n.language)}

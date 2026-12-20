@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { formatDayShort } from '../../core/dates'
 import { supabase } from '../../core/supabase'
 import Button from '../../ui/Button'
 import Choice from '../../ui/Choice'
@@ -189,7 +190,7 @@ function Settings({ place, send }: { place: PlaceAdminRow; send: DetailProps['se
 }
 
 function Supplies({ data, place, sendPlan, onSelect }: { data: PlacesData; place: PlaceAdminRow; sendPlan: DetailProps['sendPlan']; onSelect: (id: string) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const supplied = suppliedTypeKeys(data.types)
   const candidates = data.places.filter((p) => supplied.has(p.type_key) && p.active)
   const mine = data.links.filter((l) => l.from_place_id === place.id).sort((a, b) => b.valid_from.localeCompare(a.valid_from))
@@ -203,7 +204,7 @@ function Supplies({ data, place, sendPlan, onSelect }: { data: PlacesData; place
         {mine.map((l) => (
           <div role="listitem" key={l.id} className="border-b border-rule pb-3">
             <Row name={<Button variant="quiet" size="small" className="-ml-3 text-17" onClick={() => onSelect(l.to_place_id)}>{nameOf(l.to_place_id)}</Button>}
-              sub={t('admin.places.range', { from: l.valid_from, to: l.valid_to ?? t('admin.places.open') })} />
+              sub={t('admin.places.range', { from: formatDayShort(l.valid_from, i18n.language, { year: true }), to: l.valid_to ? formatDayShort(l.valid_to, i18n.language, { year: true }) : t('admin.places.open') })} />
             {l.valid_to === null && (
               <div className="flex items-end gap-3">
                 <TextField dense hideLabel type="date" className="min-w-0 flex-1" label={t('admin.places.lastDay', { name: nameOf(l.to_place_id) })}
@@ -230,7 +231,7 @@ function Supplies({ data, place, sendPlan, onSelect }: { data: PlacesData; place
 }
 
 function Target({ data, targetKey, place, sendPlan }: { data: PlacesData; targetKey: string; place: PlaceAdminRow; sendPlan: DetailProps['sendPlan'] }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const rows = data.targets.filter((r) => r.place_id === place.id && r.target_key === targetKey).sort((a, b) => b.valid_from.localeCompare(a.valid_from))
   const now = figureOn(rows, todayIso())
   const [value, setValue] = useState('')
@@ -241,7 +242,7 @@ function Target({ data, targetKey, place, sendPlan }: { data: PlacesData; target
       <div role="list" aria-label={t('admin.places.target')}>
         {rows.map((r) => (
           <div role="listitem" key={r.id}>
-            <Row name={`${r.value} · ${t('admin.places.range', { from: r.valid_from, to: r.valid_to ?? t('admin.places.open') })}`} />
+            <Row name={`${r.value} · ${t('admin.places.range', { from: formatDayShort(r.valid_from, i18n.language, { year: true }), to: r.valid_to ? formatDayShort(r.valid_to, i18n.language, { year: true }) : t('admin.places.open') })}`} />
           </div>
         ))}
         {rows.length === 0 && <p className="py-3 text-15 text-ink-2">{t('admin.places.none')}</p>}
@@ -257,7 +258,7 @@ function Target({ data, targetKey, place, sendPlan }: { data: PlacesData; target
 }
 
 function Exceptions({ data, place, send }: { data: PlacesData; place: PlaceAdminRow; send: DetailProps['send'] }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const rows = data.exceptions.filter((x) => x.place_id === place.id)
   const [day, setDay] = useState('')
   const [kind, setKind] = useState<'closed' | 'open'>('closed')
@@ -267,9 +268,9 @@ function Exceptions({ data, place, send }: { data: PlacesData; place: PlaceAdmin
       <div role="list" aria-label={t('admin.places.exceptions')}>
         {rows.map((x) => (
           <div role="listitem" key={x.id}>
-            <Row name={`${x.day} · ${t(`admin.places.kind.${x.kind}`)}${x.note ? ` · ${x.note}` : ''}`}
+            <Row name={`${formatDayShort(x.day, i18n.language, { year: true })} · ${t(`admin.places.kind.${x.kind}`)}${x.note ? ` · ${x.note}` : ''}`}
               trailing={
-                <Button variant="quiet" size="small" aria-label={t('admin.places.removeException', { day: x.day })}
+                <Button variant="quiet" size="small" aria-label={t('admin.places.removeException', { day: formatDayShort(x.day, i18n.language, { year: true }) })}
                   onClick={() => void send([exceptionMutations.remove(x.id)], t('admin.places.done.exceptionRemoved'))}>{t('admin.remove')}</Button>
               } />
           </div>

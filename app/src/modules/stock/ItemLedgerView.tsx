@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDayShort } from '../../core/dates'
 import type { ItemRow } from './stockDay'
 import { itemLedger, shiftDay, todayLocal } from './stockLedger'
 import type { StockData } from './stockScreenData'
@@ -19,10 +20,7 @@ export default function ItemLedgerView({ data, placeId, item, onBack }: {
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to
   const ledger = valid ? itemLedger(data.movements, placeId, item.id, from, to) : null
   const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
-  const day = (iso: string) => {
-    const [y, m, d] = iso.split('-').map(Number)
-    return new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d))
-  }
+  const day = (iso: string) => formatDayShort(iso, i18n.language, { year: true })
   const figure = (n: number) => <span className="tabular-nums">{n} <span className="inline-block w-20 text-left text-14 text-ink-2">{unit}</span></span>
 
   return (

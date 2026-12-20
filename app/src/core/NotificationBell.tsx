@@ -5,7 +5,7 @@ import Dialog from '../ui/Dialog'
 import IconButton from '../ui/IconButton'
 import type { LocalStore } from '../sync/db'
 import { useLive } from './useLive'
-import { formatDateTime, formatDayTitle } from './placeSettings'
+import { formatDateTime, formatDay } from './dates'
 import { timeAgo } from './timeAgo'
 import { useAccess } from './AccessContext'
 import StatusDot from '../ui/StatusDot'
@@ -51,7 +51,7 @@ export default function Notifications({ db, onOpen }: Props) {
                 const body = parseBody(n)
                 const day = typeof body.day === 'string' ? body.day : null
                 const placeName = access.places.find((p) => p.id === body.place_id)?.name
-                const where = [placeName, day ? formatDayTitle(day, i18n.language) : ''].filter(Boolean).join(', ')
+                const where = [placeName, day ? formatDay(day, i18n.language) : ''].filter(Boolean).join(', ')
                 return (
                   <li key={n.id} className="border-b border-rule">
                     <button type="button" data-testid={`notification-${n.id}`} data-unread={!n.read_at}

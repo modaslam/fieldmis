@@ -27,6 +27,9 @@
       "setup": "Configuration"
     }
   },
+  "dates": {
+    "to": "au"
+  },
   "layout": {
     "menu": "Menu principal",
     "place": "Lieu",

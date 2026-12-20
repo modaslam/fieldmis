@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDay, formatMoney, formatNumber } from '../../core/placeSettings'
+import { formatDayShort } from '../../core/dates'
+import { formatMoney, formatNumber } from '../../core/placeSettings'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
@@ -81,7 +82,7 @@ export default function InvoiceDetail({ db, invoice, vendor, onBack }: {
 
   return (
     <section aria-label={invoice.invoice_no}>
-      <PageHeader title={invoice.invoice_no} subtitle={`${vendor} · ${formatDay(invoice.invoice_date, i18n.language)}`}
+      <PageHeader title={invoice.invoice_no} subtitle={`${vendor} · ${formatDayShort(invoice.invoice_date, i18n.language, { year: true })}`}
         back={{ label: t('invoices.back'), onClick: onBack }} />
       {flags.length > 0 && (
         <div data-testid="invoice-flags" className="mb-3">

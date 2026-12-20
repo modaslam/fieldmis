@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { LocalStore } from '../../sync/db'
 import { readDayList, type DayListRow } from './dailyDays'
+import { formatDayShort } from '../../core/dates'
 import { useLive } from '../../core/useLive'
 import { todayLocal } from './dailyForm'
 import PageHeader from '../../ui/PageHeader'
@@ -27,11 +28,8 @@ export default function DayList({ db, reportPlaceId, onOpen }: { db: LocalStore;
   const today = todayLocal()
   const rows = useLive(() => readDayList(db, reportPlaceId, today), [db, reportPlaceId])
   const label = (day: string) => {
-    const [y, m, d] = day.split('-').map(Number)
     // The year shows only for days in an earlier year, so the date fits on one line at 360 wide.
-    const year = y === new Date().getFullYear() ? undefined : 'numeric'
-    return new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year })
-      .format(new Date(y, m - 1, d))
+    return formatDayShort(day, i18n.language, { weekday: true, year: day.slice(0, 4) !== today.slice(0, 4) })
   }
   if (!rows) return <p className="mt-2">{t('layout.loading')}</p>
   return (

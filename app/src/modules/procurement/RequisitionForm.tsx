@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLive } from '../../core/useLive'
-import { formatDateTime, formatMoney, formatNumber } from '../../core/placeSettings'
+import { formatDateTime } from '../../core/dates'
+import { formatMoney, formatNumber } from '../../core/placeSettings'
 import type { StockMovementRow } from '../../core/stockSums'
 import type { LocalStore } from '../../sync/db'
 import {

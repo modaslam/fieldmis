@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
-import { formatDateTime } from '../../core/placeSettings'
+import { formatDateTime } from '../../core/dates'
 import { useOnline } from '../../sync/useSyncStatus'
 import { toHistory, type AuditRow, type Change, type HistoryEntry } from './dailyHistory'
 

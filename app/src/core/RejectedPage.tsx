@@ -8,7 +8,7 @@ import { discardRejected, listRejected } from '../sync/rejected'
 import { syncNow } from '../sync/useSyncLoop'
 import { useRejected } from '../sync/useSyncStatus'
 import { refusalText } from './refusal'
-import { formatDateTime } from './placeSettings'
+import { formatDateTime } from './dates'
 
 /** Writes the server refused, with its reason, and a button to discard each. */
 export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: () => void }) {

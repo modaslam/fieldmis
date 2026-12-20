@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatRange } from '../../core/dates'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useAuth } from '../../core/auth'
@@ -32,7 +33,7 @@ export default function ProcurementPage() {
 }
 
 function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { access, place: picked } = useAccess()
   // null: the list. 'new': a blank form. An id: that draft.
   const [open, setOpen] = useState<string | null>(null)
@@ -96,7 +97,7 @@ function Requisitions({ db, userId }: { db: LocalStore; userId: string }) {
             <div role="listitem" key={r.id}>
               <Row data-testid={`request-${r.id}`} data-status={r.status} onClick={() => setOpen(r.id)}
                 name={catLabel(r.category_id)}
-                sub={r.status === 'rejected' && r.decision_note ? r.decision_note : `${r.period_start} – ${r.period_end}`}
+                sub={r.status === 'rejected' && r.decision_note ? r.decision_note : formatRange(r.period_start, r.period_end, i18n.language)}
                 subTone={r.status === 'rejected' && r.decision_note ? 'red' : 'faint'}
                 trailing={<RequestStatus status={r.status} />} />
             </div>

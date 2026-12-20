@@ -29,12 +29,12 @@ async function addTargets(page: Page) {
   await form.getByLabel('Number').fill('90')
   await form.getByLabel('From').fill('2026-01-01')
   await form.getByRole('button', { name: 'Add a figure' }).click()
-  await expect(list.getByText(/^90 · 2026-01-01 to open/)).toBeVisible()
+  await expect(list.getByText(/^90 · Jan 1, 2026 to open/)).toBeVisible()
   await form.getByLabel('Number').fill('110')
   await form.getByLabel('From').fill('2026-06-01')
   await form.getByRole('button', { name: 'Add a figure' }).click()
-  await expect(list.getByText(/^90 · 2026-01-01 to 2026-05-31/)).toBeVisible()
-  await expect(list.getByText(/^110 · 2026-06-01 to open/)).toBeVisible()
+  await expect(list.getByText(/^90 · Jan 1, 2026 to May 31, 2026/)).toBeVisible()
+  await expect(list.getByText(/^110 · Jun 1, 2026 to open/)).toBeVisible()
 }
 
 test('an admin adds counted places with a target where the field user counts; the field user sees them after sync', async ({ page, browser }) => {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatRange } from '../../core/dates'
 import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
 import { approvalLines, reopenRequisition, type ItemInfo, type VendorOption } from './approvals'
@@ -14,7 +15,7 @@ import type { RequisitionLineRow, RequisitionRow } from './requisitions'
 export default function RequestDetail({ db, request, category, onBack, onReopened }: {
   db: LocalStore; request: RequisitionRow; category: string; onBack: () => void; onReopened: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const lineRows = useLive(
     () => db.table('requisition_line').where('requisition_id').equals(request.id).toArray() as Promise<RequisitionLineRow[]>,
     [db, request.id],
@@ -27,7 +28,7 @@ export default function RequestDetail({ db, request, category, onBack, onReopene
 
   return (
     <section aria-label={t('procurement.detail')}>
-      <PageHeader title={category} subtitle={`${request.period_start} – ${request.period_end}`}
+      <PageHeader title={category} subtitle={formatRange(request.period_start, request.period_end, i18n.language)}
         back={{ label: t('procurement.back'), onClick: onBack }} />
       <div>
         <Row name={t('procurement.statusLabel')} trailing={<RequestStatus status={request.status} testId="detail-status" />} />

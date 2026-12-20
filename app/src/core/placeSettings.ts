@@ -62,31 +62,6 @@ export function formatNumber(n: number, lang: string, opts?: Intl.NumberFormatOp
   return new Intl.NumberFormat(lang, opts).format(n)
 }
 
-/** A plain calendar day (yyyy-mm-dd) in the language's order; no time zone is involved. */
-export function formatDay(day: string, lang: string): string {
-  return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
-}
-
-/** A day as a screen title: weekday, day and month, such as "Friday 18 December". */
-export function formatDayTitle(day: string, lang: string): string {
-  return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-    .format(new Date(`${day}T00:00:00Z`))
-}
-
-/** The hour and minute of a moment, in the place's time zone, as formatDateTime shows them. */
-export function formatTime(d: Date, lang: string): string {
-  return new Intl.DateTimeFormat(lang, {
-    timeStyle: 'short', ...(active.timezone ? { timeZone: active.timezone } : {}),
-  }).format(d)
-}
-
-/** A moment, in the place's time zone and the language's order. */
-export function formatDateTime(d: Date, lang: string): string {
-  return new Intl.DateTimeFormat(lang, {
-    dateStyle: 'short', timeStyle: 'short', ...(active.timezone ? { timeZone: active.timezone } : {}),
-  }).format(d)
-}
-
 /** Which language to show: the person's own choice, else the place's, else the default. */
 export function languageFor(o: { chosen: string | null; place: string | null; have: readonly string[]; fallback: string }): string {
   const pick = (code: string | null) => {

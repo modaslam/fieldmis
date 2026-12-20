@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDayShort } from '../../core/dates'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
@@ -20,7 +21,7 @@ interface VendorRow { id: string; name: string }
 /** The invoices at a stock-holding place the user manages, and the form for a new one.
  *  `preferred` is the place the page already shows; the panel follows it when it can. */
 export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore; preferred?: string | null }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { access, place: picked } = useAccess()
   // null: the list. 'new': a blank form. An id: that invoice.
   const [open, setOpen] = useState<string | null>(null)
@@ -80,7 +81,7 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
                   <Row data-testid={`invoice-${i.id}`} onClick={() => setOpen(i.id)} name={i.invoice_no}
                     sub={(
                       <>
-                        {vendorName(i.vendor_id)} · {i.invoice_date}
+                        {vendorName(i.vendor_id)} · {formatDayShort(i.invoice_date, i18n.language, { year: true })}
                         {flagged && (
                           <span data-testid={`flagged-${i.id}`} className="block text-amber">
                             {i.status === 'reviewed' ? t('invoices.review.reviewedShort') : t('invoices.flagged')}

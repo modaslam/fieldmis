@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Button from '../ui/Button'
 import StatusDot from '../ui/StatusDot'
-import { formatTime } from './placeSettings'
+import { formatTime } from './dates'
 import type { LocalStore } from '../sync/db'
 import { useSyncStatus } from '../sync/useSyncStatus'
 

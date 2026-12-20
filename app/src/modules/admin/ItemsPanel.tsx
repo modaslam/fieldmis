@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
+import { formatDayShort } from '../../core/dates'
 import { supabase } from '../../core/supabase'
 import Button from '../../ui/Button'
 import Choice from '../../ui/Choice'
@@ -264,7 +265,7 @@ function SettingsPart({ ctx }: { ctx: Ctx }) {
 // ------------------------------------------------------------------ prices
 
 function PricesPart({ ctx }: { ctx: Ctx }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data } = ctx
   const [itemId, setItemId] = useState('')
   const [placeId, setPlaceId] = useState('')
@@ -288,7 +289,7 @@ function PricesPart({ ctx }: { ctx: Ctx }) {
         {sorted.map((p) => (
           <div role="listitem" key={p.id}>
             <Row name={ctx.itemName(p.item_id)}
-              sub={`${ctx.placeName(p.place_id)} · ${t('admin.places.range', { from: p.valid_from, to: p.valid_to ?? t('admin.places.open') })}`}
+              sub={`${ctx.placeName(p.place_id)} · ${t('admin.places.range', { from: formatDayShort(p.valid_from, i18n.language, { year: true }), to: p.valid_to ? formatDayShort(p.valid_to, i18n.language, { year: true }) : t('admin.places.open') })}`}
               trailing={`${p.price} ${p.currency_code}`} />
           </div>
         ))}

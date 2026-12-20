@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatRange } from '../../core/dates'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
@@ -26,7 +27,7 @@ interface CategoryRow { id: string; label: string }
 
 /** The approver's queue of submitted requests, and one request opened for a decision. */
 export default function ApprovalsPanel({ db }: { db: LocalStore }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { access } = useAccess()
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -59,7 +60,7 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
       {list.map((r) => (
         <div role="listitem" key={r.id}>
           <Row data-testid={`${prefix}-${r.id}`} onClick={() => setOpenId(r.id)} name={catLabel(r.category_id)}
-            sub={`${placeName(r.place_id)} · ${r.period_start} – ${r.period_end}`}
+            sub={`${placeName(r.place_id)} · ${formatRange(r.period_start, r.period_end, i18n.language)}`}
             trailing={<RequestStatus status={r.status} />} />
         </div>
       ))}
@@ -80,7 +81,7 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
 function SendEmail({ request, category, place, onDone }: {
   request: RequisitionRow; category: string; place: string; onDone: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [preview, setPreview] = useState<{ to: string | null; subject: string; html: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -103,7 +104,7 @@ function SendEmail({ request, category, place, onDone }: {
   }
   return (
     <section aria-label={t('procurement.send.title')}>
-      <PageHeader title={category} subtitle={`${place} · ${request.period_start} – ${request.period_end}`}
+      <PageHeader title={category} subtitle={`${place} · ${formatRange(request.period_start, request.period_end, i18n.language)}`}
         back={{ label: t('procurement.back'), onClick: onDone }} />
       {sent ? <p role="status" className="flex items-center gap-2 text-16 text-ink" data-testid="send-done"><StatusDot tone="accent" />{t('procurement.send.done')}</p> : (
         <>
@@ -129,7 +130,7 @@ function SendEmail({ request, category, place, onDone }: {
 function Decision({ db, request, category, place, onDone }: {
   db: LocalStore; request: RequisitionRow; category: string; place: string; onDone: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const lineRows = useLive(
     () => db.table('requisition_line').where('requisition_id').equals(request.id).toArray() as Promise<RequisitionLineRow[]>,
     [db, request.id],
@@ -175,7 +176,7 @@ function Decision({ db, request, category, place, onDone }: {
 
   return (
     <section aria-label={t('procurement.approvals.decide')}>
-      <PageHeader title={category} subtitle={`${place} · ${request.period_start} – ${request.period_end}`}
+      <PageHeader title={category} subtitle={`${place} · ${formatRange(request.period_start, request.period_end, i18n.language)}`}
         back={{ label: t('procurement.back'), onClick: onDone }} />
       {request.note ? <p className="pb-3 text-15 text-ink-2">{request.note}</p> : null}
 

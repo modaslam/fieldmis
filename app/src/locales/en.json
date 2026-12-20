@@ -27,6 +27,9 @@
       "setup": "Setup"
     }
   },
+  "dates": {
+    "to": "to"
+  },
   "layout": {
     "menu": "Main menu",
     "place": "Place",

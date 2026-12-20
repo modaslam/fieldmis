@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
 import { useAccess } from '../../core/AccessContext'
 import { reaches, type PlaceRow } from '../../core/access'
-import { formatDay, formatDayTitle, formatNumber } from '../../core/placeSettings'
+import { formatDay, formatDayShort, formatMonth, formatRange, formatTick } from '../../core/dates'
+import { formatNumber } from '../../core/placeSettings'
 import { RankedList, ServedChart } from './Charts'
 import { chooseScale } from './chartScale'
 import {
@@ -30,19 +31,15 @@ import { reportFileName } from '../../ui/tableExport'
 const ALL = ''
 const ALERTS_SHOWN = 5
 
-const utcDate = (day: string) => new Date(`${day}T00:00:00Z`)
 
 /** The screen's title: the period itself (design section 3), such as "December 2026". */
 function periodTitle(preset: Preset, range: DateRange, lang: string): string {
   if (preset === 'month') {
-    return new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utcDate(range.from))
+    return formatMonth(range.from, lang)
   }
   if (preset === 'year') return range.from.slice(0, 4)
-  if (range.from === range.to) return formatDayTitle(range.from, lang)
-  const opts: Intl.DateTimeFormatOptions = preset === 'quarter'
-    ? { month: 'long', year: 'numeric', timeZone: 'UTC' }
-    : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
-  return new Intl.DateTimeFormat(lang, opts).formatRange(utcDate(range.from), utcDate(range.to))
+  if (range.from === range.to) return formatDay(range.from, lang)
+  return formatRange(range.from, range.to, lang)
 }
 
 /** Whole days between a moment and now, for "2 days ago". */
@@ -187,14 +184,11 @@ export default function WatchPage() {
   // places existed), which would draw a line of zeros, so the range counts as empty.
   const empty = over.isSuccess && (over.data ?? []).length === 0
 
-  const dayFmt = new Intl.DateTimeFormat(lang, {
-    ...(grain === 'month' ? { month: 'short' } : grain === 'year' ? { year: 'numeric' } : { day: 'numeric' }),
-    ...((grain === 'week' || (grain === 'day' && range.from.slice(0, 7) !== range.to.slice(0, 7))) ? { month: 'short' } : {}),
-    timeZone: 'UTC',
-  })
+  const tickPart = grain === 'month' ? 'month' : grain === 'year' ? 'year'
+    : (grain === 'week' || (grain === 'day' && range.from.slice(0, 7) !== range.to.slice(0, 7))) ? 'dayMonth' : 'day'
   const xLabel = (x: string) => (grain === 'quarter'
     ? t('watch.quarter', { n: Math.floor(Number(x.slice(5, 7)) / 3) + 1, year: x.slice(0, 4) })
-    : dayFmt.format(utcDate(x)))
+    : formatTick(x, lang, tickPart))
   const pointText = (p: ServedPoint) => [
     `${xLabel(p.x)}: ${num(p.served)}`,
     p.target === null ? '' : t('watch.chart.ofTarget', { n: num(p.target) }),
@@ -204,7 +198,7 @@ export default function WatchPage() {
   const reportedText = reported.data ? t('watch.fig.ofCount', { n: reported.data.entered, of: reported.data.expected }) : ''
   const missingToday = reported.data ? reported.data.expected - reported.data.entered : 0
   const chartNote = [
-    t('watch.chart.range', { from: formatDay(range.from, lang), to: formatDay(range.to, lang) }),
+    t('watch.chart.range', { from: formatDayShort(range.from, lang, { year: true }), to: formatDayShort(range.to, lang, { year: true }) }),
     scale.fromZero ? '' : t('watch.chart.startsAt', { n: num(scale.min) }),
   ].filter(Boolean).join(', ')
 
@@ -316,7 +310,7 @@ export default function WatchPage() {
                 <span className="self-center"><StatusDot tone={a.kind === 'missing_entry' ? 'red' : 'amber'} /></span>
                 <div className="min-w-0">
                   <p className="text-ink">{t(`alert.${a.kind}`)}</p>
-                  <p className="text-13 text-ink-2">{[name(a.place_id), a.day ? formatDayTitle(a.day, lang) : ''].filter(Boolean).join(', ')}</p>
+                  <p className="text-13 text-ink-2">{[name(a.place_id), a.day ? formatDay(a.day, lang) : ''].filter(Boolean).join(', ')}</p>
                 </div>
                 <time dateTime={a.created_at} className="text-13 text-ink-3">
                   {new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-daysAgo(a.created_at, new Date()), 'day')}

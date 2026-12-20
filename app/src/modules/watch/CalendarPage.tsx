@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '../../core/supabase'
 import { useAccess, useCan } from '../../core/AccessContext'
 import type { PlaceRow } from '../../core/access'
-import { formatDayTitle, formatNumber, todayHere } from '../../core/placeSettings'
+import { formatDay, formatMonth, weekdayNames } from '../../core/dates'
+import { formatNumber, todayHere } from '../../core/placeSettings'
 import Button from '../../ui/Button'
 import DayMark, { type DayState } from '../../ui/DayMark'
 import EmptyState from '../../ui/EmptyState'
@@ -28,7 +29,7 @@ const LEGEND: Exclude<CalendarState, 'future'>[] = ['entered', 'missing', 'not_w
 
 /** "Wednesday 16 December, missing": what a screen reader says for a mark. */
 function markLabel(day: string, lang: string, stateText: string, place?: string): string {
-  return [place, `${formatDayTitle(day, lang)}, ${stateText}`].filter(Boolean).join(', ')
+  return [place, `${formatDay(day, lang)}, ${stateText}`].filter(Boolean).join(', ')
 }
 
 export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: string, day: string) => void }) {
@@ -61,10 +62,9 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
   if (reportPlaces.length === 0) return <EmptyState>{t('layout.nothing')}</EmptyState>
 
   const rows = cal.data ?? []
-  const month = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(new Date(ym.year, ym.month - 1, 1))
+  const month = formatMonth(`${ym.year}-${String(ym.month).padStart(2, '0')}`, lang)
   // Weeks start on Monday; 1 January 2024 was a Monday.
-  const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(2024, 0, 1 + i)))
+  const weekdays = weekdayNames(lang)
   const leading = (new Date(ym.year, ym.month - 1, 1).getDay() + 6) % 7
   const step = (delta: number) => setYm((cur) => shiftMonth(cur.year, cur.month, delta))
   const nameOf = (id: string) => reportPlaces.find((p) => p.id === id)?.name ?? ''
