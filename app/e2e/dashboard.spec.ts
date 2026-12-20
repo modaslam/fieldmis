@@ -76,7 +76,7 @@ async function openDashboard(page: Page, role: Role) {
 }
 
 async function placeOptions(page: Page): Promise<string[]> {
-  const select = page.getByRole('form', { name: 'Filters' }).getByLabel('Place')
+  const select = page.getByRole('form', { name: 'Filters' }).getByLabel('Show')
   await expect(select.locator('option').nth(1)).toBeAttached()
   const options = await select.locator('option').allTextContents()
   return options.map((o) => o.replace(/\u00a0/g, '').trim())

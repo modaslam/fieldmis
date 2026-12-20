@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarDays, ClipboardList, Ellipsis, FileText, LayoutDashboard, MapPin, Package, Settings, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ClipboardList, Ellipsis, FileText, LayoutDashboard, LogOut, MapPin, Package, Settings, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { visibleNav } from './access'
 import { useAccess } from './AccessContext'
@@ -92,10 +92,10 @@ export default function Layout() {
 
   const navLabel = (key: string) => t(`nav.${key}`, { type: ownType })
   const go = (key: string) => { setPicked(key); setOpened(null); setMoreOpen(false) }
-  // At most five items in the phone bar; with more, the fifth is "More" and holds the rest.
-  const overflow = items.length > PHONE_BAR_MAX
-  const barItems = overflow ? items.slice(0, PHONE_BAR_MAX - 1) : items
-  const moreItems = overflow ? items.slice(PHONE_BAR_MAX - 1) : []
+  // At most five items in the phone bar: the fifth is always "More", which holds the rest and the language.
+  // "More" is always there on phones: it also holds the language choice.
+  const barItems = items.slice(0, PHONE_BAR_MAX - 1)
+  const moreItems = items.slice(PHONE_BAR_MAX - 1)
   const groups = [...new Set(items.map((i) => GROUP[i.key]))]
 
   const barButton = (active: boolean) =>
@@ -106,7 +106,7 @@ export default function Layout() {
       {/* In the wrapper the page runs under the status bar: a paper strip keeps scrolled text from showing behind the clock. */}
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-paper" />
       {!blocked && <nav aria-label={t('layout.menu')}
-        className="hidden border-r border-rule-2 bg-surface md:block md:w-56 md:shrink-0">
+        className="hidden border-r border-rule-2 bg-surface md:flex md:w-56 md:shrink-0 md:flex-col">
         <div className="flex items-center gap-3 px-4 pt-6 pb-4">
           <BrandMark />
           <span className="min-w-0 text-15 font-semibold text-ink">{brandName}</span>
@@ -125,20 +125,21 @@ export default function Layout() {
             })}
           </div>
         ))}
+        <div className="mt-auto px-4 pt-6 pb-4"><LanguageSwitch hideLabel={false} className="w-full" /></div>
       </nav>}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-paper px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-8">
-          <div className={`order-1 flex min-w-0 flex-1 items-center gap-3 ${reporting.length >= 2 ? 'basis-full md:basis-0' : ''}`}>
-            {reporting.length >= 2 ? <PlacePicker />
+        <header className="flex items-center gap-2 border-b border-rule bg-paper px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-0 md:gap-3 md:px-8 md:py-2">
+          {/* One row: the place on the left with the sync state beside it (under it when the place is plain text). */}
+          <div className={`flex min-w-0 flex-1 gap-x-4 ${reporting.length >= 2 ? 'items-center' : 'flex-col justify-center md:flex-row md:items-center'}`}>
+            {reporting.length >= 2 ? <div className="min-w-0 flex-1 md:max-w-72"><PlacePicker /></div>
               : place && <span className="min-w-0 text-17 font-semibold text-ink [overflow-wrap:anywhere]">{typeLabel} · {place.name}</span>}
+            <div className={`shrink-0 ${reporting.length >= 2 ? 'max-md:max-w-20' : ''}`}><SyncStatus db={db} onShowRejected={() => setShowRejected(true)} /></div>
           </div>
-          <div className="order-2 ml-auto flex items-center gap-1 md:order-3 md:ml-0">
+          <div className="flex shrink-0 items-center">
             {db ? <NotificationBell db={db} onOpen={(n) => void openNotification(n)} /> : null}
-            <Button variant="quiet" onClick={() => void signOut()}>{t('auth.signOut')}</Button>
-          </div>
-          <div className="order-3 flex basis-full items-center justify-between gap-3 md:order-2 md:basis-auto">
-            <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
-            <LanguageSwitch />
+            <Button variant="quiet" aria-label={t('auth.signOut')} className="max-md:w-12 max-md:px-0" onClick={() => void signOut()}>
+              <Icon icon={LogOut} className="md:hidden" /><span className="max-md:hidden">{t('auth.signOut')}</span>
+            </Button>
           </div>
         </header>
         {/* The store app updates through the store: no service worker there. */}
@@ -160,13 +161,11 @@ export default function Layout() {
             <span>{navLabel(i.key)}</span>
           </button>
         ))}
-        {overflow && (
-          <button type="button" className={barButton(moreItems.some((i) => i.key === current?.key))}
-            aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-            <Icon icon={Ellipsis} />
-            <span>{t('layout.more')}</span>
-          </button>
-        )}
+        <button type="button" className={barButton(moreItems.some((i) => i.key === current?.key))}
+          aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+          <Icon icon={Ellipsis} />
+          <span>{t('layout.more')}</span>
+        </button>
       </nav>}
       <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title={t('layout.more')}>
         <ul>
@@ -179,6 +178,7 @@ export default function Layout() {
             </li>
           ))}
         </ul>
+        <div className="pt-4"><LanguageSwitch hideLabel={false} className="w-full" /></div>
       </Dialog>
     </div>
   )

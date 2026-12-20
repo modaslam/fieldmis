@@ -3,12 +3,12 @@ import Select from '../ui/Select'
 import { languageChoiceKey, resources } from './i18n'
 
 // Lists every locale file in src/locales; hidden while there is only one.
-export default function LanguageSwitch() {
+export default function LanguageSwitch({ hideLabel = true, className = 'w-40' }: { hideLabel?: boolean; className?: string }) {
   const { t, i18n } = useTranslation()
   const langs = Object.keys(resources)
   if (langs.length < 2) return null
   return (
-    <Select label={t('layout.language')} hideLabel className="w-40" value={i18n.resolvedLanguage}
+    <Select label={t('layout.language')} hideLabel={hideLabel} className={className} value={i18n.resolvedLanguage}
       onChange={(e) => { localStorage.setItem(languageChoiceKey, e.target.value); void i18n.changeLanguage(e.target.value) }}>
       {langs.map((l) => <option key={l} value={l}>{t(`language.${l}`, { defaultValue: l })}</option>)}
     </Select>

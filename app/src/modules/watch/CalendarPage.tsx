@@ -12,7 +12,6 @@ import EmptyState from '../../ui/EmptyState'
 import IconButton from '../../ui/IconButton'
 import PageHeader from '../../ui/PageHeader'
 import Section from '../../ui/Section'
-import Select from '../../ui/Select'
 import { focusRing, motion } from '../../ui/styles'
 import * as api from './watchApi'
 import { monthCells, monthDays, monthRange, shiftMonth, tally, type CalendarState } from './calendarMonth'
@@ -35,18 +34,17 @@ function markLabel(day: string, lang: string, stateText: string, place?: string)
 export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: string, day: string) => void }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const { reporting, place, types } = useAccess()
+  const { reporting, place } = useAccess()
   const canSeeAll = useCan('admin.places')
   const [ym, setYm] = useState(() => {
     const d = new Date()
     return { year: d.getFullYear(), month: d.getMonth() + 1 }
   })
-  const [chosen, setChosen] = useState<string | null>(null)
   const [allView, setAllView] = useState(false)
 
   const reportPlaces = useMemo<PlaceRow[]>(() => [...reporting].sort((a, b) => a.name.localeCompare(b.name)), [reporting])
-  const typeLabel = (key: string) => types.find((x) => x.key === key)?.label ?? ''
-  const selected = chosen ?? place?.id ?? reportPlaces[0]?.id ?? null
+  // The place is the top bar's: the page has no picker of its own for it.
+  const selected = place?.id ?? reportPlaces[0]?.id ?? null
   const showAll = canSeeAll && allView && reportPlaces.length > 1
   const placeIds = showAll ? reportPlaces.map((p) => p.id) : selected ? [selected] : []
   const { from, to } = monthRange(ym.year, ym.month)
@@ -74,14 +72,6 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
 
   const actions = (
     <>
-      {!showAll && (
-        <Select label={t('calendar.place')} hideLabel dense className="max-md:w-full md:min-w-52" value={selected ?? ''}
-          onChange={(e) => setChosen(e.target.value)}>
-          {reportPlaces.map((p) => (
-            <option key={p.id} value={p.id}>{typeLabel(p.type_key)} · {p.name}</option>
-          ))}
-        </Select>
-      )}
       {canSeeAll && reportPlaces.length > 1 && (
         <Button size="small" aria-pressed={showAll} onClick={() => setAllView((v) => !v)}>
           {showAll ? t('calendar.oneView') : t('calendar.allView')}

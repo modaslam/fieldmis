@@ -187,6 +187,7 @@
     "toToday": "Go to today"
   },
   "stock": {
+    "at": "Stock at",
     "note": "Note",
     "ledger": "Ledger",
     "day": {
@@ -285,6 +286,7 @@
     "registerNote": "Which days each place has entered"
   },
   "watch": {
+    "scope": "Show",
     "filters": "Filters",
     "place": "Place",
     "allPlaces": "Everything I can see",

@@ -187,6 +187,7 @@
     "toToday": "Aller à aujourd’hui"
   },
   "stock": {
+    "at": "Stock à",
     "note": "Note",
     "ledger": "Journal",
     "day": {
@@ -285,6 +286,7 @@
     "registerNote": "Les jours saisis par chaque lieu"
   },
   "watch": {
+    "scope": "Afficher",
     "filters": "Filtres",
     "place": "Lieu",
     "allPlaces": "Tout ce que je peux voir",

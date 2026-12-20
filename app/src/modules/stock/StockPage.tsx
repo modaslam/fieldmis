@@ -32,7 +32,7 @@ export default function StockPage() {
 
 function StockScreens({ db }: { db: LocalStore }) {
   const { t } = useTranslation()
-  const { access, types, place: picked } = useAccess()
+  const { access, types, place: picked, reporting } = useAccess()
   const [chosen, setChosen] = useState<string | null>(null)
   const [openItem, setOpenItem] = useState<string | null>(null)
   const [categoryId, setCategoryId] = useState('')
@@ -52,10 +52,13 @@ function StockScreens({ db }: { db: LocalStore }) {
   if (!place) return <p className="py-4">{t('layout.nothing')}</p>
   const typeLabel = (key: string) => types.find((x) => x.key === key)?.label ?? ''
 
-  const placeSwitch = holders.length > 1 ? (
-    <Select label={typeLabel(place.type_key)} hideLabel value={place.id}
+  // The top bar's place is the default. A picker here only chooses something else: a place the
+  // user looks at stock for without reporting there.
+  const others = holders.some((h) => !reporting.some((r) => r.id === h.id))
+  const placeSwitch = holders.length > 1 && others ? (
+    <Select label={t('stock.at')} value={place.id}
       onChange={(e) => { setChosen(e.target.value); setOpenItem(null); setAdjusting(false) }}>
-      {holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+      {holders.map((h) => <option key={h.id} value={h.id}>{typeLabel(h.type_key)} · {h.name}</option>)}
     </Select>
   ) : null
 
