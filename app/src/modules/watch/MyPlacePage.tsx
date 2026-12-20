@@ -6,13 +6,17 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt, type PlaceRow } from '../../core/access'
 import DataTable from '../../ui/DataTable'
 import { reportFileName } from '../../ui/tableExport'
-import { LineChart } from './Charts'
+import PageHeader from '../../ui/PageHeader'
+import Section from '../../ui/Section'
+import Figure, { FigureStrip } from '../../ui/Figure'
+import TotalRow from '../../ui/TotalRow'
+import { TrendChart } from './Charts'
 import { isoDay, type DateRange } from './dateRange'
 import * as api from './watchApi'
 import { timeSeries } from './watchData'
 
 // A read-only page for a user who only reads daily data at their own place:
-// served per day and per lower-level place over the last 30 days, with a trend.
+// today's figure, the served trend over the last 30 days, and the total per lower-level place.
 // It has no inputs and no edit controls. Level names come from place_type.
 
 const DAYS = 30
@@ -22,7 +26,7 @@ function lastDays(now: Date): DateRange {
   return { from: isoDay(start), to: isoDay(now) }
 }
 
-interface Line { day: string; placeId: string; place: string; served: number }
+interface LowerTotal { id: string; name: string; served: number }
 
 export default function MyPlacePage() {
   const { t } = useTranslation()
@@ -46,13 +50,14 @@ export default function MyPlacePage() {
   if (!metric.data || !child || places.length === 0) return <p className="p-4">{t('mine.none', { type: top?.label ?? '' })}</p>
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">{t('nav.myplace', { type: top?.label ?? '' })}</h1>
-      <p className="text-sm text-slate-600">{t('mine.period', { from: range.from, to: range.to })}</p>
-      {places.map((p) => (
-        <PlaceSection key={p.id} place={p} metric={metric.data!} lower={child} range={range} />
-      ))}
-    </div>
+    <>
+      <PageHeader title={t('nav.myplace', { type: top?.label ?? '' })} subtitle={t('mine.period', { from: range.from, to: range.to })} />
+      <div className="space-y-10 pb-8">
+        {places.map((p) => (
+          <PlaceSection key={p.id} place={p} metric={metric.data!} lower={child} range={range} />
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -68,30 +73,44 @@ function PlaceSection({ place, metric, lower, range }: {
     queryFn: () => api.countSummary(supabase, metric, { places: [place.id], from: range.from, to: range.to }, 'day', lower.key),
     staleTime: 60_000,
   })
-  const lines = useMemo<Line[]>(() => (rows.data ?? [])
-    .filter((r) => r.group_id !== null)
-    .map((r) => ({ day: r.period, placeId: r.group_id!, place: names.get(r.group_id!) ?? '', served: Number(r.value) }))
-    .sort((a, b) => a.day.localeCompare(b.day) || a.place.localeCompare(b.place)), [rows.data, names])
+  const data = useMemo(() => rows.data ?? [], [rows.data])
+  const points = useMemo(() => timeSeries(data), [data])
+  const todayIso = isoDay(new Date())
+  const todayServed = points.find((p) => p.x === todayIso)?.y ?? 0
+  const average = points.length > 0 ? Math.round(points.reduce((s, p) => s + p.y, 0) / points.length) : 0
+
+  const lowerTotals = useMemo<LowerTotal[]>(() => {
+    const sums = new Map<string, number>()
+    for (const r of data) if (r.group_id !== null) sums.set(r.group_id, (sums.get(r.group_id) ?? 0) + Number(r.value))
+    return [...sums.entries()]
+      .map(([id, served]) => ({ id, name: names.get(id) ?? '', served }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [data, names])
+  const servedTotal = lowerTotals.reduce((s, c) => s + c.served, 0)
 
   return (
-    <section className="rounded border border-slate-200 p-3">
-      <h2 className="mb-2 font-semibold">{place.name}</h2>
+    <Section title={place.name}>
       {rows.isError ? <p role="alert">{t('watch.failed')}</p> : null}
-      {rows.data && lines.length === 0 ? <p className="text-slate-600">{t('watch.empty')}</p> : null}
-      <LineChart points={timeSeries(rows.data ?? [])} label={t('mine.trend', { place: place.name })} testId={`mine-trend-${place.id}`} />
-      <div className="mt-3">
-        <DataTable<Line>
+      {rows.data && lowerTotals.length === 0 ? <p className="text-ink-2">{t('watch.empty')}</p> : null}
+      <FigureStrip>
+        <Figure large label={t('mine.today')} value={todayServed} compare={t('mine.average', { n: average })} />
+      </FigureStrip>
+      <div className="mt-6">
+        <TrendChart points={points} label={t('mine.trend', { place: place.name })} testId={`mine-trend-${place.id}`} />
+      </div>
+      <div className="mt-6">
+        <DataTable<LowerTotal>
           testId={`mine-table-${place.id}`}
           fileName={reportFileName(`${t('mine.report')} ${place.name}`, range.from, range.to)}
-          rows={lines}
-          rowKey={(r) => `${r.day}|${r.placeId}`}
+          rows={lowerTotals}
+          rowKey={(r) => r.id}
           columns={[
-            { key: 'day', header: t('mine.day'), kind: 'date', value: (r) => r.day },
-            { key: 'place', header: lower.label, kind: 'text', value: (r) => r.place },
+            { key: 'name', header: lower.label, kind: 'text', value: (r) => r.name },
             { key: 'served', header: t('mine.served'), kind: 'number', right: true, value: (r) => r.served },
           ]}
         />
+        <TotalRow label={t('daily.groupTotal')} figure={servedTotal} data-testid={`mine-total-${place.id}`} />
       </div>
-    </section>
+    </Section>
   )
 }

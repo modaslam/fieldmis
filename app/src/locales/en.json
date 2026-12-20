@@ -167,7 +167,10 @@
     },
     "days": {
       "show": "Last 60 days",
-      "title": "Last 60 days"
+      "title": "Last 60 days",
+      "missing": "Missing",
+      "waiting": "Waiting to send",
+      "notWorking": "Not a working day"
     },
     "notSent": "Not sent to the server yet",
     "sent": "Sent to the server",
@@ -356,6 +359,8 @@
     "period": "Served from {{from}} to {{to}}",
     "report": "Served",
     "trend": "Served per day at {{place}}",
+    "today": "Served today",
+    "average": "average {{n}} a day",
     "day": "Day",
     "served": "Served"
   },

@@ -43,7 +43,7 @@ test('the last 60 days list shows each day\'s state and total from the store, wi
     const rows = list.getByRole('button')
     await expect(rows).toHaveCount(60)
     await expect(rows.nth(ago!)).toContainText('Draft saved')
-    await expect(rows.nth(ago!).locator('span').last()).toHaveText('0')
+    await expect(rows.nth(ago!).locator('[data-testid="day-total"]')).toHaveText('0')
   } finally {
     await goOnline(context)
     await page.evaluate(async (id) => {

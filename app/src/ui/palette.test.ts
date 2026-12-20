@@ -21,7 +21,6 @@ export const ALLOWLIST: string[] = [
   'modules/admin/AdminPage.tsx',
   'modules/admin/ItemsPanel.tsx',
   'modules/admin/PlacesPanel.tsx',
-  'modules/daily/DayList.tsx',
   'modules/procurement/ApprovalsPanel.tsx',
   'modules/procurement/InvoiceDetail.tsx',
   'modules/procurement/InvoiceForm.tsx',
@@ -35,7 +34,6 @@ export const ALLOWLIST: string[] = [
   'modules/watch/AlertsPage.tsx',
   'modules/watch/CalendarPage.tsx',
   'modules/watch/Charts.tsx',
-  'modules/watch/MyPlacePage.tsx',
   'modules/watch/WatchPage.tsx',
 ]
 

@@ -76,11 +76,11 @@ describe('readDayList', () => {
     const rows = await readDayList(db, 'K1', TODAY)
     expect(rows).toHaveLength(60)
     // Same total as the entry screen: only places supplied that day (l9 is left out).
-    expect(rows[0]).toEqual({ day: '2026-12-18', status: 'draft', total: 7 })
-    expect(rows[1]).toEqual({ day: '2026-12-17', status: 'submitted', total: 7 })
+    expect(rows[0]).toEqual({ day: '2026-12-18', status: 'draft', total: 7, waiting: false, working: true })
+    expect(rows[1]).toEqual({ day: '2026-12-17', status: 'submitted', total: 7, waiting: false, working: true })
     // A removed report counts as no report.
-    expect(rows[2]).toEqual({ day: '2026-12-16', status: null, total: null })
-    expect(rows[3]).toEqual({ day: '2026-12-15', status: null, total: null })
+    expect(rows[2]).toEqual({ day: '2026-12-16', status: null, total: null, waiting: false, working: true })
+    expect(rows[3]).toEqual({ day: '2026-12-15', status: null, total: null, waiting: false, working: true })
   })
 
   it('gives no total when there is no metric to count', async () => {
@@ -88,12 +88,32 @@ describe('readDayList', () => {
     await seed(db)
     await db.table('metric').clear()
     const rows = await readDayList(db, 'K1', TODAY)
-    expect(rows[0]).toEqual({ day: '2026-12-18', status: 'draft', total: null })
+    expect(rows[0]).toEqual({ day: '2026-12-18', status: 'draft', total: null, waiting: false, working: true })
+  })
+
+  it('marks a submitted report still in the outbox as waiting', async () => {
+    const db = store()
+    await seed(db)
+    await db.table('outbox').add({ table: 'daily_report', row: { id: 'r-sub' }, status: 'pending' })
+    const rows = await readDayList(db, 'K1', TODAY)
+    expect(rows[1]).toMatchObject({ day: '2026-12-17', status: 'submitted', waiting: true })
+    // A draft is shown as a draft, not as waiting.
+    expect(rows[0]).toMatchObject({ status: 'draft', waiting: false })
+  })
+
+  it('treats a day outside the place working weekdays as not working', async () => {
+    const db = store()
+    await seed(db)
+    await db.table('place').put({ id: 'K1', parent_id: null, type_key: 'kitchen', name: 'K1', working_weekdays: [1, 2, 3, 4, 5] })
+    const rows = await readDayList(db, 'K1', TODAY)
+    // 2026-12-18 is a Friday and 2026-12-12 a Saturday.
+    expect(rows[0]).toMatchObject({ day: '2026-12-18', working: true })
+    expect(rows.find((r) => r.day === '2026-12-12')).toMatchObject({ working: false })
   })
 
   it('reads an empty store as sixty days with no state', async () => {
     const rows = await readDayList(store(), 'K1', TODAY)
     expect(rows).toHaveLength(60)
-    expect(rows.every((r) => r.status === null && r.total === null)).toBe(true)
+    expect(rows.every((r) => r.status === null && r.total === null && !r.waiting)).toBe(true)
   })
 })

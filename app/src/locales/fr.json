@@ -167,7 +167,10 @@
     },
     "days": {
       "show": "60 derniers jours",
-      "title": "60 derniers jours"
+      "title": "60 derniers jours",
+      "missing": "Manquant",
+      "waiting": "En attente d'envoi",
+      "notWorking": "Jour non ouvré"
     },
     "notSent": "Pas encore envoyé au serveur",
     "sent": "Envoyé au serveur",
@@ -356,6 +359,8 @@
     "period": "Servis du {{from}} au {{to}}",
     "report": "Servis",
     "trend": "Servis par jour à {{place}}",
+    "today": "Servis aujourd'hui",
+    "average": "moyenne de {{n}} par jour",
     "day": "Jour",
     "served": "Servis"
   },
