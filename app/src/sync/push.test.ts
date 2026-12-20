@@ -2,7 +2,9 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openLocalStore, type LocalStore, type OutboxRecord, type PushResult } from './db'
 import { write } from './outbox'
-import { LAST_PUSH, push, type PushMutation, type PushServer } from './push'
+import { checkVersion, LAST_PUSH, push, readUpdateRequired, type PushMutation, type PushServer } from './push'
+import { supabaseSyncServer, toPushAnswer } from './supabaseServer'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 let db: LocalStore
 let n = 0
@@ -16,18 +18,20 @@ afterEach(async () => {
   await db.delete()
 })
 
-/** A stand-in for sync_push: rejects rows whose name is 'bad', applies the rest. */
-function fakeServer(opts: { fail?: boolean; drop?: Set<string> } = {}) {
+/** A stand-in for sync_push: rejects rows whose name is 'bad', applies the
+ *  rest; says update required while opts.minVersion is set. */
+function fakeServer(opts: { fail?: boolean; drop?: Set<string>; minVersion?: string } = {}) {
   const calls: PushMutation[][] = []
   const server: PushServer = {
     async syncPush(mutations) {
       calls.push(structuredClone(mutations))
       if (opts.fail) throw new Error('offline')
-      return mutations
+      const results = mutations
         .filter((m) => !opts.drop?.has(m.row.name as string))
         .map((m): PushResult => m.row.name === 'bad'
           ? { mutation_id: m.mutation_id, status: 'rejected', reason: 'refused', detail: 'bad name' }
           : { mutation_id: m.mutation_id, status: 'applied', version: 1 })
+      return { results, updateRequired: Boolean(opts.minVersion), minVersion: opts.minVersion ?? null }
     },
   }
   return { server, calls }
@@ -48,7 +52,7 @@ describe('push', () => {
 
     expect(calls.map((c) => c.length)).toEqual([50, 50, 20])
     expect(calls.flat().map((m) => m.row.name)).toEqual(Array.from({ length: 120 }, (_, i) => `p${i}`))
-    expect(summary).toEqual({ sent: 120, rejected: 0 })
+    expect(summary).toEqual({ sent: 120, rejected: 0, checked: true })
     expect(await outbox()).toEqual([])
     expect(await db.table('sync_state').get(LAST_PUSH)).toMatchObject({ pushed_at: expect.any(String) })
   })
@@ -73,11 +77,12 @@ describe('push', () => {
     const summary = await push(db, server)
     await push(db, server)
 
-    expect(summary).toEqual({ sent: 2, rejected: 1 })
+    expect(summary).toEqual({ sent: 2, rejected: 1, checked: true })
     const left = await outbox()
     expect(left).toHaveLength(1)
     expect(left[0]).toMatchObject({ status: 'rejected', row: { name: 'bad' }, result: { reason: 'refused', detail: 'bad name' } })
-    expect(calls).toHaveLength(1)
+    // the second run has nothing to send and does not call the server
+    expect(calls.map((c) => c.length)).toEqual([3])
   })
 
   it('leaves the outbox as it was when the server cannot be reached', async () => {
@@ -100,9 +105,64 @@ describe('push', () => {
     expect((await outbox()).map((r) => [r.row.name, r.status])).toEqual([['lost', 'pending']])
   })
 
-  it('does nothing with an empty outbox', async () => {
+  it('with an empty outbox does not call the server, and says it did not check the version', async () => {
     const { server, calls } = fakeServer()
-    expect(await push(db, server)).toEqual({ sent: 0, rejected: 0 })
+    expect(await push(db, server)).toEqual({ sent: 0, rejected: 0, checked: false })
     expect(calls).toEqual([])
+  })
+})
+
+describe('version check', () => {
+  it('records update required with the minimum, and still sends and clears the outbox', async () => {
+    await writeMany(3)
+    const { server, calls } = fakeServer({ minVersion: '2.0.0' })
+
+    const summary = await push(db, server)
+
+    expect(summary).toEqual({ sent: 3, rejected: 0, checked: true })
+    expect(calls.map((c) => c.length)).toEqual([3])
+    expect(await outbox()).toEqual([])
+    expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })
+  })
+
+  it('learns it is out of date with nothing to send, by asking with no mutations', async () => {
+    const { server, calls } = fakeServer({ minVersion: '2.0.0' })
+    await checkVersion(db, server)
+    expect(calls).toEqual([[]])
+    expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })
+  })
+
+  it('clears the block once the server no longer asks for an update', async () => {
+    await checkVersion(db, fakeServer({ minVersion: '2.0.0' }).server)
+    await checkVersion(db, fakeServer().server)
+    expect(await readUpdateRequired(db)).toBeNull()
+  })
+
+  it('keeps the block as it was when the server cannot be reached', async () => {
+    await checkVersion(db, fakeServer({ minVersion: '2.0.0' }).server)
+    await writeMany(1)
+    await expect(push(db, fakeServer({ fail: true }).server)).rejects.toThrow('offline')
+    expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })
+  })
+
+  it('sends the app version with the mutations to the two-argument sync_push', async () => {
+    const rpc: { fn: string; args: unknown }[] = []
+    const client = {
+      rpc: async (fn: string, args: unknown) => {
+        rpc.push({ fn, args })
+        return { data: { results: [], update_required: true, min_version: '1.4.0' }, error: null }
+      },
+    } as unknown as SupabaseClient
+
+    const answer = await supabaseSyncServer(client, '1.3.2').syncPush([])
+
+    expect(rpc).toEqual([{ fn: 'sync_push', args: { p_mutations: [], p_app_version: '1.3.2' } }])
+    expect(answer).toEqual({ results: [], updateRequired: true, minVersion: '1.4.0' })
+  })
+
+  it('reads an answer with no minimum as no update required', () => {
+    expect(toPushAnswer({ results: [{ mutation_id: 'm', status: 'applied' }], update_required: false, min_version: null }))
+      .toEqual({ results: [{ mutation_id: 'm', status: 'applied' }], updateRequired: false, minVersion: null })
+    expect(toPushAnswer(null)).toEqual({ results: [], updateRequired: false, minVersion: null })
   })
 })

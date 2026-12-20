@@ -102,6 +102,16 @@
     "now": "Mettre à jour",
     "later": "Plus tard"
   },
+  "versionCheck": {
+    "title": "Mise à jour nécessaire",
+    "body": "Cette application est en version {{version}}. La version {{min}} ou plus récente est nécessaire. Installez la mise à jour depuis la boutique d'applications, puis rouvrez l'application.",
+    "bodyNoMin": "Cette application est en version {{version}}, trop ancienne. Installez la mise à jour depuis la boutique d'applications, puis rouvrez l'application.",
+    "unsent_one": "{{count}} saisie sur ce téléphone n'a pas encore été envoyée. Envoyez-la avant la mise à jour.",
+    "unsent_other": "{{count}} saisies sur ce téléphone n'ont pas encore été envoyées. Envoyez-les avant la mise à jour.",
+    "allSent": "Tout ce qui a été saisi sur ce téléphone a été envoyé.",
+    "offline": "Vous êtes hors ligne. Connectez-vous pour envoyer ce qui attend.",
+    "sendNow": "Envoyer maintenant"
+  },
   "daily": {
     "date": "Date",
     "previousDay": "Jour précédent",

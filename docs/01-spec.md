@@ -105,5 +105,5 @@ Grouped by the six things. Each line names the source requirements it covers.
 Until answered, the drafts assume the first option of each open question.
 
 1. **How wide is "generic"?** Open. Assumed: the six-thing shape above (field entry + stock + approvals + watching). The alternative is narrower (feeding programmes only, which lets the screens be more specific) or wider (any data collection, which is the form builder ruled out above).
-2. **Do clients need apps in the Play Store and App Store?** Answered 2026-12-18: yes, it can be. The web app is wrapped for both stores (task T39). The browser-installed version stays, for Windows and as a fallback.
+2. **Do clients need apps in the Play Store and App Store?** Answered 2026-12-18: yes, it can be. The web app is wrapped for both stores (tasks T39 and T40). The browser-installed version stays, for Windows and as a fallback.
 3. **One deployment per client.** Answered 2026-12-18: yes, per client. No client column on any table. Original wording of the question: One deployment per client, or one hosted product many clients sign up to?** Assumed: one per client. The second adds a client column to every table and changes every access rule, so it must be decided before the first migration.

@@ -40,7 +40,7 @@ export async function write(
     for (const [k, v] of Object.entries(row)) if (!SERVER_COLUMNS.includes(k)) sent[k] = v
   }
 
-  const stored = await db.transaction('rw', db.table(table), db.table('outbox'), async () => {
+  const stored = await db.transaction('rw', [table, 'outbox'], async () => {
     const existing = (await db.table(table).get(id)) as Record<string, unknown> | undefined
     if (op === 'delete' && !existing) throw new Error(`write: no ${table} row ${id} to delete`)
 

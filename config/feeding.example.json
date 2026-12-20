@@ -39,6 +39,10 @@
     { "code": "bag", "label": "Bag" },
     { "code": "tray", "label": "Tray" }
   ],
+  "app": {
+    "id": "org.fieldmis.feeding",
+    "server_url": "http://127.0.0.1:54321"
+  },
   "settings": {
     "correction_window_days": 3,
     "entry_cutoff_time": "18:00",

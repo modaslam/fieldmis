@@ -1,6 +1,6 @@
 # Tasks
 
-Status: draft, 2026-12-18. 39 tasks in 7 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+Status: draft, 2026-12-18. 40 tasks in 7 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
 ## How to hand one out
 
@@ -23,7 +23,7 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 - [ ] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20 ✓
 - [ ] Phase 4: T21 ✓ T22 ✓ T23 ✓ T24 ✓ T25 ✓ T26 ✓
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
-- [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39
+- [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 
 ---
 
@@ -225,10 +225,15 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 **Do:** `docs/new-project.md`: the steps to take the kit to a new client, from copying the config file to the first demo. Prove it by writing a second, different configuration, `config/clinic.example.json` (district → clinic → ward; counts `patients_seen`; stock of medical supplies; roles nurse, district officer, admin), loading it into a fresh database, and running the whole test suite against it with fixtures switched by an environment variable. List every place where the feeding programme had leaked into code and fix it.
 **Done when:** the full suite passes under both configurations; the playbook's steps were followed literally to produce the second one.
 
-### T39 Store apps · hard
-**Read:** architecture §1 (the wrapper notes) and §9. Depends on T11 and T37. Needs from the owner before starting: Apple and Google developer accounts, and a Mac or a cloud build service for the iPhone build.
-**Do:** Add Capacitor to `app/` with Android and iOS projects. Per-client build settings (app id, name, icon, splash, server address) read from the client's config file, so one command builds a given client's apps. The bundled web build runs inside the wrapper; the service worker and the browser install prompts from T11 are switched off there. Camera and file picking for invoice photos work through the wrapper. Sign-in session survives app restarts. Confirm by test, not assumption, that unsent entries in the local store survive the app being closed, the phone restarting, and two weeks without opening on each platform; if the web store is not safe on either, move the local store behind a small interface onto the wrapper's SQLite storage and say so in the report. A version check: the app sends its version with `sync_push`, and the server answers "update required" below a minimum set in `app_setting`, which the app shows as a blocking screen that still lets unsent entries be sent. `docs/store-release.md`: signing, building, listing text, privacy details the stores ask for, review notes with a demo account, and how to release an update.
-**Done when:** a signed Android build and an iPhone build installed through each store's test channel (internal testing, TestFlight) pass the offline entry flow by hand on a real device, with the results written in `docs/store-release.md`; Vitest covers the version check; the browser version still passes `npm run e2e`.
+### T39 App wrapper, Android first · hard
+**Read:** architecture §1 (the wrapper notes) and §9. Depends on T11 and T37. Needs no developer account and no Mac. Needs Android Studio (free) installed, with an emulator or an Android phone on USB.
+**Do:** Add Capacitor to `app/` with the Android project only. Per-client build settings (app id, name, icon, splash, server address) read from the client's config file, so one command builds a given client's app. The bundled web build runs inside the wrapper; the service worker and the browser install prompts from T11 are switched off there. Camera and file picking for invoice photos work through the wrapper. Sign-in session survives app restarts. Put the local store behind a small interface so it can later be moved onto the wrapper's SQLite storage without touching the modules; keep IndexedDB as the only implementation for now. A version check: the app sends its version with `sync_push`, and the server answers "update required" below a minimum set in `app_setting`, which the app shows as a blocking screen that still lets unsent entries be sent. Do not create the iOS project, signing keys or store listings; those are T40.
+**Done when:** an unsigned debug build installs on an emulator or phone and passes the offline entry flow by hand (enter a day offline, close the app, reopen, go online, rows reach the server), with the steps and result written in the report; invoice photo from the camera works there; Vitest covers the version check; the browser version still passes `npm run e2e`.
+
+### T40 Store release, both stores · hard
+**Read:** architecture §1 (the wrapper notes) and §9. Depends on T39. **Waiting on the owner:** a Google Play developer account, an Apple developer account, and a Mac or a cloud build service for the iPhone build. Do not start until the owner says these exist; if only the Google account exists, do the Android half and leave the task unticked.
+**Do:** Add the iOS project and make everything from T39 work there (per-client settings, camera, session, version check). Release signing for both platforms, with keys kept out of the repository. Confirm by test, not assumption, that unsent entries in the local store survive the app being closed, the phone restarting, and two weeks without opening on each platform; if the web store is not safe on either, add a SQLite implementation behind the T39 interface and say so in the report. `docs/store-release.md`: signing, building, listing text, privacy details the stores ask for, review notes with a demo account, and how to release an update.
+**Done when:** a signed Android build and an iPhone build installed through each store's test channel (internal testing, TestFlight) pass the offline entry flow by hand on a real device, with the results written in `docs/store-release.md`; the browser version still passes `npm run e2e`.
 
 ---
 
@@ -253,7 +258,7 @@ Each task ends with its tests passing: `supabase test db` for database work, `np
 | AD-6 | T23, T26 |
 | UA-1 to UA-5 | T04, T26 (teacher page), T33, T34, T35 |
 | UA-6 | T05, T15 |
-| TR-1 | T11, T39 |
+| TR-1 | T11, T39, T40 |
 | TR-2 | T14, T19 |
 | TR-3, TR-4 | T08–T12, T16 |
 | TR-5 | T04, T37 |

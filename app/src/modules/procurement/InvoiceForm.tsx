@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatNumber } from '../../core/placeSettings'
 import { useLive } from '../../core/useLive'
+import PhotoButtons from '../../ui/PhotoButtons'
 import type { LocalStore } from '../../sync/db'
 import {
   currencyFor, draftLineTotal, filledLines, invoiceProblem, resizePhoto, saveInvoice, sumLines,
@@ -69,7 +70,7 @@ function FormBody({ db, placeId, data, onDone }: {
   const filled = filledLines(draft)
   const setLine = (key: string, patch: Partial<DraftLine>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
 
-  const pickPhoto = async (file: File | undefined) => {
+  const pickPhoto = async (file: Blob | undefined) => {
     if (!file) return
     setMessage(null)
     try {
@@ -165,16 +166,9 @@ function FormBody({ db, placeId, data, onDone }: {
 
       <h2 className="font-semibold">{t('invoices.photo')}</h2>
       <div className="flex flex-wrap gap-2">
-        <label className="flex min-h-12 cursor-pointer items-center rounded border border-slate-400 px-3 font-medium">
-          {t('invoices.takePhoto')}
-          <input type="file" accept="image/*" capture="environment" className="sr-only" data-testid="photo-camera"
-            onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
-        </label>
-        <label className="flex min-h-12 cursor-pointer items-center rounded border border-slate-400 px-3 font-medium">
-          {t('invoices.choosePhoto')}
-          <input type="file" accept="image/*" className="sr-only" data-testid="photo-file"
-            onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
-        </label>
+        <PhotoButtons takeLabel={t('invoices.takePhoto')} chooseLabel={t('invoices.choosePhoto')}
+          onPick={(f) => void pickPhoto(f)}
+          onError={(e) => { console.warn('photo', e); setMessage({ kind: 'alert', text: t('invoices.photoFailed') }) }} />
         {photo && <button type="button" className="min-h-12 rounded border border-slate-300 px-3" onClick={() => setPhoto(null)}>
           {t('invoices.removePhoto')}</button>}
       </div>

@@ -94,6 +94,20 @@
         }
       }
     },
+    "app": {
+      "description": "The store app (task T39): what app/scripts/build-android.ts bakes into this client's build.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "server_url"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "description": "Application id, reverse domain: org.example.feeding. Fixed once the app is in a store." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 30, "description": "Name under the icon. Defaults to name." },
+        "server_url": { "type": "string", "pattern": "^https?://[^/]+$", "description": "The client's Supabase address, no trailing slash. http only for a local stack (localhost, 127.0.0.1, 10.0.2.2)." },
+        "icon": { "type": "string", "description": "Square PNG, at least 512 px, relative to this file. Defaults to app/public/icons/icon-512.png." },
+        "splash": { "type": "string", "description": "PNG centred on the launch screen, relative to this file. Defaults to the icon." },
+        "splash_background": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Launch screen colour. Defaults to #ffffff." }
+      }
+    },
     "settings": {
       "type": "object",
       "additionalProperties": false,

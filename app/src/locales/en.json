@@ -102,6 +102,16 @@
     "now": "Update now",
     "later": "Later"
   },
+  "versionCheck": {
+    "title": "Update required",
+    "body": "This is version {{version}} of the app. Version {{min}} or later is needed. Install the update from the app store, then open the app again.",
+    "bodyNoMin": "This is version {{version}} of the app, which is too old. Install the update from the app store, then open the app again.",
+    "unsent_one": "{{count}} entry on this phone has not been sent yet. Send it before updating.",
+    "unsent_other": "{{count}} entries on this phone have not been sent yet. Send them before updating.",
+    "allSent": "Everything entered on this phone has been sent.",
+    "offline": "You are offline. Connect to send what is waiting.",
+    "sendNow": "Send now"
+  },
   "daily": {
     "date": "Date",
     "previousDay": "Previous day",

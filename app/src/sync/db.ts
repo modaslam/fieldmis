@@ -1,4 +1,7 @@
 import Dexie from 'dexie'
+import { indexedDbStore, type LocalStore } from './store'
+
+export type { LocalStore } from './store'
 
 // The local store (data model section 8). Stores mirror the synced tables
 // with the same names and columns. Only the primary key and the fields
@@ -74,8 +77,6 @@ export interface PermissionRow {
   place_id: string
 }
 
-export type LocalStore = Dexie
-
 export function openLocalStore(userId: string): LocalStore {
   const db = new Dexie(`fieldmis-${userId}`)
   db.version(1).stores({
@@ -136,7 +137,7 @@ export function openLocalStore(userId: string): LocalStore {
     invoice_line: 'id, invoice_id',
     blob_queue: 'invoice_id',
   })
-  return db
+  return indexedDbStore(db)
 }
 
 export function isSyncedTable(name: string): name is SyncedTable {

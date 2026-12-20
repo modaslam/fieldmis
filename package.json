@@ -13,7 +13,8 @@
     "seed:check": "tsx supabase/seed/check-signin.ts",
     "alerts:now": "docker exec supabase_db_fieldmis psql -U postgres -v ON_ERROR_STOP=1 -q -c \"select public.raise_missing_entries()\"",
     "seed:volume": "docker exec -i supabase_db_fieldmis psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/seed/seed-volume.sql",
-    "db:timings": "docker exec -i supabase_db_fieldmis psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/seed/time-reports.sql"
+    "db:timings": "docker exec -i supabase_db_fieldmis psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/seed/time-reports.sql",
+    "android": "tsx app/scripts/build-android.ts"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.120.1",

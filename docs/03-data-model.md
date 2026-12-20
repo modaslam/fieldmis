@@ -200,7 +200,7 @@ A working day is: weekday in the place's `working_weekdays`, unless a `closed` e
 
 **outbound_message**: `id`, `kind` (`requisition_email`), `to_address`, `subject`, `ref_id`, `status` (`queued`, `sent`, `failed`), `error`, `sent_at`.
 
-**app_setting** (key): `key`, `value jsonb`. Holds `correction_window_days`, `entry_cutoff_time`, `price_tolerance`, `default_high_usage_factor`, `languages`.
+**app_setting** (key): `key`, `value jsonb`. Holds `correction_window_days`, `entry_cutoff_time`, `price_tolerance`, `default_high_usage_factor`, `languages`, `min_app_version` (the lowest store-app version sync_push accepts without asking for an update; unset means no check).
 
 ## 8. What the device keeps
 

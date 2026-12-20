@@ -36,6 +36,10 @@
     { "code": "vial", "label": "Vial" },
     { "code": "each", "label": "Each" }
   ],
+  "app": {
+    "id": "org.fieldmis.clinic",
+    "server_url": "http://127.0.0.1:54321"
+  },
   "settings": {
     "correction_window_days": 2,
     "entry_cutoff_time": "17:00",

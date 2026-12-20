@@ -13,3 +13,6 @@ test-results/
 supabase/.temp/
 *.tsbuildinfo
 supabase/.branches/
+
+# The store app: generated per client by app/scripts/build-android.ts
+app/capacitor.config.json

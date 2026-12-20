@@ -19,6 +19,9 @@ import { localStoreFor } from '../sync/localStore'
 import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
 import UpdatePrompt from './UpdatePrompt'
+import UpdateRequired from './UpdateRequired'
+import { isNativeApp } from './native'
+import { useSyncStatus } from '../sync/useSyncStatus'
 import NotificationBell from './NotificationBell'
 import { reportPlaceOf, routeFor, targetOf, type NotificationRow } from './notifications'
 
@@ -27,6 +30,9 @@ export default function Layout() {
   const { signOut, session } = useAuth()
   const db = session ? localStoreFor(session.user.id) : null
   const [showRejected, setShowRejected] = useState(false)
+  const status = useSyncStatus(db)
+  // Too old for the server: the blocking screen replaces every page and the menu.
+  const blocked = status.updateRequired !== null
   const { access, ready, place, types, setPlaceId } = useAccess()
   const items = visibleNav(access)
   const [picked, setPicked] = useState<string | null>(null)
@@ -68,7 +74,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <nav aria-label={t('layout.menu')}
+      {!blocked && <nav aria-label={t('layout.menu')}
         className="order-last flex justify-around border-t border-slate-200 bg-white md:order-first md:w-56 md:flex-col md:justify-start md:border-r md:border-t-0">
         {items.map((i) => (
           <button key={i.key} type="button" className={btn(i.key === current?.key)}
@@ -76,7 +82,7 @@ export default function Layout() {
             {t(`nav.${i.key}`, { type: ownType })}
           </button>
         ))}
-      </nav>
+      </nav>}
       <div className="flex flex-1 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-3">
           <div className="flex items-center gap-3">
@@ -92,12 +98,14 @@ export default function Layout() {
             </button>
           </div>
         </header>
-        <UpdatePrompt />
+        {/* The store app updates through the store: no service worker there. */}
+        {!isNativeApp() && <UpdatePrompt />}
         <div className="border-b border-slate-200 px-3 py-2">
           <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
         </div>
         <main className="flex-1">
           {showRejected && db ? <RejectedPage db={db} onBack={() => setShowRejected(false)} />
+            : blocked ? <UpdateRequired status={status} />
             : !ready ? <p className="p-4">{t('layout.loading')}</p>
             : current ? pages[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
         </main>

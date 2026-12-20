@@ -38,7 +38,7 @@ export async function reconcile(db: LocalStore, server: ReconcileServer, opts: R
     // same transaction as the delete or replace, so they are never touched.
     const gone = [...local.keys()].filter((id) => !(id in serverVersions) && !keep.has(id))
     if (gone.length > 0) {
-      await db.transaction('rw', db.table(table), db.table('outbox'), async () => {
+      await db.transaction('rw', [table, 'outbox'], async () => {
         const unsent = await unsentIdsIn(db, table)
         await db.table(table).bulkDelete(gone.filter((id) => !unsent.has(id)))
       })
@@ -50,7 +50,7 @@ export async function reconcile(db: LocalStore, server: ReconcileServer, opts: R
       const rows = await server.syncRows(table, stale.slice(i, i + chunkSize))
       // Only replace a row still as it was when listed: if a pull or a local
       // write changed it meanwhile, that copy wins.
-      await db.transaction('rw', db.table(table), db.table('outbox'), async () => {
+      await db.transaction('rw', [table, 'outbox'], async () => {
         const unsent = await unsentIdsIn(db, table)
         const now = (await db.table(table).bulkGet(rows.map((r) => r.id as string))) as (LocalRow | undefined)[]
         const fresh = rows.filter((r, j) =>

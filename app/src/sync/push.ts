@@ -13,8 +13,18 @@ export interface PushMutation {
   reason: string | null
 }
 
+/** sync_push's answer: one result per mutation, and whether this app
+ *  version is below the minimum the server accepts (app_setting
+ *  min_app_version). The mutations are applied either way. */
+export interface PushAnswer {
+  results: PushResult[]
+  updateRequired: boolean
+  minVersion: string | null
+}
+
 export interface PushServer {
-  syncPush(mutations: PushMutation[]): Promise<PushResult[]>
+  /** Sends the mutations with this app's version. */
+  syncPush(mutations: PushMutation[]): Promise<PushAnswer>
 }
 
 export interface PushOptions {
@@ -25,17 +35,33 @@ export interface PushOptions {
 /** sync_state key holding the time the last push run finished. */
 export const LAST_PUSH = '_last_push'
 
+/** sync_state key present while the server says this app version is too old;
+ *  min_version holds the version it asks for. */
+export const UPDATE_REQUIRED = '_update_required'
+
+export interface UpdateRequiredRow {
+  table: typeof UPDATE_REQUIRED
+  cursor: null
+  min_version: string | null
+}
+
 export interface PushSummary {
   sent: number
   rejected: number
+  /** Whether the server was called, and so answered the version check. */
+  checked: boolean
 }
 
 export async function push(db: LocalStore, server: PushServer, opts: PushOptions = {}): Promise<PushSummary> {
   const batchSize = opts.batchSize ?? 50
-  const summary: PushSummary = { sent: 0, rejected: 0 }
+  const summary: PushSummary = { sent: 0, rejected: 0, checked: false }
   // Records already tried in this run: a record whose answer could not be
   // stored is not sent again in a loop.
   const tried = new Set<string>()
+  // The answer to the last call, for the version check. With nothing to send
+  // the server is not called: runSync asks with checkVersion at the end of
+  // the sync instead, so the first sync is not held up by an empty call.
+  let last: PushAnswer | null = null
 
   for (;;) {
     const batch = ((await db.table('outbox').where('status').equals('pending').sortBy('seq')) as OutboxRecord[])
@@ -44,10 +70,10 @@ export async function push(db: LocalStore, server: PushServer, opts: PushOptions
     if (batch.length === 0) break
     for (const r of batch) tried.add(r.mutation_id)
 
-    const results = await server.syncPush(batch.map(toMutation))
-    const byId = new Map(results.map((r) => [r.mutation_id, r]))
+    last = await server.syncPush(batch.map(toMutation))
+    const byId = new Map(last.results.map((r) => [r.mutation_id, r]))
 
-    await db.transaction('rw', db.table('outbox'), async () => {
+    await db.transaction('rw', ['outbox'], async () => {
       for (const record of batch) {
         const result = byId.get(record.mutation_id)
         if (!result) continue // no answer: stays pending for the next run
@@ -63,7 +89,32 @@ export async function push(db: LocalStore, server: PushServer, opts: PushOptions
   }
 
   await db.table('sync_state').put({ table: LAST_PUSH, cursor: null, pushed_at: new Date().toISOString() })
+  if (last) {
+    await recordUpdateRequired(db, last)
+    summary.checked = true
+  }
   return summary
+}
+
+/** Asks sync_push, with no mutations, whether this app version is still
+ *  accepted, so an app with an empty outbox learns it is out of date too. */
+export async function checkVersion(db: LocalStore, server: PushServer): Promise<void> {
+  await recordUpdateRequired(db, await server.syncPush([]))
+}
+
+async function recordUpdateRequired(db: LocalStore, answer: PushAnswer): Promise<void> {
+  if (answer.updateRequired) {
+    const row: UpdateRequiredRow = { table: UPDATE_REQUIRED, cursor: null, min_version: answer.minVersion }
+    await db.table('sync_state').put(row)
+  } else {
+    await db.table('sync_state').delete(UPDATE_REQUIRED)
+  }
+}
+
+/** The minimum version the server asks for, if this app is below it. */
+export async function readUpdateRequired(db: LocalStore): Promise<{ minVersion: string | null } | null> {
+  const row = (await db.table('sync_state').get(UPDATE_REQUIRED)) as UpdateRequiredRow | undefined
+  return row ? { minVersion: row.min_version } : null
 }
 
 function toMutation(r: OutboxRecord): PushMutation {

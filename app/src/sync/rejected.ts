@@ -15,7 +15,7 @@ export async function listRejected(db: LocalStore): Promise<OutboxRecord[]> {
 export async function discardRejected(db: LocalStore, seq: number): Promise<void> {
   const record = (await db.table('outbox').get(seq)) as OutboxRecord | undefined
   if (!record || record.status !== 'rejected') return
-  await db.transaction('rw', db.table(record.table), db.table('outbox'), async () => {
+  await db.transaction('rw', [record.table, 'outbox'], async () => {
     await db.table('outbox').delete(seq)
     const stillQueued = (await db.table('outbox').toArray()) as OutboxRecord[]
     if (stillQueued.some((r) => r.table === record.table && r.row.id === record.row.id)) return

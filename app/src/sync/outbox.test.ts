@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openLocalStore, type LocalStore, type OutboxRecord } from './db'
 import { unsentIds, write } from './outbox'
+import type { IndexedDbStore } from './store'
 
 const K1 = 'b0000000-0000-0000-0000-000000000001'
 
@@ -74,7 +75,7 @@ describe('write', () => {
   })
 
   it('a failed store write leaves the outbox unchanged', async () => {
-    db.table('place').hook('creating', () => {
+    ;(db as IndexedDbStore).dexie.table('place').hook('creating', () => {
       throw new Error('disk full')
     })
 

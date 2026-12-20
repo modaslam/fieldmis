@@ -47,7 +47,7 @@ export async function pull(db: LocalStore, server: PullServer, opts: PullOptions
 
     // The outbox is in the transaction so a local write cannot land between
     // reading it and putting the rows: unsent changes stay on top.
-    const tables = [...known.map(([name]) => db.table(name)), db.table('sync_state'), db.table('outbox')]
+    const tables = [...known.map(([name]) => name), 'sync_state', 'outbox']
     await db.transaction('rw', tables, async () => {
       for (const [name, t] of known) {
         if (t.rows.length > 0) await db.table(name).bulkPut(await overlayUnsent(db, name, t.rows))
@@ -61,7 +61,7 @@ export async function pull(db: LocalStore, server: PullServer, opts: PullOptions
   }
 
   const perms = await server.myPermissions()
-  await db.transaction('rw', db.table('my_permissions'), db.table('sync_state'), async () => {
+  await db.transaction('rw', ['my_permissions', 'sync_state'], async () => {
     await db.table('my_permissions').clear()
     await db.table('my_permissions').bulkPut(perms.map((p) => ({ permission: p.permission, place_id: p.place_id })))
     await db.table('sync_state').put({ table: LAST_PULL, cursor: null, pulled_at: new Date().toISOString() })

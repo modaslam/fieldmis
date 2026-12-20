@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["vite/client", "vite-plugin-pwa/react", "vitest/globals"]
   },
-  "include": ["src", "e2e", "playwright.config.ts", "vite.config.ts", "eslint.config.js"]
+  "include": ["src", "e2e", "scripts", "playwright.config.ts", "vite.config.ts", "eslint.config.js"]
 }

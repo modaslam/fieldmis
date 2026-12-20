@@ -18,7 +18,7 @@ export interface KeyTableServer {
 export async function pullKeyTables(db: LocalStore, server: KeyTableServer): Promise<void> {
   for (const table of Object.keys(KEY_TABLES) as KeyTable[]) {
     const rows = await server.keyTable(table)
-    await db.transaction('rw', db.table(table), async () => {
+    await db.transaction('rw', [table], async () => {
       await db.table(table).clear()
       await db.table(table).bulkPut(rows)
     })

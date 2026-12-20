@@ -19,4 +19,7 @@ describe('needsInstallExplainer', () => {
     expect(needsInstallExplainer({ userAgent: ipadDesktopUa, maxTouchPoints: 0, standalone: false })).toBe(false)
     expect(needsInstallExplainer({ userAgent: android, maxTouchPoints: 5, standalone: false })).toBe(false)
   })
+  it('is false inside the store app, which is installed already', () => {
+    expect(needsInstallExplainer({ userAgent: iphoneSafari, maxTouchPoints: 5, standalone: false, native: true })).toBe(false)
+  })
 })
