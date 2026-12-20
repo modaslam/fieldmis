@@ -7,6 +7,12 @@ import type { LocalStore } from '../../sync/db'
 import InvoiceDetail from './InvoiceDetail'
 import InvoiceForm from './InvoiceForm'
 import type { InvoiceRow } from './invoices'
+import Button from '../../ui/Button'
+import Choice from '../../ui/Choice'
+import EmptyState from '../../ui/EmptyState'
+import Row from '../../ui/Row'
+import Section from '../../ui/Section'
+import Select from '../../ui/Select'
 
 interface TypeRow { key: string; holds_stock?: boolean }
 interface VendorRow { id: string; name: string }
@@ -36,8 +42,8 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
   )
   const vendors = useLive(() => db.table('vendor').toArray() as Promise<VendorRow[]>, [db])
 
-  if (types === undefined) return <p className="mt-3">{t('layout.loading')}</p>
-  if (!place) return <p className="mt-3">{t('procurement.noPlace')}</p>
+  if (types === undefined) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
+  if (!place) return <p className="py-4 text-ink-2">{t('procurement.noPlace')}</p>
 
   const vendorName = (id: string) => vendors?.find((v) => v.id === id)?.name ?? t('invoices.detail.unknownVendor')
   const rows = (invoices ?? [])
@@ -55,41 +61,40 @@ export default function InvoicesPanel({ db, preferred = null }: { db: LocalStore
 
   return (
     <div>
-      {holders.length > 1 && !followed && (
-        <select aria-label={t('invoices.place')} className="mt-3 rounded border border-slate-300 p-2" value={place.id}
-          onChange={(e) => setChosen(e.target.value)}>
-          {holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-        </select>
-      )}
-      <button type="button" className="mt-3 min-h-12 w-full rounded bg-slate-900 px-3 font-medium text-white"
-        onClick={() => setOpen('new')}>{t('invoices.new')}</button>
-      <h2 className="mt-4 font-semibold">{t('invoices.tab')}</h2>
-      <label className="mt-2 flex min-h-12 items-center gap-2">
-        <input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} />
-        <span>{t('invoices.flaggedOnly')}</span>
-      </label>
-      {rows.length === 0 ? <p className="mt-2 text-slate-600">{t(flaggedOnly ? 'invoices.noneFlagged' : 'invoices.none')}</p> : (
-        <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('invoices.tab')}>
-          {rows.map((i) => (
-            <li key={i.id}>
-              <button type="button" data-testid={`invoice-${i.id}`}
-                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left"
-                onClick={() => setOpen(i.id)}>
-                <span>
-                  <span className="block font-medium">{i.invoice_no}</span>
-                  <span className="block text-sm text-slate-600">{vendorName(i.vendor_id)} · {i.invoice_date}</span>
-                  {(i.flags ?? []).length > 0 && (
-                    <span data-testid={`flagged-${i.id}`} className="block text-sm font-medium text-amber-800">
-                      {i.status === 'reviewed' ? t('invoices.review.reviewedShort') : t('invoices.flagged')}
-                    </span>
-                  )}
-                </span>
-                <span className="text-sm font-semibold">{Number(i.total_amount).toFixed(2)} {i.currency_code}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-end">
+        {holders.length > 1 && !followed && (
+          <Select dense hideLabel label={t('invoices.place')} value={place.id} onChange={(e) => setChosen(e.target.value)}>
+            {holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </Select>
+        )}
+        <Button variant="primary" onClick={() => setOpen('new')}>{t('invoices.new')}</Button>
+        <Choice label={t('invoices.flaggedOnly')} on={flaggedOnly} onChange={setFlaggedOnly} />
+      </div>
+      <Section title={t('invoices.tab')}>
+        {rows.length === 0 ? <EmptyState>{t(flaggedOnly ? 'invoices.noneFlagged' : 'invoices.none')}</EmptyState> : (
+          <div role="list" aria-label={t('invoices.tab')}>
+            {rows.map((i) => {
+              const flagged = (i.flags ?? []).length > 0
+              return (
+                <div role="listitem" key={i.id}>
+                  <Row data-testid={`invoice-${i.id}`} onClick={() => setOpen(i.id)} name={i.invoice_no}
+                    sub={(
+                      <>
+                        {vendorName(i.vendor_id)} · {i.invoice_date}
+                        {flagged && (
+                          <span data-testid={`flagged-${i.id}`} className="block text-amber">
+                            {i.status === 'reviewed' ? t('invoices.review.reviewedShort') : t('invoices.flagged')}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    trailing={`${Number(i.total_amount).toFixed(2)} ${i.currency_code}`} />
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </Section>
     </div>
   )
 }

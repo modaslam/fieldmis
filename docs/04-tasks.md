@@ -26,7 +26,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [ ] Phase 4: T21 ✓ T22 ✓ T23 ✓ T24 ✓ T25 ✓ T26 ✓
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
-- [ ] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 T50 T51
+- [ ] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 T51
 
 ---
 

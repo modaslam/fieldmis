@@ -465,7 +465,11 @@
         "vendor": "Choisissez un fournisseur.",
         "quantity": "Les quantités approuvées doivent être des nombres, zéro ou plus.",
         "note": "Écrivez une note pour rejeter une demande."
-      }
+      },
+      "rejectTitle": "Refuser cette demande",
+      "rejectNote": "Motif du refus",
+      "rejectConfirm": "Refuser la demande",
+      "cancel": "Annuler"
     },
     "send": {
       "title": "Envoyer au fournisseur",
@@ -486,7 +490,8 @@
         "send_failed": "Le fournisseur de messagerie n'a pas accepté le message. Réessayez plus tard.",
         "failed": "Envoi impossible. Réessayez."
       }
-    }
+    },
+    "statusLabel": "Statut"
   },
   "invoices": {
     "tab": "Factures",

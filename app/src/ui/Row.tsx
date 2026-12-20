@@ -21,6 +21,7 @@ export interface RowProps {
   /** Entry rows are 56 to 60 high; tall gives 60. */
   tall?: boolean
   'data-testid'?: string
+  'data-status'?: string
 }
 
 /** One ruled line: name on the left, figures on the right. */
@@ -39,11 +40,11 @@ export default function Row({ name, sub, subTone = 'faint', note, trailing, inpu
   const grid = `grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-rule ${tall ? 'min-h-15' : 'min-h-14'}`
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} data-testid={rest['data-testid']}
+      <button type="button" onClick={onClick} data-testid={rest['data-testid']} data-status={rest['data-status']}
         className={`${grid} cursor-pointer text-left active:bg-rule focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${motion}`}>
         {body}
       </button>
     )
   }
-  return <div className={grid} data-testid={rest['data-testid']}>{body}</div>
+  return <div className={grid} data-testid={rest['data-testid']} data-status={rest['data-status']}>{body}</div>
 }

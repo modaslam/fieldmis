@@ -10,6 +10,17 @@ import {
 } from './approvals'
 import type { RequisitionLineRow, RequisitionRow } from './requisitions'
 import { previewRequisitionEmail, sendRequisitionEmail } from './sendRequisition'
+import Button from '../../ui/Button'
+import Dialog from '../../ui/Dialog'
+import EmptyState from '../../ui/EmptyState'
+import NumberField from '../../ui/NumberField'
+import PageHeader from '../../ui/PageHeader'
+import Row from '../../ui/Row'
+import Section from '../../ui/Section'
+import Select from '../../ui/Select'
+import StatusDot from '../../ui/StatusDot'
+import TextArea from '../../ui/TextArea'
+import RequestStatus from './RequestStatus'
 
 interface CategoryRow { id: string; label: string }
 
@@ -42,43 +53,26 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
     return <SendEmail key={sending.id} request={sending} category={catLabel(sending.category_id)}
       place={placeName(sending.place_id)} onDone={() => setOpenId(null)} />
   }
-  if (all === undefined) return <p className="mt-3">{t('layout.loading')}</p>
+  if (all === undefined) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
+  const rows = (list: RequisitionRow[], label: string, prefix: string) => (
+    <div role="list" aria-label={label}>
+      {list.map((r) => (
+        <div role="listitem" key={r.id}>
+          <Row data-testid={`${prefix}-${r.id}`} onClick={() => setOpenId(r.id)} name={catLabel(r.category_id)}
+            sub={`${placeName(r.place_id)} · ${r.period_start} – ${r.period_end}`}
+            trailing={<RequestStatus status={r.status} />} />
+        </div>
+      ))}
+    </div>
+  )
   return (
     <div>
-      <h2 className="mt-4 font-semibold">{t('procurement.approvals.queue')}</h2>
-      {queue.length === 0 ? <p className="mt-2 text-slate-600">{t('procurement.approvals.none')}</p> : (
-        <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('procurement.approvals.queue')}>
-          {queue.map((r) => (
-            <li key={r.id}>
-              <button type="button" data-testid={`approval-${r.id}`} onClick={() => setOpenId(r.id)}
-                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left">
-                <span>
-                  <span className="block font-medium">{catLabel(r.category_id)}</span>
-                  <span className="block text-sm text-slate-600">{placeName(r.place_id)} · {r.period_start} – {r.period_end}</span>
-                </span>
-                <span className="text-sm font-semibold">{t('procurement.status.submitted')}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h2 className="mt-4 font-semibold">{t('procurement.send.ready')}</h2>
-      {toSend.length === 0 ? <p className="mt-2 text-slate-600">{t('procurement.send.none')}</p> : (
-        <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('procurement.send.ready')}>
-          {toSend.map((r) => (
-            <li key={r.id}>
-              <button type="button" data-testid={`to-send-${r.id}`} onClick={() => setOpenId(r.id)}
-                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left">
-                <span>
-                  <span className="block font-medium">{catLabel(r.category_id)}</span>
-                  <span className="block text-sm text-slate-600">{placeName(r.place_id)} · {r.period_start} – {r.period_end}</span>
-                </span>
-                <span className="text-sm font-semibold">{t('procurement.status.approved')}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Section title={t('procurement.approvals.queue')}>
+        {queue.length === 0 ? <EmptyState>{t('procurement.approvals.none')}</EmptyState> : rows(queue, t('procurement.approvals.queue'), 'approval')}
+      </Section>
+      <Section title={t('procurement.send.ready')}>
+        {toSend.length === 0 ? <EmptyState>{t('procurement.send.none')}</EmptyState> : rows(toSend, t('procurement.send.ready'), 'to-send')}
+      </Section>
     </div>
   )
 }
@@ -108,29 +102,26 @@ function SendEmail({ request, category, place, onDone }: {
     if (r.ok) setSent(true); else fail(r.error)
   }
   return (
-    <section aria-label={t('procurement.send.title')} className="mt-3">
-      <button type="button" className="min-h-12 px-2 text-slate-700 underline" onClick={onDone}>{t('procurement.back')}</button>
-      <h2 className="text-lg font-semibold">{category}</h2>
-      <p className="text-sm text-slate-600">{place} · {request.period_start} – {request.period_end}</p>
-      {sent ? <p role="status" className="mt-3 font-semibold" data-testid="send-done">{t('procurement.send.done')}</p> : (
+    <section aria-label={t('procurement.send.title')}>
+      <PageHeader title={category} subtitle={`${place} · ${request.period_start} – ${request.period_end}`}
+        back={{ label: t('procurement.back'), onClick: onDone }} />
+      {sent ? <p role="status" className="flex items-center gap-2 text-16 text-ink" data-testid="send-done"><StatusDot tone="accent" />{t('procurement.send.done')}</p> : (
         <>
-          <div className="mt-3 flex gap-2">
-            <button type="button" disabled={busy} className="min-h-12 flex-1 rounded border border-slate-900 px-3 font-medium"
-              onClick={show}>{t('procurement.send.preview')}</button>
-            <button type="button" disabled={busy} className="min-h-12 flex-1 rounded bg-slate-900 px-3 font-medium text-white"
-              onClick={send}>{t('procurement.send.send')}</button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="primary" disabled={busy} className="flex-1" onClick={send}>{t('procurement.send.send')}</Button>
+            <Button disabled={busy} className="flex-1" onClick={show}>{t('procurement.send.preview')}</Button>
           </div>
           {preview ? (
-            <div className="mt-3" data-testid="email-preview">
-              <p className="text-sm">{t('procurement.send.to')}: {preview.to ?? t('procurement.send.noAddress')}</p>
-              <p className="text-sm font-semibold">{preview.subject}</p>
+            <div className="mt-4" data-testid="email-preview">
+              <p className="text-14 text-ink-2">{t('procurement.send.to')}: {preview.to ?? t('procurement.send.noAddress')}</p>
+              <p className="text-15 font-semibold text-ink">{preview.subject}</p>
               <iframe title={t('procurement.send.preview')} sandbox="" srcDoc={preview.html}
-                className="mt-1 h-72 w-full rounded border border-slate-300" />
+                className="mt-2 h-72 w-full rounded-lg border border-rule-2" />
             </div>
           ) : null}
         </>
       )}
-      {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 flex items-center gap-2 text-15 text-red"><StatusDot tone="red" />{error}</p> : null}
     </section>
   )
 }
@@ -156,9 +147,12 @@ function Decision({ db, request, category, place, onDone }: {
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [vendorId, setVendorId] = useState('')
   const [note, setNote] = useState('')
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [reasonError, setReasonError] = useState<string | null>(null)
 
-  if (lineRows === undefined || itemRows === undefined) return <p className="py-4">{t('layout.loading')}</p>
+  if (lineRows === undefined || itemRows === undefined) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
   const quantities: Record<string, string> = {}
   for (const l of lines) quantities[l.id] = typed[l.id] ?? String(l.approved)
 
@@ -171,68 +165,70 @@ function Decision({ db, request, category, place, onDone }: {
     } catch { setError(t('procurement.failed')) }
   }
   const reject = async () => {
-    if (!note.trim()) { setError(t('procurement.approvals.problem.note')); return }
+    if (!reason.trim()) { setReasonError(t('procurement.approvals.problem.note')); return }
     try {
-      await rejectRequisition(db, request.id, note)
+      await rejectRequisition(db, request.id, reason)
       onDone()
-    } catch { setError(t('procurement.failed')) }
+    } catch { setReasonError(t('procurement.failed')) }
   }
+  const th = 'border-b border-rule pt-2.5 pb-1.5 text-13 font-normal text-ink-3'
 
   return (
-    <section aria-label={t('procurement.approvals.decide')} className="mt-3">
-      <button type="button" className="min-h-12 px-2 text-slate-700 underline" onClick={onDone}>{t('procurement.back')}</button>
-      <h2 className="text-lg font-semibold">{category}</h2>
-      <p className="text-sm text-slate-600">{place} · {request.period_start} – {request.period_end}</p>
-      {request.note ? <p className="mt-2 text-sm">{request.note}</p> : null}
+    <section aria-label={t('procurement.approvals.decide')}>
+      <PageHeader title={category} subtitle={`${place} · ${request.period_start} – ${request.period_end}`}
+        back={{ label: t('procurement.back'), onClick: onDone }} />
+      {request.note ? <p className="pb-3 text-15 text-ink-2">{request.note}</p> : null}
 
-      <table className="mt-3 w-full text-left text-sm">
-        <thead>
-          <tr>
-            <th className="py-1">{t('procurement.lines')}</th>
-            <th className="py-1">{t('procurement.approvals.requested')}</th>
-            <th className="py-1">{t('procurement.approvals.approved')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.id} className="border-t border-slate-200">
-              <td className="py-1">{l.name}</td>
-              <td className="py-1" data-testid={`asked-${l.itemId}`}>{l.requested} {l.uom}</td>
-              <td className="py-1">
-                <input type="text" inputMode="decimal" className="w-24 rounded border border-slate-300 p-2"
-                  aria-label={t('procurement.approvals.qtyApproved', { item: l.name })}
-                  value={quantities[l.id]} onChange={(e) => setTyped({ ...typed, [l.id]: e.target.value })} />
-              </td>
+      <Section title={t('procurement.lines')}>
+        <table className="w-full border-collapse text-15 text-ink">
+          <thead>
+            <tr>
+              <th scope="col" className={`${th} text-left`}>{t('procurement.lines')}</th>
+              <th scope="col" className={`${th} text-right`}>{t('procurement.approvals.requested')}</th>
+              <th scope="col" className={`${th} text-right`}>{t('procurement.approvals.approved')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.id} className="border-b border-rule">
+                <td className="py-2">{l.name}</td>
+                <td className="py-2 text-right" data-testid={`asked-${l.itemId}`}>{l.requested} {l.uom}</td>
+                <td className="py-2">
+                  <div className="flex justify-end">
+                    <NumberField label={t('procurement.approvals.qtyApproved', { item: l.name })} value={quantities[l.id]}
+                      onChange={(v) => setTyped({ ...typed, [l.id]: v })} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
 
-      <label className="mt-3 block">
-        <span className="mb-1 block text-sm">{t('procurement.approvals.vendor')}</span>
-        <select className="w-full rounded border border-slate-300 p-2" value={vendorId}
-          onChange={(e) => setVendorId(e.target.value)}>
+      <div className="max-w-[560px] space-y-4 pt-5">
+        <Select label={t('procurement.approvals.vendor')} value={vendorId} onChange={(e) => setVendorId(e.target.value)}
+          hint={vendors.length === 0 ? t('procurement.approvals.noVendors') : undefined}>
           <option value="">{t('procurement.approvals.chooseVendor')}</option>
           {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
-      </label>
-      {vendors.length === 0 ? <p className="mt-1 text-sm text-slate-600">{t('procurement.approvals.noVendors')}</p> : null}
-
-      <label className="mt-3 block">
-        <span className="mb-1 block text-sm">{t('procurement.approvals.note')}</span>
-        <textarea className="w-full rounded border border-slate-300 p-2" rows={2} value={note}
-          onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
-
-      <div className="mt-3 flex gap-2">
-        <button type="button" className="min-h-12 flex-1 rounded bg-slate-900 px-3 font-medium text-white"
-          onClick={approve}>{t('procurement.approvals.approve')}</button>
-        <button type="button" className="min-h-12 flex-1 rounded border border-red-700 px-3 font-medium text-red-700"
-          onClick={reject}>
-          {t('procurement.approvals.reject')}
-        </button>
+        </Select>
+        <TextArea label={t('procurement.approvals.note')} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        {error ? <p role="alert" className="flex items-center gap-2 text-15 text-red"><StatusDot tone="red" />{error}</p> : null}
+        <div className="flex flex-col gap-2 pb-6 sm:flex-row">
+          <Button variant="primary" className="flex-1" onClick={approve}>{t('procurement.approvals.approve')}</Button>
+          <Button variant="danger" className="flex-1" onClick={() => { setReasonError(null); setRejecting(true) }}>{t('procurement.approvals.reject')}</Button>
+        </div>
       </div>
+
+      <Dialog open={rejecting} onClose={() => setRejecting(false)} title={t('procurement.approvals.rejectTitle')}
+        actions={(
+          <>
+            <Button onClick={() => setRejecting(false)}>{t('procurement.approvals.cancel')}</Button>
+            <Button variant="danger" onClick={() => void reject()}>{t('procurement.approvals.rejectConfirm')}</Button>
+          </>
+        )}>
+        <TextArea label={t('procurement.approvals.rejectNote')} rows={3} value={reason} error={reasonError ?? undefined}
+          onChange={(e) => setReason(e.target.value)} />
+      </Dialog>
     </section>
   )
 }

@@ -465,7 +465,11 @@
         "vendor": "Choose a vendor.",
         "quantity": "Approved quantities must be numbers, zero or more.",
         "note": "Write a note to reject a request."
-      }
+      },
+      "rejectTitle": "Reject this request",
+      "rejectNote": "Reason for rejecting",
+      "rejectConfirm": "Reject request",
+      "cancel": "Cancel"
     },
     "send": {
       "title": "Send to vendor",
@@ -486,7 +490,8 @@
         "send_failed": "The email provider did not accept the message. Try again later.",
         "failed": "Could not send. Try again."
       }
-    }
+    },
+    "statusLabel": "Status"
   },
   "invoices": {
     "tab": "Invoices",

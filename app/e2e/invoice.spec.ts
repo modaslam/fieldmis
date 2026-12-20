@@ -62,7 +62,7 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
     await expect(form.getByTestId('line-total-1')).toHaveText('50.50')
     await form.getByTestId('photo-file').setInputFiles({ name: 'invoice.png', mimeType: 'image/png', buffer: png })
     await expect(form.getByRole('img', { name: 'Photo of the invoice' })).toBeVisible()
-    await form.getByLabel('Also record these as stock received').check()
+    await form.getByRole('button', { name: 'Also record these as stock received' }).click()
     await form.getByRole('button', { name: 'Save invoice' }).click()
 
     // Back on the list, offline: the invoice shows on the device and the server has not seen it.

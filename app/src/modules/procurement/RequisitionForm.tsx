@@ -9,6 +9,16 @@ import {
   type FormItem, type RequisitionLineRow, type RequisitionRow,
 } from './requisitions'
 import { currencyFor, standardPrice, type PlaceRow, type PriceRow } from './invoices'
+import Button from '../../ui/Button'
+import EmptyState from '../../ui/EmptyState'
+import NumberField from '../../ui/NumberField'
+import Row from '../../ui/Row'
+import PageHeader from '../../ui/PageHeader'
+import Section from '../../ui/Section'
+import Select from '../../ui/Select'
+import StatusDot from '../../ui/StatusDot'
+import TextArea from '../../ui/TextArea'
+import TextField from '../../ui/TextField'
 
 interface CategoryRow { id: string; label: string; sort?: number; deleted_at?: string | null }
 interface UomRow { code: string; label: string }
@@ -41,7 +51,7 @@ export default function RequisitionForm({ db, placeId, editId, onDone }: Props) 
     return { items, categories, uoms, movements, existing, lines, prices, places }
   }, [db, placeId, editId])
 
-  if (!data) return <p className="py-4">{t('layout.loading')}</p>
+  if (!data) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
   return <FormBody key={data.existing?.id ?? 'new'} db={db} placeId={placeId} today={today} openedAt={openedAt} data={data} onDone={onDone} />
 }
 
@@ -111,65 +121,53 @@ function FormBody({ db, placeId, today, openedAt, data, onDone }: {
     onDone()
   }
 
-  const field = 'rounded border border-slate-300 p-2'
   return (
-    <form aria-label={t('procurement.new')} className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(true) }}>
-      <h1 className="text-xl font-semibold">{t('procurement.new')}</h1>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="flex flex-col gap-1 text-sm">{t('procurement.category')}
-          <select className={field} value={categoryId} disabled={Boolean(existing)}
-            onChange={(e) => { setCategoryId(e.target.value); setQuantities({}) }}>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">{t('procurement.from')}
-          <input type="date" className={field} value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">{t('procurement.to')}
-          <input type="date" className={field} value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
-        </label>
+    <form aria-label={t('procurement.new')} className="max-w-[560px]" onSubmit={(e) => { e.preventDefault(); void run(true) }}>
+      <PageHeader title={t('procurement.new')} back={{ label: t('procurement.back'), onClick: onDone }} />
+      <div className="space-y-4">
+        <Select label={t('procurement.category')} value={categoryId} disabled={Boolean(existing)}
+          onChange={(e) => { setCategoryId(e.target.value); setQuantities({}) }}>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </Select>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField type="date" label={t('procurement.from')} value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
+          <TextField type="date" label={t('procurement.to')} value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+        </div>
       </div>
-      <p className="text-sm text-slate-600">{t('procurement.asOf', { time: asOf })}</p>
-      {lines.length === 0 ? <p>{t('procurement.noItems')}</p> : (
-        <ul className="divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('procurement.lines')}>
-          {lines.map((l) => (
-            <li key={l.itemId} data-testid={`line-${l.itemId}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <span>
-                <span className="block font-medium">{l.name}</span>
-                <span className="block text-sm text-slate-600">
-                  {t('procurement.onHand')}: <span data-testid={`onhand-${l.itemId}`}>{formatNumber(l.balance, i18n.language, { useGrouping: false })}</span> {uomLabel(l.uom)}
-                  {' · '}{t('procurement.dailyUse')}: <span data-testid={`use-${l.itemId}`}>{formatNumber(l.dailyUse, i18n.language, { useGrouping: false })}</span>
-                  {priceOf(l.itemId) !== null && (
-                    <>{' · '}{t('procurement.price')}: <span data-testid={`price-${l.itemId}`}>{formatMoney(priceOf(l.itemId)!, i18n.language, currency)}</span></>
+      <Section title={t('procurement.lines')} note={t('procurement.asOf', { time: asOf })}>
+        {lines.length === 0 ? <EmptyState>{t('procurement.noItems')}</EmptyState> : (
+          <div role="list" aria-label={t('procurement.lines')}>
+            {lines.map((l) => (
+              <div role="listitem" key={l.itemId}>
+                <Row data-testid={`line-${l.itemId}`} tall name={l.name}
+                  sub={(
+                    <>
+                      {t('procurement.onHand')}: <span data-testid={`onhand-${l.itemId}`}>{formatNumber(l.balance, i18n.language, { useGrouping: false })}</span> {uomLabel(l.uom)}
+                      {' · '}{t('procurement.dailyUse')}: <span data-testid={`use-${l.itemId}`}>{formatNumber(l.dailyUse, i18n.language, { useGrouping: false })}</span>
+                      {priceOf(l.itemId) !== null && (
+                        <>{' · '}{t('procurement.price')}: <span data-testid={`price-${l.itemId}`}>{formatMoney(priceOf(l.itemId)!, i18n.language, currency)}</span></>
+                      )}
+                    </>
                   )}
-                </span>
-              </span>
-              <label className="flex items-center gap-2 text-sm">
-                <span>{t('procurement.qty', { item: l.name })}</span>
-                <input type="text" inputMode="decimal" className={`${field} w-24 text-right`}
-                  aria-label={t('procurement.qty', { item: l.name })}
-                  value={quantities[l.itemId] ?? ''}
-                  onChange={(e) => setQuantities({ ...quantities, [l.itemId]: e.target.value })} />
-                <span>{uomLabel(l.uom)}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+                  trailing={(
+                    <NumberField label={t('procurement.qty', { item: l.name })} unit={uomLabel(l.uom)}
+                      value={quantities[l.itemId] ?? ''} onChange={(v) => setQuantities({ ...quantities, [l.itemId]: v })} />
+                  )} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+      <TextArea className="mt-5" label={t('procurement.note')} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      {message && (
+        <p role={message.kind} className={`mt-3 flex items-center gap-2 text-15 ${message.kind === 'alert' ? 'text-red' : 'text-ink-2'}`}>
+          <StatusDot tone={message.kind === 'alert' ? 'red' : 'accent'} />{message.text}
+        </p>
       )}
-      <label className="flex flex-col gap-1 text-sm">{t('procurement.note')}
-        <textarea className={field} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {message && <p role={message.kind} className={message.kind === 'alert' ? 'text-red-700' : 'text-slate-700'}>{message.text}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} className="min-h-12 flex-1 rounded border border-slate-400 px-3 font-medium"
-          onClick={() => void run(false)}>{t('procurement.saveDraft')}</button>
-        <button type="submit" disabled={busy} className="min-h-12 flex-1 rounded bg-slate-900 px-3 font-medium text-white">
-          {t('procurement.submit')}</button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-12 rounded border border-slate-300 px-3" onClick={onDone}>{t('procurement.back')}</button>
-        {(existing || savedId) && <button type="button" className="min-h-12 rounded border border-red-300 px-3 text-red-700"
-          onClick={() => void withdraw()}>{t('procurement.withdraw')}</button>}
+      <div className="flex flex-col gap-2 pt-5 pb-6 sm:flex-row">
+        <Button type="submit" variant="primary" disabled={busy} className="flex-1">{t('procurement.submit')}</Button>
+        <Button disabled={busy} className="flex-1" onClick={() => void run(false)}>{t('procurement.saveDraft')}</Button>
+        {(existing || savedId) && <Button variant="danger" onClick={() => void withdraw()}>{t('procurement.withdraw')}</Button>}
       </div>
     </form>
   )
