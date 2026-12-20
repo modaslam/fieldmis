@@ -17,6 +17,7 @@ A reusable kit for field-operations MIS projects (daily entry on phones, stock, 
 - A module imports from `core`, `sync` and `ui`, never from another module.
 - No user-visible text in code. Everything goes through i18next. Words for place levels and roles ("kitchen", "school", "head chef") come from the database. They must not appear in `app/src` outside test fixtures.
 - No stored balances or totals. Sums are calculated.
+- Screens follow `docs/05-design.md`. Use the colour tokens and the shared parts in `app/src/ui/`; no built-in Tailwind colours, hex colours, shadows, gradients or emoji in screens, and no screen styles its own buttons or inputs.
 - Never use the Supabase service-role key in `app/`.
 - Tests are part of the task. Write the failing test first where the task lists a "Done when" check.
 

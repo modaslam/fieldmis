@@ -1,6 +1,6 @@
 # Tasks
 
-Status: draft, 2026-12-18. 51 tasks in 8 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+Status: draft, 2026-12-18. 55 tasks in 9 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
 ## How to hand one out
 
@@ -27,6 +27,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 - [x] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 ✓ T51 ✓
+- [ ] Phase 8 (fixes after the look): T52 T53 T54 T55
 
 ---
 
@@ -307,6 +308,32 @@ Phases 0 to 6 built what the app does; nothing in them said what it should look 
 **Read:** all of `docs/05-design.md`. Depends on T44 to T50.
 **Do:** The palette test's allowlist must be empty; fix whatever is left. Walk every screen as each role in English and French at 360, 390 and 1280 wide and fix: text that overflows or is cut, anything tappable under 48 high on phones, missing focus rings, any "Never" item from design §7, any screen that styles its own button or input. Run the automated accessibility check on every route. Check the wrapper build on the Android emulator: font present offline, safe areas, keyboard not covering the focused field. Save a final set of screenshots of every screen to `docs/design/screens/final/` with an `index.md` listing them, for the owner to review.
 **Done when:** palette test passes with an empty allowlist; accessibility check reports no contrast, label or focus failures; `npm test` and `npm run e2e` pass; the final screenshot set and its index exist.
+
+---
+
+## Phase 8: Fixes after the look
+
+Found by the owner's review of `docs/design/screens/final/` on 2026-12-20. The Phase 7 rules still apply: read `docs/05-design.md`, change looks and layout only unless the task says otherwise, use tokens and shared parts, put strings in every language, and save before and after screenshots at 390×844 and 1280×800 to `docs/design/screens/<task id>/`. T52 to T54 can go in any order. T55 is last.
+
+### T52 Top bar · medium
+**Read:** design §5 (shell, wide navigation); `docs/design/screens/final/admin-dashboard-390.png`, `chef-daily-390.png`, `manager-calendar-1280.png`. Depends on T43.
+**Do:** In `core/Layout.tsx`: take the language picker out of the top bar. It stays on sign-in and moves to the "More" screen on phones and to the foot of the side navigation on wide screens. The phone top bar is then one row at every role: the place (a picker only when the user has more than one place, plain text otherwise) on the left, sync status under or beside it, bell and sign-out on the right. Where a page has its own place picker (calendar, stock, dashboard scope), there must not be two pickers showing the same choice: the page uses the top bar's place and keeps a picker of its own only when it chooses something different (a scope or a child place), with a label that says what.
+**Done when:** screenshots at 390 as chef, manager and admin show a one-row top bar no taller than 56; at 1280 the calendar shows the place once; a test changes language from "More" and from the side navigation and the screen's text changes; `npm test` and `npm run e2e` pass.
+
+### T53 One way to write dates · medium
+**Read:** design §3 (words, numbers). Depends on T42.
+**Do:** Add date helpers to `core` (one file): a day ("Sunday, December 20"), a short day ("Dec 20"), a range ("Dec 20 to 26", "Dec 28 to Jan 3"), a month ("December 2026") and a time, all taking the language and the place's timezone. Replace every place a screen formats a date itself or prints a stored date as it is (for example the period on a request, `RequestDetail`) with these helpers. Exports and file names keep ISO dates. Add a test like the palette test that fails when a file in `modules/` calls `toLocaleDateString`, `Intl.DateTimeFormat` or prints an ISO date directly.
+**Done when:** unit tests for each helper in English and French, including a range across a month end and a year end; the new test passes with no exceptions listed; a screenshot of a request's detail shows its period in words; `npm test` and `npm run e2e` pass.
+
+### T54 Stock in the day's entry · medium
+**Read:** design §5 (the day's entry); `docs/design/mockups.html` (first screen, "Used today"); spec for DE-4 to DE-6; `docs/design/screens/final/chef-daily-390.png`. Depends on T44.
+**Do:** In the mockup "Used today" lists each item the kitchen holds as a row: name, "left after" faint under it, a `NumberField` and the unit, with a low-stock row in amber. The final screenshot shows only a search box. Find out why with a kitchen that has stock in the demo data. If the rows are missing, build them: items with a balance at this kitchen listed first without searching, the search box under them for anything else, "left after" updating as the number changes. "Received today" follows the same pattern. If the rows are there and the screenshot's kitchen simply had no stock, change nothing in the screen, say so in the report, and add an e2e test that proves the rows show. This task may change behaviour in `modules/daily` if the rows are missing; it reads the local store only.
+**Done when:** an e2e test opens the day's entry for a kitchen with stock and sees an item row with its balance without typing in the search box; entering a quantity changes "left after"; screenshots at 390 of both tabs; `npm test` and `npm run e2e` pass.
+
+### T55 Clean data and a final set worth reviewing · medium
+**Read:** `docs/design/screens/final/index.md`; `app/e2e/whole-app.spec.ts`; `app/e2e/users.spec.ts`. Depends on T52 to T54.
+**Do:** Two faults in the final screenshots. First, leftovers: tests leave users behind ("E2E Field user" appears three times in the users list). Make the e2e run start from the demo data every time (reset before the run, or each test removes what it made), so a second run leaves the same rows as the first. Second, emptiness: the set was taken on a Sunday, so the dashboard chart, the school list and the stock list say "Nothing in this range". Fix the clock for the screenshot run to a working day in the middle of the demo data, so every screen is shown with figures. Keep one empty-state screenshot per screen that has an empty state, named `-empty`. Retake the whole final set after T52 to T54 and rewrite `index.md`.
+**Done when:** `npm run e2e` run twice in a row leaves the users list identical; the final dashboard screenshots at 390 and 1280 show the chart, the school list and stock with data; no screenshot in the final set shows a test user; `index.md` lists every file in the folder; `npm test` passes.
 
 ---
 

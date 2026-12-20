@@ -14,5 +14,6 @@ Generalised from one real brief, a school feeding programme (`docs/00-source-req
 | [docs/01-spec.md](docs/01-spec.md) | What the kit is, what it does, what it does not |
 | [docs/02-architecture.md](docs/02-architecture.md) | Approaches weighed, stack, offline sync, access |
 | [docs/03-data-model.md](docs/03-data-model.md) | Tables, rules, derived sums |
-| [docs/04-tasks.md](docs/04-tasks.md) | 40 tasks in 7 phases, each sized to be done on its own |
+| [docs/04-tasks.md](docs/04-tasks.md) | 55 tasks in 9 phases, each sized to be done on its own |
+| [docs/05-design.md](docs/05-design.md) | The look, with mockups in [docs/design/mockups.html](docs/design/mockups.html) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Standing rules for whoever implements |
