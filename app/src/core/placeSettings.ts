@@ -73,6 +73,13 @@ export function formatDayTitle(day: string, lang: string): string {
     .format(new Date(`${day}T00:00:00Z`))
 }
 
+/** The hour and minute of a moment, in the place's time zone, as formatDateTime shows them. */
+export function formatTime(d: Date, lang: string): string {
+  return new Intl.DateTimeFormat(lang, {
+    timeStyle: 'short', ...(active.timezone ? { timeZone: active.timezone } : {}),
+  }).format(d)
+}
+
 /** A moment, in the place's time zone and the language's order. */
 export function formatDateTime(d: Date, lang: string): string {
   return new Intl.DateTimeFormat(lang, {

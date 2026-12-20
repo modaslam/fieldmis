@@ -23,7 +23,8 @@ const variants: Record<ButtonVariant, string> = {
 
 /** The look of a button; also for a <label> that has to act as one (a file picker). */
 export function buttonClass(variant: ButtonVariant = 'plain', size: ButtonSize = 'normal'): string {
-  const box = size === 'small' ? 'h-9 px-3 text-14' : 'min-h-12 px-5 text-16'
+  // small is for dense wide screens; on phones it keeps the 48 touch height.
+  const box = size === 'small' ? 'min-h-12 px-3 text-14 md:h-9 md:min-h-0' : 'min-h-12 px-5 text-16'
   return `inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium disabled:cursor-not-allowed ${box} ${variants[variant]} ${motion} ${focusRing}`
 }
 

@@ -10,10 +10,13 @@ export interface FieldProps {
   error?: string
   /** 36 high, for filters on dense wide screens. */
   dense?: boolean
+  /** The label is read out but not shown, where the place says what it is (a header control). */
+  hideLabel?: boolean
 }
 
 /** Label above, the control, then the hint and error below (design section 4). */
-export function FieldFrame({ label, hint, error, ids, children, className }: {
+export function FieldFrame({ label, hint, error, ids, children, className, hideLabel = false }: {
+  hideLabel?: boolean
   label: string
   hint?: string
   error?: string
@@ -23,7 +26,7 @@ export function FieldFrame({ label, hint, error, ids, children, className }: {
 }) {
   return (
     <div className={className}>
-      <label htmlFor={ids.control} className="mb-1 block text-14 text-ink-2">{label}</label>
+      <label htmlFor={ids.control} className={hideLabel ? 'sr-only' : 'mb-1 block text-14 text-ink-2'}>{label}</label>
       {children}
       {hint && <p id={ids.hintId} className="mt-1 text-13 text-ink-2">{hint}</p>}
       {error && <p id={ids.errorId} className="mt-1 text-14 text-red">{error}</p>}

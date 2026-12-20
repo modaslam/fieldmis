@@ -8,10 +8,10 @@ import { fieldClass } from './styles'
 export type SelectProps = FieldProps & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> & { className?: string }
 
 /** A labelled native select: the phone's own picker opens. */
-export default function Select({ label, hint, error, dense = false, id, className, children, ...rest }: SelectProps) {
+export default function Select({ label, hint, error, dense = false, hideLabel = false, id, className, children, ...rest }: SelectProps) {
   const ids = useFieldIds(id, hint, error)
   return (
-    <FieldFrame label={label} hint={hint} error={error} ids={ids} className={className}>
+    <FieldFrame label={label} hint={hint} error={error} ids={ids} className={className} hideLabel={hideLabel}>
       <div className="relative">
         <select id={ids.control} aria-invalid={error ? true : undefined} aria-describedby={ids.describedBy}
           className={`${fieldClass(dense, Boolean(error))} cursor-pointer appearance-none pr-10`} {...rest}>

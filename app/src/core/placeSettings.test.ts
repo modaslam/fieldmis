@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  formatDateTime, formatMoney, formatNumber, languageFor, setActiveSettings, settingsFor, todayAt, todayHere,
+  formatDateTime, formatMoney, formatTime, formatNumber, languageFor, setActiveSettings, settingsFor, todayAt, todayHere,
   type SettingsPlace,
 } from './placeSettings'
 
@@ -96,5 +96,16 @@ describe('languageFor', () => {
     expect(languageFor({ chosen: null, place: 'fr-PF', have, fallback: 'en' })).toBe('fr')
     expect(languageFor({ chosen: null, place: 'de', have, fallback: 'en' })).toBe('en')
     expect(languageFor({ chosen: 'xx', place: null, have, fallback: 'en' })).toBe('en')
+  })
+})
+
+describe('formatTime', () => {
+  it('gives the hour and minute in the place\'s time zone, like formatDateTime', () => {
+    const at = new Date('2026-12-20T09:44:00Z')
+    setActiveSettings({ timezone: 'Africa/Nairobi', currency: null, locale: 'en' })
+    expect(formatTime(at, 'en-GB')).toBe('12:44')
+    expect(formatDateTime(at, 'en-GB')).toContain('12:44')
+    setActiveSettings({ timezone: 'Europe/London', currency: null, locale: 'en' })
+    expect(formatTime(at, 'en-GB')).toBe('09:44')
   })
 })

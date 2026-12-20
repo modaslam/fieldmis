@@ -30,7 +30,7 @@ export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: (
                   sub={<>{text.reason}{text.detail && <><br />{text.detail}</>}</>}
                   subTone="red"
                   trailing={
-                    <Button variant="plain" size="small" className="max-md:h-12"
+                    <Button variant="plain" size="small"
                       onClick={() => void discardRejected(db, r.seq!).then(syncNow)}>
                       {t('sync.discard')}
                     </Button>

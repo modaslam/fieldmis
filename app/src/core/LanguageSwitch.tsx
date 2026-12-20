@@ -8,7 +8,7 @@ export default function LanguageSwitch() {
   const langs = Object.keys(resources)
   if (langs.length < 2) return null
   return (
-    <Select label={t('layout.language')} className="w-40 [&>label]:sr-only [&_select]:h-12 [&_select]:text-15" value={i18n.resolvedLanguage}
+    <Select label={t('layout.language')} hideLabel className="w-40" value={i18n.resolvedLanguage}
       onChange={(e) => { localStorage.setItem(languageChoiceKey, e.target.value); void i18n.changeLanguage(e.target.value) }}>
       {langs.map((l) => <option key={l} value={l}>{t(`language.${l}`, { defaultValue: l })}</option>)}
     </Select>
