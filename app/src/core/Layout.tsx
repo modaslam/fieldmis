@@ -103,6 +103,8 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      {/* In the wrapper the page runs under the status bar: a paper strip keeps scrolled text from showing behind the clock. */}
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-paper" />
       {!blocked && <nav aria-label={t('layout.menu')}
         className="hidden border-r border-rule-2 bg-surface md:block md:w-56 md:shrink-0">
         <div className="flex items-center gap-3 px-4 pt-6 pb-4">
@@ -126,11 +128,11 @@ export default function Layout() {
       </nav>}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-paper px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-8">
-          <div className="order-1 flex min-w-0 flex-1 items-center gap-3">
+          <div className={`order-1 flex min-w-0 flex-1 items-center gap-3 ${reporting.length >= 2 ? 'basis-full md:basis-0' : ''}`}>
             {reporting.length >= 2 ? <PlacePicker />
-              : place && <span className="truncate text-17 font-semibold text-ink">{typeLabel} · {place.name}</span>}
+              : place && <span className="min-w-0 text-17 font-semibold text-ink [overflow-wrap:anywhere]">{typeLabel} · {place.name}</span>}
           </div>
-          <div className="order-2 flex items-center gap-1 md:order-3">
+          <div className="order-2 ml-auto flex items-center gap-1 md:order-3 md:ml-0">
             {db ? <NotificationBell db={db} onOpen={(n) => void openNotification(n)} /> : null}
             <Button variant="quiet" onClick={() => void signOut()}>{t('auth.signOut')}</Button>
           </div>

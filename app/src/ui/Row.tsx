@@ -35,7 +35,7 @@ export default function Row({ name, sub, subTone = 'faint', note, trailing, inpu
     <>
       <span className="flex min-w-0 flex-col py-2">
         {nameEl}
-        {sub && <span className={`text-14 ${toneClass[subTone]}`}>{sub}</span>}
+        {sub && <span className={`text-14 ${selected && subTone === 'faint' ? 'text-ink-2' : toneClass[subTone]}`}>{sub}</span>}
       </span>
       <span className={`text-right text-14 ${selected ? 'text-ink-2' : 'text-ink-3'}`}>{note}</span>
       <span className="flex items-center justify-end text-17 text-ink">{trailing}</span>

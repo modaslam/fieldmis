@@ -25,7 +25,7 @@ export default function DayNav({ title, day, max, onChange, labels }: {
   return (
     <div className="flex items-center gap-2 py-2">
       <IconButton icon={ChevronLeft} label={labels.previous} onClick={() => onChange(shift(-1))} />
-      <div className="relative min-w-0 flex-1 rounded-lg text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+      <div className="relative flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-lg text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
         <h1 className="text-20 font-semibold text-ink min-[380px]:text-22">{title}</h1>
         <input type="date" aria-label={labels.date} value={day} max={max}
           className="absolute inset-0 size-full cursor-pointer opacity-0"
