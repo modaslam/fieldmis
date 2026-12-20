@@ -8,7 +8,7 @@ export interface FieldProps {
   hint?: string
   /** What is wrong, in red under the control. Marks the control invalid. */
   error?: string
-  /** 36 high, for filters on dense wide screens. */
+  /** 36 high on wide screens, for dense filters; still 48 on phones. */
   dense?: boolean
   /** The label is read out but not shown, where the place says what it is (a header control). */
   hideLabel?: boolean

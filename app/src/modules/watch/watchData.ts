@@ -104,3 +104,112 @@ export function placesAtOrBeneath(places: { id: string; parent_id: string | null
   }
   return out
 }
+
+/** One place in the ranked list: served against its target over the range. */
+export interface RankLine { id: string; label: string; served: number; target: number; share: number | null }
+
+const shareOf = (served: number, target: number) => (target > 0 ? Math.round((1000 * served) / target) / 10 : null)
+
+/**
+ * The top counted places (the rows with place_id null), highest share of their
+ * target first; places without a target after them, by served. The total adds
+ * up every row shown.
+ */
+export function rankByShare(rows: TargetRow[], label: (id: string) => string): { lines: RankLine[]; total: Omit<RankLine, 'id' | 'label'> } {
+  const lines = rows
+    .filter((r) => r.place_id === null)
+    .map((r) => ({ id: r.top_id, label: label(r.top_id), served: num(r.served), target: num(r.target), share: shareOf(num(r.served), num(r.target)) }))
+    .sort((a, b) => (b.share ?? -1) - (a.share ?? -1) || b.served - a.served || a.label.localeCompare(b.label))
+  const served = lines.reduce((s, l) => s + l.served, 0)
+  const target = lines.reduce((s, l) => s + l.target, 0)
+  return { lines, total: { served, target, share: shareOf(served, target) } }
+}
+
+/**
+ * A line is marked low when its share is more than `gap` points under the
+ * share of all the lines together: the list points at the places pulling the
+ * total down, with no threshold to configure.
+ */
+export function isLow(line: { share: number | null }, totalShare: number | null, gap = 5): boolean {
+  return line.share !== null && totalShare !== null && line.share < totalShare - gap
+}
+
+/** How many reporting places were missing, per period (`periodOf` maps a day to its period). */
+export function missingByPeriod(rows: CalendarRow[], periodOf: (day: string) => string): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const r of rows) if (r.state === 'missing') out.set(periodOf(r.day), (out.get(periodOf(r.day)) ?? 0) + 1)
+  return out
+}
+
+/** A point of the served chart: served, the target over the same days, and missing reports. */
+export interface ServedPoint { x: string; served: number; target: number | null; missing: number }
+
+/**
+ * The served series with its comparison and missing reports. A period with
+ * missing reports and nothing served still gets a point, at zero, so the gap
+ * shows on the line.
+ */
+export function servedPoints(series: Point[], targets: Map<string, number | null>, missing: Map<string, number>): ServedPoint[] {
+  const xs = new Set([...series.map((p) => p.x), ...missing.keys()])
+  const served = new Map(series.map((p) => [p.x, p.y]))
+  return [...xs].sort().map((x) => ({ x, served: served.get(x) ?? 0, target: targets.get(x) ?? null, missing: missing.get(x) ?? 0 }))
+}
+
+/** A line of the dashboard's stock table: balance now and use over the range, per place and item. */
+export interface StockLine { key: string; place: string; item: string; unit: string; qty: number; used: number }
+export function stockLines(
+  balances: BalanceRow[], usage: UsageRow[],
+  placeName: (id: string) => string, itemName: (id: string) => string, unit: (itemId: string) => string,
+): StockLine[] {
+  const lines = new Map<string, StockLine>()
+  const line = (placeId: string, itemId: string) => {
+    const key = `${placeId}|${itemId}`
+    let l = lines.get(key)
+    if (!l) {
+      l = { key, place: placeName(placeId), item: itemName(itemId), unit: unit(itemId), qty: 0, used: 0 }
+      lines.set(key, l)
+    }
+    return l
+  }
+  for (const b of balances) line(b.place_id, b.item_id).qty += num(b.qty)
+  for (const u of usage) line(u.place_id, u.item_id).used += num(u.qty)
+  return [...lines.values()].sort((a, b) => a.place.localeCompare(b.place) || a.item.localeCompare(b.item))
+}
+
+/** A target of one place from one day on (place_target). */
+export interface TargetSpan { place_id: string; value: number | string; valid_from: string; valid_to: string | null }
+
+/**
+ * The places whose lines count_vs_target added up: the places beneath each top
+ * place, or the top place itself when its lines were entered there.
+ */
+export function countedPlaces(rows: TargetRow[]): string[] {
+  const out = new Set<string>()
+  const withChildren = new Set(rows.filter((r) => r.place_id !== null).map((r) => r.top_id))
+  for (const r of rows) {
+    if (r.place_id !== null) out.add(r.place_id)
+    else if (!withChildren.has(r.top_id)) out.add(r.top_id)
+  }
+  return [...out]
+}
+
+/** Working days: days on which any reporting place was expected (entered or missing). */
+export function workingDays(rows: CalendarRow[]): string[] {
+  return [...new Set(rows.filter((r) => r.state === 'entered' || r.state === 'missing').map((r) => r.day))].sort()
+}
+
+/**
+ * The comparison line: per period, the targets of the places counted in the range,
+ * added over the period's working days. Every counted place counts on every working
+ * day, reported or not, so a missing report shows as a gap under the line instead
+ * of pulling the line down with it.
+ */
+export function targetByPeriod(spans: TargetSpan[], days: string[], periodOf: (day: string) => string): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const d of days) {
+    let sum = 0
+    for (const s of spans) if (s.valid_from <= d && (s.valid_to === null || d <= s.valid_to)) sum += num(s.value)
+    if (sum > 0) out.set(periodOf(d), (out.get(periodOf(d)) ?? 0) + sum)
+  }
+  return out
+}

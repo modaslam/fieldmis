@@ -30,7 +30,8 @@ export function buttonClass(variant: ButtonVariant = 'plain', size: ButtonSize =
 
 /** The box of a text input, select or text area. */
 export function fieldClass(dense: boolean, invalid: boolean): string {
-  const box = dense ? 'h-9 px-3 text-14' : 'h-13 px-3 text-17'
+  // dense is for filters on wide screens; on phones it keeps the 48 touch height, like Button small.
+  const box = dense ? 'h-12 px-3 text-15 md:h-9 md:text-14' : 'h-13 px-3 text-17'
   const border = invalid ? 'border-red' : 'border-rule-2'
   return `block w-full rounded-lg border bg-surface text-ink placeholder:text-ink-3 disabled:bg-paper disabled:text-ink-2 ${box} ${border} ${motion} ${focusRing}`
 }

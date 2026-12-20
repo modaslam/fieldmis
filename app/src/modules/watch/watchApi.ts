@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { BalanceRow, CalendarRow, SummaryRow, TargetRow, UsageRow } from './watchData'
+import type { BalanceRow, CalendarRow, SummaryRow, TargetRow, TargetSpan, UsageRow } from './watchData'
 import type { Grain } from './dateRange'
 
 // Everything the dashboard reads, straight from the server (online only).
@@ -62,6 +62,27 @@ export async function readCountedLevels(c: SupabaseClient): Promise<CountedLevel
 export const countVsTarget =(c: SupabaseClient, metric: string, s: Scope) =>
   rpc<TargetRow>(c, 'count_vs_target', { p_metric: metric, p_places: s.places, p_from: s.from, p_to: s.to })
 
+/**
+ * The targets (enrolment) of `placeIds` for the metric's target key, every
+ * valid-from span of them. Empty when the metric has no target.
+ */
+export async function readTargets(c: SupabaseClient, metric: string, placeIds: string[]): Promise<TargetSpan[]> {
+  if (placeIds.length === 0) return []
+  const { data: m, error } = await c.from('metric').select('target_key').eq('key', metric).maybeSingle()
+  if (error) throw error
+  const key = (m?.target_key as string | null | undefined) ?? null
+  if (!key) return []
+  const out: TargetSpan[] = []
+  // In slices, so a large programme does not make the address too long.
+  for (let i = 0; i < placeIds.length; i += 100) {
+    const { data, error: e } = await c.from('place_target').select('place_id, value, valid_from, valid_to')
+      .eq('target_key', key).is('deleted_at', null).in('place_id', placeIds.slice(i, i + 100))
+    if (e) throw e
+    out.push(...((data ?? []) as TargetSpan[]))
+  }
+  return out
+}
+
 export async function entryCalendar(c: SupabaseClient, s: Scope): Promise<CalendarRow[]> {
   const parts = await Promise.all(s.places.map((p) => rpc<CalendarRow>(c, 'entry_calendar', { p_place: p, p_from: s.from, p_to: s.to })))
   // A reporting place can sit under two selected places; count it once.
@@ -78,9 +99,10 @@ export const stockUsage = (c: SupabaseClient, s: Scope) =>
   rpc<UsageRow>(c, 'stock_usage', { p_places: s.places, p_from: s.from, p_to: s.to, p_grain: 'year' })
 
 /** placeIds null: everything the caller may read (row-level security limits it). */
-export async function openAlertCount(c: SupabaseClient, placeIds: string[] | null): Promise<number> {
+export async function openAlertCount(c: SupabaseClient, placeIds: string[] | null, kind: string | null = null): Promise<number> {
   let q = c.from('alert').select('id', { count: 'exact', head: true }).eq('status', 'open')
   if (placeIds) q = q.in('place_id', placeIds)
+  if (kind) q = q.eq('kind', kind)
   const { count, error } = await q
   if (error) throw error
   return count ?? 0
@@ -94,10 +116,16 @@ export async function readBalances(c: SupabaseClient, placeIds: string[] | null)
   return (data ?? []) as BalanceRow[]
 }
 
-export async function readItemNames(c: SupabaseClient): Promise<{ id: string; name: string }[]> {
-  const { data, error } = await c.from('item').select('id, name').is('deleted_at', null)
+export async function readItemNames(c: SupabaseClient): Promise<{ id: string; name: string; uom_code: string }[]> {
+  const { data, error } = await c.from('item').select('id, name, uom_code').is('deleted_at', null)
   if (error) throw error
-  return (data ?? []) as { id: string; name: string }[]
+  return (data ?? []) as { id: string; name: string; uom_code: string }[]
+}
+
+export async function readUnits(c: SupabaseClient): Promise<{ code: string; label: string }[]> {
+  const { data, error } = await c.from('uom').select('code, label')
+  if (error) throw error
+  return (data ?? []) as { code: string; label: string }[]
 }
 
 export interface AlertRow {
@@ -121,6 +149,19 @@ export async function listAlerts(c: SupabaseClient, f: { kind: string | null; pl
     .limit(200)
   if (f.kind) q = q.eq('kind', f.kind)
   if (f.placeIds) q = q.in('place_id', f.placeIds)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []) as AlertRow[]
+}
+
+/** The newest open alerts, for the dashboard. `placeIds` null: everything the caller may read. */
+export async function openAlerts(c: SupabaseClient, placeIds: string[] | null, limit: number): Promise<AlertRow[]> {
+  let q = c.from('alert')
+    .select('id, kind, place_id, item_id, day, ref_id, details, status, created_at')
+    .eq('status', 'open')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (placeIds) q = q.in('place_id', placeIds)
   const { data, error } = await q
   if (error) throw error
   return (data ?? []) as AlertRow[]

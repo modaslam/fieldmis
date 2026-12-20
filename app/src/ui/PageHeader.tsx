@@ -19,7 +19,7 @@ export default function PageHeader({ title, subtitle, back, actions }: {
           {subtitle && <p className="text-15 text-ink-2">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{actions}</div>}
     </header>
   )
 }

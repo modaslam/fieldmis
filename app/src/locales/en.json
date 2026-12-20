@@ -308,22 +308,55 @@
     },
     "tiles": {
       "served": "Served today",
-      "percent": "Of target",
+      "percent": "Share of target",
       "reported": "Reported today",
       "alerts": "Open alerts"
     },
     "charts": {
-      "over": "Served over time",
-      "usage": "Stock used by item",
-      "byType": "Served by {{type}}"
+      "over": "Served over time"
     },
     "balances": {
-      "title": "Current balances",
+      "title": "Stock now",
       "place": "Place",
       "item": "Item",
-      "qty": "Balance"
+      "qty": "Balance",
+      "unit": "Unit",
+      "used": "Used in period"
     },
-    "all": "All"
+    "fig": {
+      "ofTarget": "target {{n}}",
+      "periodShare": "{{p}} over the period",
+      "ofCount": "{{n}} of {{of}}",
+      "missingDays_one": "{{count}} missing day",
+      "missingDays_other": "{{count}} missing days",
+      "notWorking": "not a working day"
+    },
+    "chart": {
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count}} missing",
+      "problem_one": "{{n}}, {{count}} missing",
+      "problem_other": "{{n}}, {{count}} missing",
+      "ofTarget": "target {{n}}",
+      "range": "{{from}} to {{to}}",
+      "startsAt": "scale starts at {{n}}"
+    },
+    "legend": {
+      "served": "Served",
+      "target": "Target"
+    },
+    "quarter": "Q{{n}} {{year}}",
+    "rank": {
+      "title": "By {{type}}",
+      "note": "served, share",
+      "servedOnly": "served",
+      "total": "Total"
+    },
+    "alerts": {
+      "title": "Open alerts",
+      "none": "No open alerts"
+    },
+    "showMonth": "Show this month",
+    "count": "{{type}}: {{n}}"
   },
   "alert": {
     "missing_entry": "Daily entry missing",

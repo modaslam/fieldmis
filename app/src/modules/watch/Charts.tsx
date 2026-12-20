@@ -1,29 +1,24 @@
-import type { Bar, Point } from './watchData'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { Point, RankLine, ServedPoint } from './watchData'
+import type { Scale } from './chartScale'
 import { chartTheme } from '../../ui/chartTheme'
+import TotalRow from '../../ui/TotalRow'
 
-const W = 600
-const H = 180
-const PAD = 24
-
-/** A line over time. Plain SVG; the values are also listed for screen readers. */
-export function LineChart({ points, label, testId }: { points: Point[]; label: string; testId: string }) {
-  if (points.length === 0) return null
-  const max = Math.max(...points.map((p) => p.y), 1)
-  const step = points.length > 1 ? (W - 2 * PAD) / (points.length - 1) : 0
-  const xy = points.map((p, i) => [PAD + i * step, H - PAD - (p.y / max) * (H - 2 * PAD)] as const)
-  return (
-    <figure data-testid={testId}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full text-sky-700">
-        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="currentColor" strokeOpacity="0.25" />
-        <polyline points={xy.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="2" />
-        {xy.map(([x, y], i) => <circle key={points[i].x} cx={x} cy={y} r="3" fill="currentColor" />)}
-        <text x={PAD} y={H - 6} fontSize="11" fill="currentColor">{points[0].x}</text>
-        <text x={W - PAD} y={H - 6} fontSize="11" fill="currentColor" textAnchor="end">{points[points.length - 1].x}</text>
-        <text x={PAD} y={12} fontSize="11" fill="currentColor">{max}</text>
-      </svg>
-      <ul className="sr-only">{points.map((p) => <li key={p.x}>{p.x}: {p.y}</li>)}</ul>
-    </figure>
-  )
+/** The width the chart has on screen, so its 12px labels stay 12px on a phone. */
+function useWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(fallback)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const read = () => { if (el.clientWidth > 0) setWidth(el.clientWidth) }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, width] as const
 }
 
 const TW = 600
@@ -64,21 +59,156 @@ export function TrendChart({ points, label, testId }: { points: Point[]; label: 
   )
 }
 
-/** Horizontal bars, largest first. */
-export function BarChart({ bars, label, testId }: { bars: Bar[]; label: string; testId: string }) {
-  if (bars.length === 0) return null
-  const max = Math.max(...bars.map((b) => b.value), 1)
+/**
+ * The dashboard's one chart (design section 6): served in the accent against its target as a
+ * dashed ink-3 line, a period with missing reports as a hollow red circle with a short red label,
+ * the latest value written beside its point. The caller picks the scale (chooseScale) and says in
+ * the section note where it starts when that is not zero.
+ */
+export function ServedChart({ points, scale, label, testId, seriesLabel, targetLabel, xLabel, value, missingLabel, pointText }: {
+  points: ServedPoint[]
+  scale: Scale
+  label: string
+  testId: string
+  seriesLabel: string
+  targetLabel: string
+  /** The axis label under a period ("16", "14 Dec"). */
+  xLabel: (x: string) => string
+  /** A number as the place's locale writes it. */
+  value: (n: number) => string
+  /** The red label by a problem point: "1,755, 1 missing". */
+  missingLabel: (p: ServedPoint) => string
+  /** One line per period for screen readers. */
+  pointText: (p: ServedPoint) => string
+}) {
+  const [ref, width] = useWidth(760)
+  const narrow = width < 560
+  const W = Math.max(width, 280)
+  const H = narrow ? 220 : 280
+  const left = 52
+  const right = 16
+  const top = 28
+  const bottom = 32
+  const plotW = W - left - right
+  const plotH = H - top - bottom
+  const span = scale.max - scale.min || 1
+  const y = (v: number) => top + (1 - (v - scale.min) / span) * plotH
+  const n = points.length
+  const x = (i: number) => (n > 1 ? left + 8 + (i * (plotW - 16)) / (n - 1) : left + plotW / 2)
+
+  // As many axis labels as fit, counting back from the latest so it always shows.
+  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 44))))
+  const showX = (i: number) => (n - 1 - i) % every === 0
+
+  // The dashed comparison, broken where a period has no target.
+  const targetRuns: string[] = []
+  const runs: string[][] = [[]]
+  for (let i = 0; i < n; i++) {
+    const tv = points[i].target
+    if (tv === null) runs.push([])
+    else runs[runs.length - 1].push(`${x(i)},${y(tv)}`)
+  }
+  for (const r of runs) if (r.length > 0) targetRuns.push(r.join(' '))
+
+  // A red label for each problem point that has room for one.
+  type Anchor = 'start' | 'middle' | 'end'
+  const problems: { key: string; px: number; py: number; text: string | null; lx: number; ly: number; anchor: Anchor }[] = []
+  for (let i = 0; i < n; i++) {
+    const p = points[i]
+    if (p.missing === 0) continue
+    const px = x(i)
+    const py = y(p.served)
+    const prev = problems.filter((q) => q.text !== null).at(-1)
+    const room = !prev || px - prev.px > 140
+    // Under the point, or above it near the baseline; at either end of the chart, to the inner side.
+    const below = py + 22 < top + plotH - 4
+    const anchor: Anchor = px < left + 90 ? 'start' : px > W - right - 90 ? 'end' : 'middle'
+    const lx = anchor === 'start' ? px + 8 : anchor === 'end' ? px - 8 : px
+    const ly = below ? py + 22 : py - 12
+    problems.push({ key: p.x, px, py, text: room ? missingLabel(p) : null, lx, ly, anchor })
+  }
+  const last = n > 0 ? points[n - 1] : null
+
   return (
-    <ul aria-label={label} data-testid={testId} className="space-y-1">
-      {bars.map((b) => (
-        <li key={b.id} className="grid grid-cols-[8rem_1fr_4rem] items-center gap-2 text-sm">
-          <span className="truncate">{b.label}</span>
-          <span className="h-4 rounded bg-slate-100">
-            <span className="block h-4 rounded bg-sky-600" style={{ width: `${(100 * b.value) / max}%` }} />
-          </span>
-          <span className="text-right tabular-nums">{Math.round(b.value * 100) / 100}</span>
-        </li>
-      ))}
-    </ul>
+    <figure data-testid={testId} className="m-0">
+      <p className="flex gap-5 pt-3 text-13 text-ink-2" aria-hidden="true">
+        <span className="flex items-center gap-1.5"><span className={chartTheme.legend.series} />{seriesLabel}</span>
+        {targetRuns.length > 0 && <span className="flex items-center gap-1.5"><span className={chartTheme.legend.comparison} />{targetLabel}</span>}
+      </p>
+      <div ref={ref} className="w-full">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={label} className="block">
+          {scale.ticks.map((v, i) => (
+            <g key={v}>
+              <line x1={left} x2={W - right} y1={y(v)} y2={y(v)} {...(i === 0 ? chartTheme.baseline : chartTheme.grid)} />
+              <text x={left - 8} y={y(v) + 4} textAnchor="end" {...chartTheme.axisText}>{value(v)}</text>
+            </g>
+          ))}
+          {targetRuns.map((pts) => <polyline key={pts} points={pts} {...chartTheme.comparison} />)}
+          {n > 1 && <polyline points={points.map((p, i) => `${x(i)},${y(p.served)}`).join(' ')} {...chartTheme.series} strokeWidth={2.5} />}
+          {last && last.missing === 0 && (
+            <>
+              <circle cx={x(n - 1)} cy={y(last.served)} r={4} fill={chartTheme.seriesPoint.fill} />
+              <text x={x(n - 1)} y={y(last.served) - 12} textAnchor={n > 1 ? 'end' : 'middle'} fontSize={12} fontWeight={600} className="fill-ink">
+                {value(last.served)}
+              </text>
+            </>
+          )}
+          {problems.map((p) => (
+            <g key={p.key} data-testid="chart-missing">
+              <circle cx={p.px} cy={p.py} {...chartTheme.problemPoint} r={4} strokeWidth={2} />
+              {p.text && <text x={p.lx} y={p.ly} textAnchor={p.anchor} {...chartTheme.problemLabel}>{p.text}</text>}
+            </g>
+          ))}
+          {points.map((p, i) => showX(i) && (
+            <text key={p.x} x={x(i)} y={H - 10} textAnchor="middle" {...chartTheme.axisText}>{xLabel(p.x)}</text>
+          ))}
+        </svg>
+      </div>
+      <ul className="sr-only">{points.map((p) => <li key={p.x}>{pointText(p)}</li>)}</ul>
+    </figure>
+  )
+}
+
+/**
+ * Places ranked by their share of the target (design section 6): name, served, share, and a thin
+ * bar under each; a place well under the total share in red. Without targets the list ranks by
+ * served. The total sits under the double rule.
+ */
+export function RankedList({ lines, total, label, testId, totalLabel, value, percent, low }: {
+  lines: RankLine[]
+  total: { served: number; target: number; share: number | null }
+  label: string
+  testId: string
+  totalLabel: string
+  value: (n: number) => string
+  percent: (n: number) => string
+  low: (line: RankLine) => boolean
+}) {
+  const shares = total.share !== null
+  const maxServed = Math.max(1, ...lines.map((l) => l.served))
+  return (
+    <div>
+      <ul aria-label={label} data-testid={testId}>
+        {lines.map((l) => {
+          const isLow = low(l)
+          const width = shares ? Math.min(100, l.share ?? 0) : (100 * l.served) / maxServed
+          return (
+            <li key={l.id} data-testid="rank-line"
+              className="grid grid-cols-[1fr_auto_3rem] items-baseline gap-x-3 gap-y-2 border-b border-rule pt-2.5 pb-3 text-15 text-ink">
+              <span className="min-w-0 break-words">{l.label}</span>
+              <span data-testid="rank-served" className="text-right text-14 text-ink-2">{value(l.served)}</span>
+              <span className={`text-right font-semibold ${isLow ? 'text-red' : 'text-ink'}`}>
+                {shares ? (l.share === null ? '' : percent(l.share)) : ''}
+              </span>
+              <span aria-hidden="true" className={`col-span-full ${chartTheme.bar.track}`}>
+                <span className={isLow ? chartTheme.bar.low : chartTheme.bar.fill} style={{ width: `${width}%` }} />
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <TotalRow label={totalLabel} note={shares ? value(total.served) : undefined}
+        figure={shares ? percent(total.share!) : value(total.served)} data-testid={`${testId}-total`} />
+    </div>
   )
 }

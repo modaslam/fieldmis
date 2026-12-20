@@ -308,22 +308,55 @@
     },
     "tiles": {
       "served": "Servis aujourd'hui",
-      "percent": "De l'objectif",
+      "percent": "Part de l'objectif",
       "reported": "Rapportés aujourd'hui",
       "alerts": "Alertes ouvertes"
     },
     "charts": {
-      "over": "Servis au fil du temps",
-      "usage": "Stock utilisé par article",
-      "byType": "Servis par {{type}}"
+      "over": "Servis au fil du temps"
     },
     "balances": {
-      "title": "Soldes actuels",
+      "title": "Stock actuel",
       "place": "Lieu",
       "item": "Article",
-      "qty": "Solde"
+      "qty": "Solde",
+      "unit": "Unité",
+      "used": "Utilisé sur la période"
     },
-    "all": "Tous"
+    "fig": {
+      "ofTarget": "objectif {{n}}",
+      "periodShare": "{{p}} sur la période",
+      "ofCount": "{{n}} sur {{of}}",
+      "missingDays_one": "{{count}} jour manquant",
+      "missingDays_other": "{{count}} jours manquants",
+      "notWorking": "jour non ouvré"
+    },
+    "chart": {
+      "missing_one": "{{count}} manquant",
+      "missing_other": "{{count}} manquants",
+      "problem_one": "{{n}}, {{count}} manquant",
+      "problem_other": "{{n}}, {{count}} manquants",
+      "ofTarget": "objectif {{n}}",
+      "range": "du {{from}} au {{to}}",
+      "startsAt": "l'échelle commence à {{n}}"
+    },
+    "legend": {
+      "served": "Servis",
+      "target": "Objectif"
+    },
+    "quarter": "T{{n}} {{year}}",
+    "rank": {
+      "title": "Par {{type}}",
+      "note": "servis, part",
+      "servedOnly": "servis",
+      "total": "Total"
+    },
+    "alerts": {
+      "title": "Alertes ouvertes",
+      "none": "Aucune alerte ouverte"
+    },
+    "showMonth": "Afficher ce mois",
+    "count": "{{type}} : {{n}}"
   },
   "alert": {
     "missing_entry": "Saisie journalière manquante",

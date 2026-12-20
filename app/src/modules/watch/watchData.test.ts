@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceLines, barsByGroup, percentOfTarget, placesAtOrBeneath, reportedTile, timeSeries, total, usageByItem,
+  balanceLines, barsByGroup, countedPlaces, targetByPeriod, workingDays, isLow, missingByPeriod, percentOfTarget, placesAtOrBeneath, rankByShare, reportedTile, servedPoints, stockLines, timeSeries, total, usageByItem,
 } from './watchData'
-import { defaultGrain, presetRange } from './dateRange'
+import { defaultGrain, periodEnd, periodStart, presetRange } from './dateRange'
 
 const names: Record<string, string> = { a: 'Alpha', b: 'Bravo', c: 'Charlie' }
 const label = (id: string) => names[id] ?? id
@@ -130,5 +130,98 @@ describe('places at or beneath a place', () => {
 
   it('a leaf gives itself only', () => {
     expect(placesAtOrBeneath(places, 'k2')).toEqual(['k2'])
+  })
+})
+
+describe('ranked by share (T47)', () => {
+  const name = (id: string) => ({ a: 'Alpha', b: 'Bravo', c: 'Charlie', d: 'Delta' })[id] ?? ''
+  it('takes the top rows only, highest share first, places without a target last', () => {
+    const { lines, total } = rankByShare([
+      { top_id: 'a', place_id: null, served: 90, target: 100 },
+      { top_id: 'a', place_id: 'a1', served: 90, target: 100 },
+      { top_id: 'b', place_id: null, served: '97', target: '100' },
+      { top_id: 'c', place_id: null, served: 40, target: null },
+      { top_id: 'd', place_id: null, served: 84, target: 100 },
+    ], name)
+    expect(lines.map((l) => l.label)).toEqual(['Bravo', 'Alpha', 'Delta', 'Charlie'])
+    expect(lines[0].share).toBe(97)
+    expect(lines[3].share).toBeNull()
+    expect(total).toEqual({ served: 311, target: 300, share: 103.7 })
+  })
+  it('marks a line low only when it is well under the total share', () => {
+    expect(isLow({ share: 84 }, 93)).toBe(true)
+    expect(isLow({ share: 90 }, 93)).toBe(false)
+    expect(isLow({ share: null }, 93)).toBe(false)
+    expect(isLow({ share: 50 }, null)).toBe(false)
+  })
+})
+
+describe('missing reports on the chart (T47)', () => {
+  it('counts missing places per period and keeps a point for a period with nothing served', () => {
+    const missing = missingByPeriod([
+      { place_id: 'k1', day: '2026-12-16', state: 'missing' },
+      { place_id: 'k2', day: '2026-12-16', state: 'entered' },
+      { place_id: 'k1', day: '2026-12-17', state: 'missing' },
+      { place_id: 'k2', day: '2026-12-17', state: 'missing' },
+      { place_id: 'k1', day: '2026-12-19', state: 'not_working' },
+    ], (d) => periodStart(d, 'day'))
+    expect([...missing.entries()]).toEqual([['2026-12-16', 1], ['2026-12-17', 2]])
+    const points = servedPoints([{ x: '2026-12-15', y: 200 }, { x: '2026-12-16', y: 120 }], new Map([['2026-12-15', 210]]), missing)
+    expect(points).toEqual([
+      { x: '2026-12-15', served: 200, target: 210, missing: 0 },
+      { x: '2026-12-16', served: 120, target: null, missing: 1 },
+      { x: '2026-12-17', served: 0, target: null, missing: 2 },
+    ])
+  })
+  it('names periods the way count_summary does', () => {
+    expect(periodStart('2026-12-17', 'week')).toBe('2026-12-14')
+    expect(periodStart('2026-12-14', 'week')).toBe('2026-12-14')
+    expect(periodStart('2026-12-20', 'week')).toBe('2026-12-14')
+    expect(periodStart('2026-11-17', 'quarter')).toBe('2026-10-01')
+    expect(periodStart('2026-02-17', 'month')).toBe('2026-02-01')
+    expect(periodEnd('2026-12-14', 'week')).toBe('2026-12-20')
+    expect(periodEnd('2026-02-01', 'month')).toBe('2026-02-28')
+    expect(periodEnd('2026-10-01', 'quarter')).toBe('2026-12-31')
+  })
+})
+
+describe('stock lines (T47)', () => {
+  it('puts balance and use side by side per place and item', () => {
+    const lines = stockLines(
+      [{ place_id: 'k1', item_id: 'rice', qty: '72.5' }, { place_id: 'k1', item_id: 'oil', qty: -2 }],
+      [{ place_id: 'k1', item_id: 'rice', period: '2026-01-01', qty: 164 }, { place_id: 'k2', item_id: 'rice', period: '2026-01-01', qty: '3' }],
+      (id) => ({ k1: 'North kitchen', k2: 'Lake kitchen' })[id] ?? '', (id) => ({ rice: 'Rice', oil: 'Oil' })[id] ?? '', (id) => (id === 'oil' ? 'l' : 'kg'),
+    )
+    expect(lines).toEqual([
+      { key: 'k2|rice', place: 'Lake kitchen', item: 'Rice', unit: 'kg', qty: 0, used: 3 },
+      { key: 'k1|oil', place: 'North kitchen', item: 'Oil', unit: 'l', qty: -2, used: 0 },
+      { key: 'k1|rice', place: 'North kitchen', item: 'Rice', unit: 'kg', qty: 72.5, used: 164 },
+    ])
+  })
+})
+
+describe('the comparison line (T47)', () => {
+  it('takes the places beneath each top place, or the top place when its lines sit there', () => {
+    expect(countedPlaces([
+      { top_id: 's1', place_id: null, served: 10, target: 12 },
+      { top_id: 's1', place_id: 'c1', served: 10, target: 12 },
+      { top_id: 's2', place_id: null, served: 5, target: 6 },
+    ]).sort()).toEqual(['c1', 's2'])
+  })
+  it('adds every counted target on every working day, reported or not', () => {
+    const days = workingDays([
+      { place_id: 'k1', day: '2026-12-14', state: 'entered' },
+      { place_id: 'k1', day: '2026-12-15', state: 'missing' },
+      { place_id: 'k1', day: '2026-12-19', state: 'not_working' },
+    ])
+    expect(days).toEqual(['2026-12-14', '2026-12-15'])
+    const spans = [
+      { place_id: 'c1', value: 40, valid_from: '2026-01-01', valid_to: '2026-12-14' },
+      { place_id: 'c1', value: '42', valid_from: '2026-12-15', valid_to: null },
+      { place_id: 'c2', value: 30, valid_from: '2026-01-01', valid_to: null },
+    ]
+    expect([...targetByPeriod(spans, days, (d) => periodStart(d, 'day')).entries()])
+      .toEqual([['2026-12-14', 70], ['2026-12-15', 72]])
+    expect([...targetByPeriod(spans, days, (d) => periodStart(d, 'week')).entries()]).toEqual([['2026-12-14', 142]])
   })
 })
