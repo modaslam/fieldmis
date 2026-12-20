@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import Button from './Button'
 import { download, toCsv, toTsv, toXlsx, type Cell, type ColumnKind } from './tableExport'
 
 export interface Column<T> {
@@ -10,6 +11,8 @@ export interface Column<T> {
   value: (row: T) => Cell
   render?: (row: T) => ReactNode
   right?: boolean
+  /** A unit column (kg, l): narrow and faint, straight after its figure. */
+  unit?: boolean
 }
 
 export interface DataTableProps<T> {
@@ -44,29 +47,29 @@ export default function DataTable<T>({ testId, columns, rows, rowKey, rowProps, 
     download(`${fileName}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   }
 
-  const button = 'min-h-10 rounded border border-slate-300 px-3 text-sm'
+  const align = (c: Column<T>) => (c.unit ? 'w-9 pl-1.5 text-left' : c.right ? 'text-right' : 'text-left')
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label={t('table.exports')}>
-        <button type="button" className={button} onClick={() => void copy()}>{t('table.copy')}</button>
-        <button type="button" className={button} onClick={csv}>{t('table.csv')}</button>
-        <button type="button" className={button} onClick={() => void xlsx()}>{t('table.xlsx')}</button>
-        <span role="status" className="text-sm text-slate-600">{status}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('table.exports')}>
+        <Button size="small" onClick={() => void copy()}>{t('table.copy')}</Button>
+        <Button size="small" onClick={csv}>{t('table.csv')}</Button>
+        <Button size="small" onClick={() => void xlsx()}>{t('table.xlsx')}</Button>
+        <span role="status" className="text-14 text-ink-2">{status}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm" data-testid={testId}>
+        <table className="w-full border-collapse text-15 text-ink" data-testid={testId}>
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={`py-1 ${c.right ? 'text-right' : ''}`}>{c.header}</th>
+                <th key={c.key} scope="col" className={`border-b border-rule pt-2.5 pb-1.5 text-13 font-normal text-ink-3 ${align(c)}`}>{c.header}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={rowKey(r, i)} className="border-t border-slate-100" {...rowProps?.(r)}>
+              <tr key={rowKey(r, i)} {...rowProps?.(r)}>
                 {columns.map((c) => (
-                  <td key={c.key} className={`py-1 ${c.right ? 'text-right tabular-nums' : ''}`}>
+                  <td key={c.key} className={`border-b border-rule py-2.5 ${align(c)} ${c.unit ? 'text-ink-3' : ''}`}>
                     {c.render ? c.render(r) : c.value(r)}
                   </td>
                 ))}

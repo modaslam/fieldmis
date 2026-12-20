@@ -3,12 +3,15 @@
 /* Tokens: docs/05-design.md section 2. The only file where colours are written.
    The accent comes from the client's config: the build writes --brand-accent and
    --brand-accent-soft into the page; the fallbacks are the default accent. */
-@theme {
+/* static: every token exists as a CSS variable, used or not, so SVG attributes
+   (ui/chartTheme.ts) can name them. */
+@theme static {
   --color-paper: #fbfbfa;
   --color-surface: #ffffff;
   --color-ink: #1a1c1b;
   --color-ink-2: #565b58;
-  --color-ink-3: #868b88;
+  /* #707572, not the first #868b88: the lightest grey of this tint at 4.5:1 on paper and white */
+  --color-ink-3: #707572;
   --color-rule: rgb(26 28 27 / 0.12);
   --color-rule-2: rgb(26 28 27 / 0.22);
   --color-red: #b3261e;
@@ -16,9 +19,39 @@
   --color-amber: #7a5200;
   --color-amber-soft: #f8efd9;
   --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  /* The type sizes of design section 2, as text-12 ... text-44. */
+  --text-12: 12px;
+  --text-12--line-height: 16px;
+  --text-13: 13px;
+  --text-13--line-height: 18px;
+  --text-14: 14px;
+  --text-14--line-height: 20px;
+  --text-15: 15px;
+  --text-15--line-height: 21px;
+  --text-16: 16px;
+  --text-16--line-height: 22px;
+  --text-17: 17px;
+  --text-17--line-height: 24px;
+  --text-20: 20px;
+  --text-20--line-height: 26px;
+  --text-22: 22px;
+  --text-22--line-height: 28px;
+  --text-26: 26px;
+  --text-26--line-height: 32px;
+  --text-34: 34px;
+  --text-34--line-height: 40px;
+  --text-44: 44px;
+  --text-44--line-height: 50px;
 }
 
 @theme inline {
+  --color-accent: var(--brand-accent, #1f5c43);
+  --color-accent-soft: var(--brand-accent-soft, #e9efec);
+}
+
+/* `inline` writes no variable; these give SVG attributes the same accent. */
+:root {
   --color-accent: var(--brand-accent, #1f5c43);
   --color-accent-soft: var(--brand-accent-soft, #e9efec);
 }

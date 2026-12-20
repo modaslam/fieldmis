@@ -50,10 +50,6 @@ export const ALLOWLIST: string[] = [
   'modules/watch/Charts.tsx',
   'modules/watch/MyPlacePage.tsx',
   'modules/watch/WatchPage.tsx',
-  'ui/DataTable.tsx',
-  'ui/OnlineOnly.tsx',
-  'ui/PhotoButtons.tsx',
-  'ui/Placeholder.tsx',
 ]
 
 /** Files not on the allowlist that break the palette rule, as "path: what". */

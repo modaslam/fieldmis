@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fieldmis look: paper register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbfbfa;
+    --surface: #ffffff;
+    --ink: #1a1c1b;
+    --ink-2: #565b58;
+    --ink-3: #707572;
+    --rule: rgba(26, 28, 27, 0.12);
+    --rule-2: rgba(26, 28, 27, 0.22);
+    --accent: #1f5c43;
+    --accent-soft: #e7efeb;
+    --red: #b3261e;
+    --red-soft: #f9e9e7;
+    --amber: #7a5200;
+    --amber-soft: #f8efd9;
+    --backdrop: #e9e9e6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 32px 64px;
+    background: var(--backdrop); color: var(--ink);
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3, p { margin: 0; font-weight: 400; }
+  .sheet-title { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+  .board > * { flex: none; }
+  .board { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 56px; }
+
+  /* ---------- phone ---------- */
+  .phone { width: 390px; background: var(--paper); border: 1px solid var(--rule-2); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px; }
+  .place { font-size: 14px; color: var(--ink-2); }
+  .sync { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--amber); }
+  .dot.ok { background: var(--accent); }
+  .datebar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 12px; }
+  .datebar h1 { font-size: 22px; font-weight: 600; }
+  .iconbtn { width: 48px; height: 48px; display: grid; place-items: center; background: none; border: 0; color: var(--ink); border-radius: 8px; }
+  .iconbtn svg, .nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .group { padding: 0 16px; }
+  .group h2 { font-size: 16px; font-weight: 600; padding: 20px 0 8px; border-bottom: 1px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr auto 88px; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--rule); }
+  .row .name { font-size: 17px; }
+  .row .of { font-size: 14px; color: var(--ink-3); text-align: right; }
+  .num { height: 44px; width: 88px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); font: inherit; font-size: 20px; font-weight: 500; text-align: right; padding: 0 12px; color: var(--ink); }
+  .num.empty { border-color: var(--ink); border-width: 1.5px; }
+  .total { display: grid; grid-template-columns: 1fr auto 88px; gap: 12px; align-items: center; min-height: 52px; border-top: 3px double var(--ink); margin-top: -1px; }
+  .total .name { font-size: 15px; color: var(--ink-2); }
+  .total .of { font-size: 14px; color: var(--ink-3); text-align: right; }
+  .total .fig { font-size: 20px; font-weight: 600; text-align: right; padding-right: 13px; }
+
+  .tabs { display: flex; gap: 24px; padding: 28px 16px 0; border-bottom: 1px solid var(--ink); margin: 0 16px; padding-left: 0; padding-right: 0; }
+  .tab { font-size: 16px; padding: 0 0 8px; color: var(--ink-2); }
+  .tab.on { color: var(--ink); font-weight: 600; box-shadow: 0 2px 0 var(--ink); }
+  .srow { display: grid; grid-template-columns: 1fr 88px 32px; align-items: center; gap: 8px; min-height: 60px; border-bottom: 1px solid var(--rule); }
+  .srow .name { font-size: 17px; }
+  .srow .left { font-size: 14px; color: var(--ink-3); display: block; }
+  .srow .left.low { color: var(--amber); }
+  .srow .unit { font-size: 14px; color: var(--ink-2); }
+  .addline { padding: 16px 0 4px; font-size: 16px; color: var(--accent); font-weight: 500; }
+
+  .menu { padding: 24px 16px 20px; }
+  .menu h3 { font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choice { height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule-2); border-radius: 8px; font-size: 15px; background: var(--surface); }
+  .choice.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .tick { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .foot { margin-top: auto; border-top: 1px solid var(--rule-2); background: var(--surface); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .foot .sum { font-size: 18px; font-weight: 600; }
+  .foot .sub { font-size: 13px; color: var(--ink-2); display: block; font-weight: 400; }
+  .btn { height: 48px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 500; }
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: var(--surface); }
+  .nav div { height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--ink-3); }
+  .nav .on { color: var(--ink); font-weight: 600; }
+
+  /* ---------- sign in ---------- */
+  .signin { padding: 72px 24px 32px; min-height: 620px; }
+  .mark { width: 40px; height: 40px; border-radius: 8px; background: var(--accent); margin-bottom: 20px; position: relative; }
+  .mark::after { content: ""; position: absolute; left: 10px; right: 10px; top: 13px; height: 14px; border-top: 2px solid #fff; border-bottom: 3px double #fff; }
+  .signin h1 { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+  .signin .lead { color: var(--ink-2); margin-bottom: 36px; }
+  .field { display: block; margin-bottom: 16px; }
+  .field span { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 4px; }
+  .field .in { height: 52px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); display: flex; align-items: center; padding: 0 12px; font-size: 17px; }
+  .signin .btn { width: 100%; height: 52px; margin-top: 8px; }
+  .signin .help { margin-top: 20px; font-size: 14px; color: var(--ink-2); }
+  .signin .lang { margin-top: 40px; font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 16px; display: flex; justify-content: space-between; }
+
+  /* ---------- desktop ---------- */
+  .desk { width: 1240px; background: var(--paper); border: 1px solid var(--rule-2); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 224px 1fr; }
+  .side { border-right: 1px solid var(--rule); padding: 20px 12px; background: var(--surface); }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .brand .mark { width: 28px; height: 28px; margin: 0; border-radius: 6px; flex: none; }
+  .brand .mark::after { left: 7px; right: 7px; top: 9px; height: 10px; border-top-width: 1.5px; }
+  .side .label { font-size: 13px; color: var(--ink-3); padding: 20px 8px 4px; }
+  .side a { display: block; height: 34px; line-height: 34px; padding: 0 8px; border-radius: 6px; font-size: 15px; color: var(--ink-2); text-decoration: none; margin-bottom: 2px; }
+  .side a.on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--rule); }
+  .side a span { float: right; color: var(--red); font-weight: 600; }
+  .main { padding: 28px 32px 36px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+  .head h1 { font-size: 26px; font-weight: 600; }
+  .head p { color: var(--ink-2); font-size: 15px; }
+  .filters { display: flex; gap: 8px; }
+  .sel { height: 36px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--surface); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .sel i { font-style: normal; color: var(--ink-3); }
+  .figs { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 32px; }
+  .figs div { padding: 16px 20px 18px 0; }
+  .figs div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+  .figs .k { font-size: 14px; color: var(--ink-2); }
+  .figs .v { font-size: 34px; font-weight: 600; line-height: 1.15; margin: 4px 0 2px; }
+  .figs div:first-child .v { font-size: 44px; }
+  .figs .d { font-size: 14px; color: var(--ink-2); }
+  .figs .d.bad { color: var(--red); }
+  .cols { display: grid; grid-template-columns: 1fr 340px; gap: 40px; margin-bottom: 36px; }
+  .sec { font-size: 16px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+  .sec small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+  .legend { display: flex; gap: 20px; font-size: 13px; color: var(--ink-2); padding: 12px 0 0; }
+  .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+  .legend i.g { border-top: 1.5px dashed var(--ink-3); }
+  .chart text { font-family: inherit; font-size: 12px; fill: var(--ink-3); }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px 12px; align-items: baseline; padding: 10px 0 12px; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .rank .n { text-align: right; color: var(--ink-2); font-size: 14px; }
+  .rank .p { text-align: right; font-weight: 600; }
+  .rank .bar { grid-column: 1 / -1; height: 3px; background: var(--rule); }
+  .rank .bar b { display: block; height: 3px; background: var(--ink-2); }
+  .rank li.low .p { color: var(--red); }
+  .rank li.low .bar b { background: var(--red); }
+  .rank .tot { border-top: 3px double var(--ink); border-bottom: 0; margin-top: -1px; font-weight: 600; }
+  .rank .tot .n { color: var(--ink); font-weight: 400; }
+
+  .reg { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .reg th { font-weight: 400; font-size: 12px; color: var(--ink-3); padding: 10px 0 6px; text-align: center; width: 26px; }
+  .reg th.we { color: var(--rule-2); }
+  .reg td { padding: 5px 0; text-align: center; border-bottom: 1px solid var(--rule); }
+  .reg td:first-child, .reg th:first-child { text-align: left; width: auto; font-size: 15px; color: var(--ink); padding-right: 16px; white-space: nowrap; }
+  .reg td:last-child, .reg th:last-child { text-align: right; width: 96px; font-size: 14px; color: var(--ink-2); }
+  .sq { display: inline-block; width: 18px; height: 18px; border-radius: 3px; background: var(--accent); vertical-align: middle; }
+  .sq.miss { background: var(--red); }
+  .sq.off { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
+  .sq.today { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
+  .key { display: flex; gap: 20px; font-size: 13px; color: var(--ink-2); padding-top: 12px; }
+  .key .sq { width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .tbl th { font-weight: 400; font-size: 13px; color: var(--ink-3); text-align: left; padding: 10px 0 6px; border-bottom: 1px solid var(--rule); }
+  .tbl td { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .tbl .r { text-align: right; }
+  .tbl .u { color: var(--ink-3); padding-left: 6px; width: 36px; }
+  .tbl .lowrow td { color: var(--amber); }
+  .tbl .lowrow td:first-child { color: var(--ink); }
+  .note { font-size: 13px; color: var(--ink-2); }
+  .alert { padding: 12px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; align-items: baseline; font-size: 15px; }
+  .alert .dot { margin-top: 2px; align-self: center; }
+  .alert .dot.r { background: var(--red); }
+  .alert small { display: block; color: var(--ink-2); font-size: 13px; }
+  .alert time { font-size: 13px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<p class="sheet-title">Phone: the day's entry, and sign-in</p>
+<div class="board">
+
+  <!-- ============ day's entry ============ -->
+  <div class="phone">
+    <div class="top">
+      <span class="place">Market Road kitchen</span>
+      <span class="sync"><i class="dot"></i>3 waiting to send</span>
+    </div>
+    <div class="datebar">
+      <button class="iconbtn" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h1>Friday 18 December</h1>
+      <button class="iconbtn" aria-label="Next day" style="color:var(--rule-2)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+
+    <div class="group">
+      <h2>St Mary's Primary</h2>
+      <div class="row"><span class="name">Class 1</span><span class="of">of 42</span><input class="num" value="40" readonly></div>
+      <div class="row"><span class="name">Class 2</span><span class="of">of 38</span><input class="num" value="38" readonly></div>
+      <div class="row"><span class="name">Class 3</span><span class="of">of 45</span><input class="num" value="41" readonly></div>
+      <div class="total"><span class="name">School total</span><span class="of">of 125</span><span class="fig">119</span></div>
+    </div>
+
+    <div class="group">
+      <h2>Hilltop Primary</h2>
+      <div class="row"><span class="name">Class 1</span><span class="of">of 40</span><input class="num" value="38" readonly></div>
+      <div class="row"><span class="name">Class 2</span><span class="of">of 44</span><input class="num" value="44" readonly></div>
+      <div class="row"><span class="name">Class 3</span><span class="of">of 39</span><input class="num empty" value="" readonly></div>
+      <div class="total"><span class="name">School total</span><span class="of">of 123</span><span class="fig">82</span></div>
+    </div>
+
+    <div class="tabs">
+      <span class="tab on">Used today</span>
+      <span class="tab">Received today</span>
+    </div>
+    <div class="group">
+      <div class="srow"><span class="name">Rice<span class="left">72.5 kg left after</span></span><input class="num" value="12.0" readonly><span class="unit">kg</span></div>
+      <div class="srow"><span class="name">Beans<span class="left">25.0 kg left after</span></span><input class="num" value="6.0" readonly><span class="unit">kg</span></div>
+      <div class="srow"><span class="name">Cooking oil<span class="left low">3 l left after, reorder at 5</span></span><input class="num" value="2" readonly><span class="unit">l</span></div>
+      <div class="srow"><span class="name">Charcoal<span class="left">6 bags left after</span></span><input class="num" value="1" readonly><span class="unit">bag</span></div>
+      <div class="addline">Add another item</div>
+    </div>
+
+    <div class="menu">
+      <h3>On the menu</h3>
+      <div class="choices">
+        <span class="choice on"><svg class="tick" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3"/></svg>Rice and beans</span>
+        <span class="choice on"><svg class="tick" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3"/></svg>Greens</span>
+        <span class="choice">Porridge</span>
+        <span class="choice">Eggs</span>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span class="sum">201 served of 248<span class="sub">1 class not entered</span></span>
+      <button class="btn">Submit day</button>
+    </div>
+    <div class="nav">
+      <div class="on"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Today</div>
+      <div><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Stock</div>
+      <div><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12H6zM14 4v5h5M9 14h7M9 17h4"/></svg>Requests</div>
+      <div><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 4v4M15 4v4"/></svg>Past days</div>
+    </div>
+  </div>
+
+  <!-- ============ sign in ============ -->
+  <div class="phone">
+    <div class="signin">
+      <div class="mark"></div>
+      <h1>School Meals Programme</h1>
+      <p class="lead">Daily kitchen register</p>
+      <label class="field"><span>Email or login name</span><div class="in">grace.m</div></label>
+      <label class="field"><span>Password</span><div class="in">••••••••••</div></label>
+      <button class="btn">Sign in</button>
+      <p class="help">Forgot your password? Ask your programme manager to reset it</p>
+      <div class="lang"><span>English</span><span>Français</span></div>
+    </div>
+  </div>
+</div>
+
+<p class="sheet-title">Desktop: the admin dashboard</p>
+<div class="board">
+  <div class="desk">
+    <div class="side">
+      <div class="brand"><div class="mark"></div>School Meals Programme</div>
+      <a class="on">Overview</a>
+      <a>Register</a>
+      <a>Stock</a>
+      <a>Alerts <span>3</span></a>
+      <div class="label">Purchasing</div>
+      <a>Requests</a>
+      <a>Invoices</a>
+      <div class="label">Set-up</div>
+      <a>People</a>
+      <a>Places</a>
+      <a>Items and prices</a>
+    </div>
+
+    <div class="main">
+      <div class="head">
+        <div>
+          <h1>December 2026</h1>
+          <p>All regions, 3 kitchens, 6 schools</p>
+        </div>
+        <div class="filters">
+          <span class="sel">All regions <i>▾</i></span>
+          <span class="sel">This month <i>▾</i></span>
+          <span class="sel">By day <i>▾</i></span>
+          <span class="sel">Download <i>▾</i></span>
+        </div>
+      </div>
+
+      <div class="figs">
+        <div><p class="k">Served today</p><p class="v">2,312</p><p class="d">of 2,480 enrolled</p></div>
+        <div><p class="k">Share of enrolment</p><p class="v">93%</p><p class="d">91% average this month</p></div>
+        <div><p class="k">Kitchens reported today</p><p class="v">3 of 3</p><p class="d">last at 13:48</p></div>
+        <div><p class="k">Open alerts</p><p class="v">3</p><p class="d bad">1 missing day</p></div>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div class="sec">Meals served <small>school days, 1 to 18 December, scale starts at 1,500</small></div>
+          <div class="legend"><span><i></i>Served</span><span><i class="g"></i>Enrolled</span></div>
+          <svg class="chart" viewBox="0 0 760 280" width="100%" role="img" aria-label="Meals served per school day against enrolment">
+            <g stroke="rgba(26,28,27,0.10)" stroke-width="1">
+              <line x1="44" y1="30" x2="750" y2="30"/><line x1="44" y1="82.5" x2="750" y2="82.5"/><line x1="44" y1="135" x2="750" y2="135"/><line x1="44" y1="187.5" x2="750" y2="187.5"/>
+            </g>
+            <line x1="44" y1="240" x2="750" y2="240" stroke="#1a1c1b" stroke-width="1"/>
+            <g text-anchor="end"><text x="36" y="34">2,500</text><text x="36" y="86.5">2,250</text><text x="36" y="139">2,000</text><text x="36" y="191.5">1,750</text><text x="36" y="244">1,500</text></g>
+            <line x1="60" y1="34.2" x2="736" y2="34.2" stroke="#868b88" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <polyline fill="none" stroke="#1f5c43" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+              points="60,83.3 112,78.3 164,73.7 216,86.3 268,79.6 320,71 372,75.6 424,67.8 476,81.2 528,72.6 580,69.1 632,186.5 684,70.5 736,69.5"/>
+            <circle cx="632" cy="186.5" r="4" fill="#fbfbfa" stroke="#b3261e" stroke-width="2"/>
+            <circle cx="736" cy="69.5" r="4" fill="#1f5c43"/>
+            <text x="632" y="208" text-anchor="middle" style="fill:#b3261e">1,755, one kitchen missing</text>
+            <text x="736" y="94" text-anchor="end" style="fill:#1a1c1b;font-weight:600">2,312</text>
+            <g text-anchor="middle"><text x="60" y="260">1</text><text x="112" y="260">2</text><text x="164" y="260">3</text><text x="216" y="260">4</text><text x="268" y="260">7</text><text x="320" y="260">8</text><text x="372" y="260">9</text><text x="424" y="260">10</text><text x="476" y="260">11</text><text x="528" y="260">14</text><text x="580" y="260">15</text><text x="632" y="260">16</text><text x="684" y="260">17</text><text x="736" y="260">18</text></g>
+          </svg>
+        </div>
+
+        <div>
+          <div class="sec">By school, today <small>served, share</small></div>
+          <ul class="rank">
+            <li><span>St Mary's Primary</span><span class="n">396</span><span class="p">97%</span><span class="bar"><b style="width:97%"></b></span></li>
+            <li><span>Northfield Primary</span><span class="n">498</span><span class="p">96%</span><span class="bar"><b style="width:96%"></b></span></li>
+            <li><span>Riverside Primary</span><span class="n">441</span><span class="p">95%</span><span class="bar"><b style="width:95%"></b></span></li>
+            <li><span>Lakeview Primary</span><span class="n">341</span><span class="p">93%</span><span class="bar"><b style="width:93%"></b></span></li>
+            <li><span>Hilltop Primary</span><span class="n">352</span><span class="p">93%</span><span class="bar"><b style="width:93%"></b></span></li>
+            <li class="low"><span>Market Road Primary</span><span class="n">284</span><span class="p">84%</span><span class="bar"><b style="width:84%"></b></span></li>
+            <li class="tot"><span>All schools</span><span class="n">2,312</span><span class="p">93%</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec">Register <small>which days each kitchen has entered</small></div>
+      <table class="reg">
+        <tr><th></th>
+          <th>1</th><th>2</th><th>3</th><th>4</th><th class="we">5</th><th class="we">6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th class="we">12</th><th class="we">13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th>
+          <th>Entered</th></tr>
+        <tr><td>North kitchen</td>
+          <td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq today"></i></td>
+          <td>14 of 14</td></tr>
+        <tr><td>Market Road kitchen</td>
+          <td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq today"></i></td>
+          <td>14 of 14</td></tr>
+        <tr><td>Lakeside kitchen</td>
+          <td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq off"></i></td><td><i class="sq off"></i></td><td><i class="sq"></i></td><td><i class="sq"></i></td><td><i class="sq miss"></i></td><td><i class="sq"></i></td><td><i class="sq today"></i></td>
+          <td style="color:var(--red)">13 of 14</td></tr>
+      </table>
+      <div class="key"><span><i class="sq"></i>Entered</span><span><i class="sq miss"></i>Missing</span><span><i class="sq off"></i>Not a school day</span></div>
+
+      <div class="two">
+        <div>
+          <div class="sec">Stock now <small>Market Road kitchen</small></div>
+          <table class="tbl">
+            <tr><th>Item</th><th class="r">Balance</th><th></th><th class="r">Used this month</th><th></th></tr>
+            <tr><td>Rice</td><td class="r">72.5</td><td class="u">kg</td><td class="r">164.0</td><td class="u">kg</td></tr>
+            <tr><td>Beans</td><td class="r">25.0</td><td class="u">kg</td><td class="r">81.5</td><td class="u">kg</td></tr>
+            <tr class="lowrow"><td>Cooking oil <span class="note" style="color:var(--amber)">· reorder at 5</span></td><td class="r">3</td><td class="u">l</td><td class="r">27</td><td class="u">l</td></tr>
+            <tr><td>Charcoal</td><td class="r">6</td><td class="u">bag</td><td class="r">13</td><td class="u">bag</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="sec">Open alerts <small>3</small></div>
+          <div class="alert"><i class="dot r"></i><div>No entry for Wednesday 16 December<small>Lakeside kitchen</small></div><time>2 days</time></div>
+          <div class="alert"><i class="dot"></i><div>Cooking oil below reorder level<small>Market Road kitchen, 3 l left</small></div><time>today</time></div>
+          <div class="alert"><i class="dot"></i><div>Charcoal use 1.8 times the usual<small>North kitchen, Thursday 17 December</small></div><time>1 day</time></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
