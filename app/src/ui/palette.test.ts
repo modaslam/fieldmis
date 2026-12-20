@@ -17,11 +17,7 @@ function files(dir: string): string[] {
  * Files that still use colours outside the tokens. Each Phase 7 task removes the
  * files it moves onto the tokens; T51 leaves this list empty.
  */
-export const ALLOWLIST: string[] = [
-  'modules/admin/AdminPage.tsx',
-  'modules/admin/ItemsPanel.tsx',
-  'modules/admin/PlacesPanel.tsx',
-]
+export const ALLOWLIST: string[] = []
 
 /** Files not on the allowlist that break the palette rule, as "path: what". */
 export function offenders(read: (path: string) => string, paths: string[], allow: string[]): string[] {

@@ -19,6 +19,8 @@ test('an admin adds an item with a price; the field user has the item after sync
   await page.getByRole('tab', { name: 'Items' }).click()
 
   // The item, with its category and unit.
+  const parts = page.getByRole('list', { name: 'Parts' })
+  await parts.getByRole('button', { name: /^Items/ }).click()
   const add = page.getByRole('form', { name: 'Add an item' })
   await add.getByLabel('Category').selectOption({ label: category!.label })
   await add.getByLabel('Name').fill(ITEM)
@@ -27,6 +29,7 @@ test('an admin adds an item with a price; the field user has the item after sync
   await expect(page.getByRole('status').filter({ hasText: 'Item saved.' })).toBeVisible()
 
   // Its price at the top-level place, from the start of the year.
+  await parts.getByRole('button', { name: /^Prices/ }).click()
   const price = page.getByRole('form', { name: 'Add a price' })
   await price.getByLabel('Item').selectOption({ label: ITEM })
   await price.getByLabel('Place').selectOption({ label: priceText })

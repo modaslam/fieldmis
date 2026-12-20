@@ -52,7 +52,7 @@ test('an admin adds counted places with a target where the field user counts; th
   await page.getByRole('button', { name: 'Admin' }).click()
   await page.getByRole('tab', { name: 'Places' }).click()
   const tree = page.getByRole('list', { name: 'Places', exact: true })
-  const pick = (name: string) => tree.getByRole('button', { name: new RegExp(`${name}$`) })
+  const pick = (name: string) => tree.getByRole('button', { name: new RegExp(`^${name}( |$)`) })
   const made = ownType ? UNITS : [SITE, ...UNITS]
 
   if (ownType) {
@@ -75,7 +75,7 @@ test('an admin adds counted places with a target where the field user counts; th
     await supply.getByLabel('Supplied place').selectOption({ label: SITE })
     await supply.getByLabel('From').fill('2026-01-01')
     await supply.getByRole('button', { name: 'Add a supplied place' }).click()
-    await expect(page.getByRole('list', { name: 'Places it supplies' }).getByText(SITE)).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Places it supplies' }).getByText(SITE, { exact: true })).toBeVisible()
   }
 
   try {

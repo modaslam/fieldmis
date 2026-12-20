@@ -20,6 +20,7 @@ import PhotoButtons from './PhotoButtons'
 import Row from './Row'
 import Section from './Section'
 import Select from './Select'
+import SplitView from './SplitView'
 import StatusDot from './StatusDot'
 import Tabs from './Tabs'
 import TextArea from './TextArea'
@@ -183,6 +184,23 @@ export default function Gallery() {
               <Row name={g('beans')} sub={g('negative')} subTone="red" trailing={<span className="text-red">{n(-2)} {g('kg')}</span>} />
               <Row name={g('rice')} sub={g('deliveredOn')} onClick={noop} trailing={`${n(25)} ${g('kg')}`} />
             </div>
+            <div className="pt-6" role="list" aria-label={g('part.split')}>
+              <div role="listitem"><Row name={g('placeA')} note={g('level')} onClick={noop} selected /></div>
+              <div role="listitem"><Row name={g('group1')} note={g('level')} onClick={noop} indent={1} /></div>
+              <div role="listitem"><Row name={g('group2')} note={g('level')} onClick={noop} indent={1} /></div>
+            </div>
+          </div>
+        </Section>
+
+        <Section title={g('part.split')}>
+          <div className="pt-4">
+            <SplitView selected backLabel={g('back')} onBack={noop} title={g('placeA')} subtitle={g('level')}
+              list={<div role="list" aria-label={g('part.split')}>
+                <div role="listitem"><Row name={g('placeA')} note={g('level')} onClick={noop} selected /></div>
+                <div role="listitem"><Row name={g('group1')} note={g('level')} onClick={noop} /></div>
+              </div>}>
+              <p className="py-3 text-15 text-ink-2">{g('saved')}</p>
+            </SplitView>
           </div>
         </Section>
 
@@ -244,6 +262,7 @@ export default function Gallery() {
             <Notice tone="amber" action={{ label: g('sendNow'), onClick: noop }}>{g('waiting')}</Notice>
             <Notice tone="red" action={{ label: g('open'), onClick: noop }}>{g('missingDay')}</Notice>
             <Notice tone="amber">{g('waiting')}</Notice>
+            <Notice tone="accent">{g('saved')}</Notice>
             <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-14 text-ink-2">
               <span className="flex items-center gap-2"><StatusDot tone="accent" />{g('dotSent')}</span>
               <span className="flex items-center gap-2"><StatusDot tone="amber" />{g('dotWaiting')}</span>

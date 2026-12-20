@@ -748,8 +748,13 @@
         "vendorRemoved": "Fournisseur retiré.",
         "menu": "Option de menu enregistrée.",
         "programme": "Réglage du programme enregistré."
-      }
-    }
+      },
+      "parts": "Parties",
+      "pick": "Choisissez une partie pour la voir et la modifier."
+    },
+    "back": "Retour",
+    "pickUser": "Choisissez un utilisateur pour le voir et le modifier.",
+    "assignments": "Rôles et lieux"
   },
   "ui": {
     "close": "Fermer"
@@ -788,7 +793,8 @@
       "chart": "Thème des graphiques",
       "photo": "Boutons photo",
       "dayNav": "DayNav",
-      "foot": "FootBar"
+      "foot": "FootBar",
+      "split": "Liste et détail"
     },
     "submit": "Envoyer la journée",
     "edit": "Modifier",
@@ -879,6 +885,8 @@
     "daysValue": "13 sur 14",
     "pickDate": "Choisir une date",
     "notEntered": "1 non saisie",
-    "submitDay": "Envoyer la journée"
+    "submitDay": "Envoyer la journée",
+    "saved": "Lieu enregistré",
+    "level": "Niveau"
   }
 }

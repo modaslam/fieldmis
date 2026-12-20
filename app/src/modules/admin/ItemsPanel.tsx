@@ -1,9 +1,18 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { supabase } from '../../core/supabase'
+import Button from '../../ui/Button'
+import Choice from '../../ui/Choice'
+import EmptyState from '../../ui/EmptyState'
+import Notice from '../../ui/Notice'
+import Row from '../../ui/Row'
+import Select from '../../ui/Select'
+import SplitView from '../../ui/SplitView'
+import TextField from '../../ui/TextField'
+import Feedback, { type Message } from './Feedback'
 import { pushAll, type Mutation } from './places'
 import {
   categoryMutations, itemMutations, loadItems, menuMutations, parseSettingValue, planPrice, priceLevels,
@@ -11,22 +20,20 @@ import {
   type ItemsData, type ItemRow, type MenuRow, type PlaceRow, type VendorRow,
 } from './items'
 
-const field = 'w-full rounded border border-slate-300 p-2'
-const button = 'rounded border border-slate-300 px-3 py-2 text-sm'
-const section = 'mt-6 border-t border-slate-200 pt-4'
-
-type Message = { kind: 'ok' | 'error'; text: string } | null
+/** Each part of the item set-up, in the order they are listed. */
+type Area = 'items' | 'categories' | 'prices' | 'vendors' | 'menus' | 'settings' | 'programme'
 
 /** Items, categories, reorder levels, prices, vendors, menu options and programme settings (needs admin.items). */
 export default function ItemsPanel() {
   const { t } = useTranslation()
   const { access } = useAccess()
   const [message, setMessage] = useState<Message>(null)
+  const [area, setArea] = useState<Area | null>(null)
   const query = useQuery({ queryKey: ['admin', 'items'], queryFn: () => loadItems(supabase), staleTime: 0 })
   const data = query.data
 
-  if (query.isError) return <p role="alert" className="py-4">{t('admin.items.loadFailed')}</p>
-  if (!data) return <p className="py-4">{t('layout.loading')}</p>
+  if (query.isError) return <Notice tone="red" role="alert">{t('admin.items.loadFailed')}</Notice>
+  if (!data) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
 
   const reload = () => query.refetch()
   const errorText = (code: string) => t(`admin.error.${code}`, { defaultValue: '' }) || t('admin.error.refused')
@@ -47,21 +54,42 @@ export default function ItemsPanel() {
   const canSettings = canAt(access, 'admin.places')
   const ctx = { data, placeName, itemName, placeLabel, levels, anyPlace, send, planned, setMessage }
 
+  const areas: { key: Area; label: string; count?: number }[] = [
+    { key: 'items', label: t('admin.items.items'), count: data.items.length },
+    { key: 'categories', label: t('admin.items.categories'), count: data.categories.length },
+    { key: 'prices', label: t('admin.items.prices'), count: data.prices.length },
+    { key: 'vendors', label: t('admin.items.vendors'), count: data.vendors.length },
+    { key: 'menus', label: t('admin.items.menus'), count: data.menus.length },
+    { key: 'settings', label: t('admin.items.settings') },
+    ...(canSettings ? [{ key: 'programme' as const, label: t('admin.items.programme') }] : []),
+  ]
+  const current = areas.find((a) => a.key === area) ?? null
+
+  const list = (
+    <div role="list" aria-label={t('admin.items.parts')} className="border-t border-ink">
+      {areas.map((a) => (
+        <div role="listitem" key={a.key}>
+          <Row onClick={() => { setArea(a.key); setMessage(null) }} selected={a.key === area} name={a.label}
+            trailing={a.count === undefined ? undefined : <span className="text-15 text-ink-2">{a.count}</span>} />
+        </div>
+      ))}
+    </div>
+  )
+
   return (
-    <section>
-      {message && (
-        <p role={message.kind === 'error' ? 'alert' : 'status'} className={`mt-3 text-sm ${message.kind === 'error' ? 'text-red-700' : 'text-green-700'}`}>
-          {message.text}
-        </p>
-      )}
-      <CategoriesPart ctx={ctx} />
-      <ItemsPart ctx={ctx} />
-      <SettingsPart ctx={ctx} />
-      <PricesPart ctx={ctx} />
-      <VendorsPart ctx={ctx} />
-      <MenusPart ctx={ctx} />
-      {canSettings && <AppSettingsPart data={data} onSaved={reload} setMessage={setMessage} />}
-    </section>
+    <>
+      <Feedback message={message} />
+      <SplitView list={list} selected={current !== null} backLabel={t('admin.back')} onBack={() => setArea(null)}
+        title={current?.label} empty={<EmptyState>{t('admin.items.pick')}</EmptyState>}>
+        {current?.key === 'categories' && <CategoriesPart ctx={ctx} />}
+        {current?.key === 'items' && <ItemsPart ctx={ctx} />}
+        {current?.key === 'settings' && <SettingsPart ctx={ctx} />}
+        {current?.key === 'prices' && <PricesPart ctx={ctx} />}
+        {current?.key === 'vendors' && <VendorsPart ctx={ctx} />}
+        {current?.key === 'menus' && <MenusPart ctx={ctx} />}
+        {current?.key === 'programme' && <AppSettingsPart data={data} onSaved={reload} setMessage={setMessage} />}
+      </SplitView>
+    </>
   )
 }
 
@@ -77,18 +105,8 @@ interface Ctx {
   setMessage: (m: Message) => void
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-sm">{label}</span>
-      {children}
-    </label>
-  )
-}
-
-function SubmitButton({ label }: { label: string }) {
-  return <button type="submit" className={button}>{label}</button>
-}
+/** A rule between the lines of a part that has one editable block for each line. */
+const lineClass = 'space-y-3 border-b border-rule py-4'
 
 // ------------------------------------------------------------------ categories
 
@@ -105,16 +123,15 @@ function CategoriesPart({ ctx }: { ctx: Ctx }) {
     setKey(''); setLabel(''); setSort('0')
   }
   return (
-    <section className={section} aria-label={t('admin.items.categories')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.categories')}</h3>
-      <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200">
+    <section aria-label={t('admin.items.categories')}>
+      <ul>
         {cats.map((c) => <CategoryLine key={c.id} row={c} ctx={ctx} />)}
       </ul>
-      <form aria-label={t('admin.items.addCategory')} className="mt-3 grid gap-3 sm:grid-cols-4" onSubmit={add}>
-        <Field label={t('admin.items.key')}><input className={field} value={key} onChange={(e) => setKey(e.target.value)} /></Field>
-        <Field label={t('admin.items.label')}><input className={field} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
-        <Field label={t('admin.items.order')}><input type="number" className={field} value={sort} onChange={(e) => setSort(e.target.value)} /></Field>
-        <div className="flex items-end"><SubmitButton label={t('admin.items.addCategory')} /></div>
+      <form aria-label={t('admin.items.addCategory')} className="space-y-3 pt-6" onSubmit={add}>
+        <TextField label={t('admin.items.key')} value={key} onChange={(e) => setKey(e.target.value)} />
+        <TextField label={t('admin.items.label')} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <TextField label={t('admin.items.order')} type="number" value={sort} onChange={(e) => setSort(e.target.value)} />
+        <Button type="submit">{t('admin.items.addCategory')}</Button>
       </form>
     </section>
   )
@@ -124,12 +141,11 @@ function CategoryLine({ row, ctx }: { row: CategoryRow; ctx: Ctx }) {
   const { t } = useTranslation()
   const [label, setLabel] = useState(row.label)
   return (
-    <li className="flex flex-wrap items-end gap-2 p-2">
-      <span className="w-32 text-sm text-slate-600">{row.key}</span>
-      <input aria-label={t('admin.items.label')} className={`${field} max-w-xs`} value={label} onChange={(e) => setLabel(e.target.value)} />
-      <button className={button} onClick={() => ctx.send([categoryMutations.edit(row.id, label, row.sort)], t('admin.items.done.category'))}>
+    <li className={lineClass}>
+      <TextField label={t('admin.items.label')} hint={row.key} value={label} onChange={(e) => setLabel(e.target.value)} />
+      <Button size="small" onClick={() => ctx.send([categoryMutations.edit(row.id, label, row.sort)], t('admin.items.done.category'))}>
         {t('admin.items.save')}
-      </button>
+      </Button>
     </li>
   )
 }
@@ -149,28 +165,23 @@ function ItemsPart({ ctx }: { ctx: Ctx }) {
     setName('')
   }
   return (
-    <section className={section} aria-label={t('admin.items.items')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.items')}</h3>
-      {data.items.length === 0 ? <p className="mt-2 text-sm">{t('admin.items.noItems')}</p> : (
-        <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200">
+    <section aria-label={t('admin.items.items')}>
+      {data.items.length === 0 ? <EmptyState>{t('admin.items.noItems')}</EmptyState> : (
+        <ul>
           {data.items.map((i) => <ItemLine key={i.id} row={i} ctx={ctx} />)}
         </ul>
       )}
-      <form aria-label={t('admin.items.addItem')} className="mt-3 grid gap-3 sm:grid-cols-4" onSubmit={add}>
-        <Field label={t('admin.items.category')}>
-          <select className={field} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {data.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.name')}><input className={field} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label={t('admin.items.unit')}>
-          <select className={field} value={uom} onChange={(e) => setUom(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {data.uoms.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
-          </select>
-        </Field>
-        <div className="flex items-end"><SubmitButton label={t('admin.items.addItem')} /></div>
+      <form aria-label={t('admin.items.addItem')} className="space-y-3 pt-6" onSubmit={add}>
+        <Select label={t('admin.items.category')} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {data.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </Select>
+        <TextField label={t('admin.items.name')} value={name} onChange={(e) => setName(e.target.value)} />
+        <Select label={t('admin.items.unit')} value={uom} onChange={(e) => setUom(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {data.uoms.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
+        </Select>
+        <Button type="submit">{t('admin.items.addItem')}</Button>
       </form>
     </section>
   )
@@ -184,20 +195,23 @@ function ItemLine({ row, ctx }: { row: ItemRow; ctx: Ctx }) {
   const [categoryId, setCategoryId] = useState(row.category_id)
   const [uom, setUom] = useState(row.uom_code)
   return (
-    <li className="grid gap-2 p-2 sm:grid-cols-5">
-      <input aria-label={t('admin.items.name')} className={field} value={name} onChange={(e) => setName(e.target.value)} />
-      <select aria-label={t('admin.items.category')} className={field} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+    <li className={lineClass}>
+      <TextField label={t('admin.items.name')} value={name} onChange={(e) => setName(e.target.value)} />
+      <Select label={t('admin.items.category')} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
         {data.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-      </select>
-      <select aria-label={t('admin.items.unit')} className={field} value={uom} onChange={(e) => setUom(e.target.value)}>
+      </Select>
+      <Select label={t('admin.items.unit')} value={uom} onChange={(e) => setUom(e.target.value)}>
         {data.uoms.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
-      </select>
-      <button className={button} onClick={() => ctx.send([itemMutations.edit(row.id, categoryId, name, uom)], t('admin.items.done.itemSaved'))}>
-        {t('admin.items.save')}
-      </button>
-      <button className={button} onClick={() => ctx.send([itemMutations.setActive(row.id, !row.active)], t(row.active ? 'admin.items.done.deactivated' : 'admin.items.done.activated'))}>
-        {row.active ? t('admin.items.deactivate') : t('admin.items.activate')}
-      </button>
+      </Select>
+      <div className="flex flex-wrap gap-3">
+        <Button size="small" onClick={() => ctx.send([itemMutations.edit(row.id, categoryId, name, uom)], t('admin.items.done.itemSaved'))}>
+          {t('admin.items.save')}
+        </Button>
+        <Button size="small" variant={row.active ? 'danger' : 'plain'}
+          onClick={() => ctx.send([itemMutations.setActive(row.id, !row.active)], t(row.active ? 'admin.items.done.deactivated' : 'admin.items.done.activated'))}>
+          {row.active ? t('admin.items.deactivate') : t('admin.items.activate')}
+        </Button>
+      </div>
     </li>
   )
 }
@@ -220,32 +234,28 @@ function SettingsPart({ ctx }: { ctx: Ctx }) {
   }
   const rows = data.settings.filter((s) => ctx.anyPlace.some((p) => p.id === s.place_id))
   return (
-    <section className={section} aria-label={t('admin.items.settings')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.settings')}</h3>
-      <p className="mt-1 text-sm text-slate-600">{t('admin.items.settingsHelp')}</p>
-      <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200">
+    <section aria-label={t('admin.items.settings')}>
+      <p className="pt-3 text-15 text-ink-2">{t('admin.items.settingsHelp')}</p>
+      <div role="list" aria-label={t('admin.items.settings')} className="pt-2">
         {rows.map((s) => (
-          <li key={s.id} className="p-2 text-sm">
-            {ctx.itemName(s.item_id)} · {ctx.placeName(s.place_id)} · {t('admin.items.reorderShort')} {s.reorder_level ?? '–'} · {t('admin.items.factorShort')} {s.high_usage_factor ?? '–'}
-          </li>
+          <div role="listitem" key={s.id}>
+            <Row name={ctx.itemName(s.item_id)} sub={ctx.placeName(s.place_id)}
+              trailing={<span className="text-15 text-ink-2">{t('admin.items.reorderShort')} {s.reorder_level ?? '–'} · {t('admin.items.factorShort')} {s.high_usage_factor ?? '–'}</span>} />
+          </div>
         ))}
-      </ul>
-      <form aria-label={t('admin.items.addSetting')} className="mt-3 grid gap-3 sm:grid-cols-5" onSubmit={save}>
-        <Field label={t('admin.items.item')}>
-          <select className={field} value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {data.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.place')}>
-          <select className={field} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {ctx.anyPlace.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.reorderLevel')}><input type="number" min="0" className={field} value={reorder} onChange={(e) => setReorder(e.target.value)} /></Field>
-        <Field label={t('admin.items.usageFactor')}><input type="number" min="0" step="any" className={field} value={factor} onChange={(e) => setFactor(e.target.value)} /></Field>
-        <div className="flex items-end"><SubmitButton label={t('admin.items.saveSetting')} /></div>
+      </div>
+      <form aria-label={t('admin.items.addSetting')} className="space-y-3 pt-6" onSubmit={save}>
+        <Select label={t('admin.items.item')} value={itemId} onChange={(e) => setItemId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {data.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+        </Select>
+        <Select label={t('admin.items.place')} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {ctx.anyPlace.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
+        </Select>
+        <TextField label={t('admin.items.reorderLevel')} type="number" min="0" value={reorder} onChange={(e) => setReorder(e.target.value)} />
+        <TextField label={t('admin.items.usageFactor')} type="number" min="0" step="any" value={factor} onChange={(e) => setFactor(e.target.value)} />
+        <Button type="submit">{t('admin.items.saveSetting')}</Button>
       </form>
     </section>
   )
@@ -273,37 +283,31 @@ function PricesPart({ ctx }: { ctx: Ctx }) {
   }
   const sorted = [...data.prices].sort((a, b) => ctx.itemName(a.item_id).localeCompare(ctx.itemName(b.item_id)) || a.valid_from.localeCompare(b.valid_from))
   return (
-    <section className={section} aria-label={t('admin.items.prices')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.prices')}</h3>
-      <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200">
+    <section aria-label={t('admin.items.prices')}>
+      <div role="list" aria-label={t('admin.items.prices')}>
         {sorted.map((p) => (
-          <li key={p.id} className="p-2 text-sm">
-            {t('admin.items.priceRow', {
-              item: ctx.itemName(p.item_id), place: ctx.placeName(p.place_id), price: p.price, currency: p.currency_code,
-              range: t('admin.places.range', { from: p.valid_from, to: p.valid_to ?? t('admin.places.open') }),
-            })}
-          </li>
+          <div role="listitem" key={p.id}>
+            <Row name={ctx.itemName(p.item_id)}
+              sub={`${ctx.placeName(p.place_id)} · ${t('admin.places.range', { from: p.valid_from, to: p.valid_to ?? t('admin.places.open') })}`}
+              trailing={`${p.price} ${p.currency_code}`} />
+          </div>
         ))}
-      </ul>
-      <form aria-label={t('admin.items.addPrice')} className="mt-3 grid gap-3 sm:grid-cols-5" onSubmit={add}>
-        <Field label={t('admin.items.item')}>
-          <select className={field} value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {data.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.place')}>
-          <select className={field} value={placeId} onChange={(e) => pick(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.price')}><input type="number" min="0" step="0.01" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-        <Field label={t('admin.items.currency')}><input className={field} maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} /></Field>
-        <Field label={t('admin.items.from')}><input type="date" className={field} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <div className="flex items-end sm:col-span-5"><SubmitButton label={t('admin.items.addPrice')} /></div>
+      </div>
+      <form aria-label={t('admin.items.addPrice')} className="space-y-3 pt-6" onSubmit={add}>
+        <Select label={t('admin.items.item')} value={itemId} onChange={(e) => setItemId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {data.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+        </Select>
+        <Select label={t('admin.items.place')} value={placeId} onChange={(e) => pick(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
+        </Select>
+        <TextField label={t('admin.items.price')} type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <TextField label={t('admin.items.currency')} maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} />
+        <TextField label={t('admin.items.from')} type="date" value={from} onChange={(e) => setFrom(e.target.value)}
+          hint={chosen ? t('admin.items.priceHelp') : undefined} />
+        <Button type="submit">{t('admin.items.addPrice')}</Button>
       </form>
-      {chosen && <p className="mt-1 text-xs text-slate-500">{t('admin.items.priceHelp')}</p>}
     </section>
   )
 }
@@ -330,32 +334,29 @@ function VendorsPart({ ctx }: { ctx: Ctx }) {
   const inactive = data.vendors.filter((v) => !v.active)
   const active = data.vendors.filter((v) => v.active)
   return (
-    <section className={section} aria-label={t('admin.items.vendors')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.vendors')}</h3>
+    <section aria-label={t('admin.items.vendors')}>
       {inactive.length > 0 && (
         <>
-          <h4 className="mt-3 text-sm font-semibold">{t('admin.items.reviewHeading')}</h4>
-          <ul className="mt-2 space-y-2 rounded border border-amber-300 p-2">
+          <div className="pt-3"><Notice tone="amber">{t('admin.items.reviewHeading')}</Notice></div>
+          <ul>
             {inactive.map((v) => <VendorLine key={v.id} row={v} ctx={ctx} />)}
           </ul>
         </>
       )}
-      <ul className="mt-3 space-y-2 rounded border border-slate-200 p-2">
-        {active.length === 0 && <li className="text-sm">{t('admin.items.noVendors')}</li>}
+      <ul>
+        {active.length === 0 && <li className="py-3 text-15 text-ink-2">{t('admin.items.noVendors')}</li>}
         {active.map((v) => <VendorLine key={v.id} row={v} ctx={ctx} />)}
       </ul>
-      <form aria-label={t('admin.items.addVendor')} className="mt-3 grid gap-3 sm:grid-cols-4" onSubmit={add}>
-        <Field label={t('admin.items.place')}>
-          <select className={field} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.vendorName')}><input className={field} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label={t('admin.items.email')}><input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label={t('admin.items.phone')}><input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+      <form aria-label={t('admin.items.addVendor')} className="space-y-3 pt-6" onSubmit={add}>
+        <Select label={t('admin.items.place')} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
+        </Select>
+        <TextField label={t('admin.items.vendorName')} value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField label={t('admin.items.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField label={t('admin.items.phone')} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <CategoryChecks ctx={ctx} chosen={cats} onChange={setCats} />
-        <div className="flex items-end"><SubmitButton label={t('admin.items.addVendor')} /></div>
+        <Button type="submit">{t('admin.items.addVendor')}</Button>
       </form>
     </section>
   )
@@ -364,15 +365,12 @@ function VendorsPart({ ctx }: { ctx: Ctx }) {
 function CategoryChecks({ ctx, chosen, onChange }: { ctx: Ctx; chosen: string[]; onChange: (ids: string[]) => void }) {
   const { t } = useTranslation()
   return (
-    <fieldset className="sm:col-span-4">
-      <legend className="mb-1 text-sm">{t('admin.items.categoriesSupplied')}</legend>
-      <div className="flex flex-wrap gap-3">
+    <fieldset>
+      <legend className="mb-1 text-14 text-ink-2">{t('admin.items.categoriesSupplied')}</legend>
+      <div className="flex flex-wrap gap-2">
         {ctx.data.categories.map((c) => (
-          <label key={c.id} className="flex items-center gap-1 text-sm">
-            <input type="checkbox" checked={chosen.includes(c.id)}
-              onChange={(e) => onChange(e.target.checked ? [...chosen, c.id] : chosen.filter((x) => x !== c.id))} />
-            {c.label}
-          </label>
+          <Choice key={c.id} label={c.label} on={chosen.includes(c.id)}
+            onChange={(on) => onChange(on ? [...chosen, c.id] : chosen.filter((x) => x !== c.id))} />
         ))}
       </div>
     </fieldset>
@@ -390,21 +388,19 @@ function VendorLine({ row, ctx }: { row: VendorRow; ctx: Ctx }) {
     ctx.send([vendorMutations.edit(row.id, name, email, phone), ...(active ? [vendorMutations.setActive(row.id, true)] : []),
       ...vendorCategoryMutations(row.id, current, cats)], okText)
   return (
-    <li className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-4">
-        <span className="text-sm text-slate-600 sm:col-span-4">{ctx.placeName(row.place_id)}</span>
-        <input aria-label={t('admin.items.vendorName')} className={field} value={name} onChange={(e) => setName(e.target.value)} />
-        <input aria-label={t('admin.items.email')} className={field} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input aria-label={t('admin.items.phone')} className={field} value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <div className="flex flex-wrap items-center gap-2">
-          {!row.active && <button className={button} onClick={() => saveAll(true, t('admin.items.done.vendorApproved'))}>{t('admin.items.approve')}</button>}
-          <button className={button} onClick={() => saveAll(false, t('admin.items.done.vendor'))}>{t('admin.items.save')}</button>
-          <button className={button} onClick={() => ctx.send([vendorMutations.remove(row.id)], t('admin.items.done.vendorRemoved'))}>
-            {row.active ? t('admin.items.remove') : t('admin.items.reject')}
-          </button>
-        </div>
-      </div>
+    <li className={lineClass}>
+      <p className="text-15 text-ink-2">{ctx.placeName(row.place_id)}</p>
+      <TextField label={t('admin.items.vendorName')} value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField label={t('admin.items.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <TextField label={t('admin.items.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} />
       <CategoryChecks ctx={ctx} chosen={cats} onChange={setCats} />
+      <div className="flex flex-wrap gap-3">
+        {!row.active && <Button size="small" onClick={() => saveAll(true, t('admin.items.done.vendorApproved'))}>{t('admin.items.approve')}</Button>}
+        <Button size="small" onClick={() => saveAll(false, t('admin.items.done.vendor'))}>{t('admin.items.save')}</Button>
+        <Button size="small" variant="danger" onClick={() => ctx.send([vendorMutations.remove(row.id)], t('admin.items.done.vendorRemoved'))}>
+          {row.active ? t('admin.items.remove') : t('admin.items.reject')}
+        </Button>
+      </div>
     </li>
   )
 }
@@ -422,20 +418,17 @@ function MenusPart({ ctx }: { ctx: Ctx }) {
     setName('')
   }
   return (
-    <section className={section} aria-label={t('admin.items.menus')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.menus')}</h3>
-      <ul className="mt-2 divide-y divide-slate-200 rounded border border-slate-200">
+    <section aria-label={t('admin.items.menus')}>
+      <ul>
         {ctx.data.menus.map((m) => <MenuLine key={m.id} row={m} ctx={ctx} />)}
       </ul>
-      <form aria-label={t('admin.items.addMenu')} className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={add}>
-        <Field label={t('admin.items.place')}>
-          <select className={field} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-            <option value="">{t('admin.items.choose')}</option>
-            {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
-          </select>
-        </Field>
-        <Field label={t('admin.items.name')}><input className={field} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <div className="flex items-end"><SubmitButton label={t('admin.items.addMenu')} /></div>
+      <form aria-label={t('admin.items.addMenu')} className="space-y-3 pt-6" onSubmit={add}>
+        <Select label={t('admin.items.place')} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+          <option value="">{t('admin.items.choose')}</option>
+          {ctx.levels.map((p) => <option key={p.id} value={p.id}>{ctx.placeLabel(p)}</option>)}
+        </Select>
+        <TextField label={t('admin.items.name')} value={name} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit">{t('admin.items.addMenu')}</Button>
       </form>
     </section>
   )
@@ -445,13 +438,15 @@ function MenuLine({ row, ctx }: { row: MenuRow; ctx: Ctx }) {
   const { t } = useTranslation()
   const [name, setName] = useState(row.name)
   return (
-    <li className="flex flex-wrap items-center gap-2 p-2">
-      <span className="text-xs text-slate-500">{ctx.placeName(row.place_id)}</span>
-      <input aria-label={t('admin.items.name')} className={`${field} max-w-xs`} value={name} onChange={(e) => setName(e.target.value)} />
-      <button className={button} onClick={() => ctx.send([menuMutations.rename(row.id, name)], t('admin.items.done.menu'))}>{t('admin.items.save')}</button>
-      <button className={button} onClick={() => ctx.send([menuMutations.setActive(row.id, !row.active)], t('admin.items.done.menu'))}>
-        {row.active ? t('admin.items.deactivate') : t('admin.items.activate')}
-      </button>
+    <li className={lineClass}>
+      <TextField label={t('admin.items.name')} hint={ctx.placeName(row.place_id)} value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="flex flex-wrap gap-3">
+        <Button size="small" onClick={() => ctx.send([menuMutations.rename(row.id, name)], t('admin.items.done.menu'))}>{t('admin.items.save')}</Button>
+        <Button size="small" variant={row.active ? 'danger' : 'plain'}
+          onClick={() => ctx.send([menuMutations.setActive(row.id, !row.active)], t('admin.items.done.menu'))}>
+          {row.active ? t('admin.items.deactivate') : t('admin.items.activate')}
+        </Button>
+      </div>
     </li>
   )
 }
@@ -462,10 +457,9 @@ function MenuLine({ row, ctx }: { row: MenuRow; ctx: Ctx }) {
 function AppSettingsPart({ data, onSaved, setMessage }: { data: ItemsData; onSaved: () => Promise<unknown>; setMessage: (m: Message) => void }) {
   const { t } = useTranslation()
   return (
-    <section className={section} aria-label={t('admin.items.programme')}>
-      <h3 className="text-lg font-semibold">{t('admin.items.programme')}</h3>
-      <p className="mt-1 text-sm text-slate-600">{t('admin.items.programmeHelp')}</p>
-      <ul className="mt-2 space-y-2">
+    <section aria-label={t('admin.items.programme')}>
+      <p className="pt-3 text-15 text-ink-2">{t('admin.items.programmeHelp')}</p>
+      <ul>
         {data.appSettings.map((s) => <AppSettingLine key={s.key} row={s} onSaved={onSaved} setMessage={setMessage} />)}
       </ul>
     </section>
@@ -483,10 +477,9 @@ function AppSettingLine({ row, onSaved, setMessage }: { row: AppSettingRow; onSa
     if (r.ok) await onSaved()
   }
   return (
-    <li className="grid gap-2 sm:grid-cols-4">
-      <span className="text-sm">{t(`admin.items.setting.${row.key}`, { defaultValue: row.key })}</span>
-      <input aria-label={row.key} className={`${field} sm:col-span-2`} value={text} onChange={(e) => setText(e.target.value)} />
-      <button className={button} onClick={save}>{t('admin.items.save')}</button>
+    <li className={lineClass}>
+      <TextField label={t(`admin.items.setting.${row.key}`, { defaultValue: row.key })} value={text} onChange={(e) => setText(e.target.value)} />
+      <Button size="small" onClick={save}>{t('admin.items.save')}</Button>
     </li>
   )
 }

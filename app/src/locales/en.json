@@ -748,8 +748,13 @@
         "vendorRemoved": "Vendor removed.",
         "menu": "Menu option saved.",
         "programme": "Programme setting saved."
-      }
-    }
+      },
+      "parts": "Parts",
+      "pick": "Pick a part to see and change it."
+    },
+    "back": "Back",
+    "pickUser": "Pick a user to see and change them.",
+    "assignments": "Roles and places"
   },
   "ui": {
     "close": "Close"
@@ -788,7 +793,8 @@
       "chart": "Chart theme",
       "photo": "Photo buttons",
       "dayNav": "DayNav",
-      "foot": "FootBar"
+      "foot": "FootBar",
+      "split": "List and detail"
     },
     "submit": "Submit day",
     "edit": "Edit",
@@ -879,6 +885,8 @@
     "daysValue": "13 of 14",
     "pickDate": "Pick a date",
     "notEntered": "1 not entered",
-    "submitDay": "Submit day"
+    "submitDay": "Submit day",
+    "saved": "Place saved",
+    "level": "Level"
   }
 }

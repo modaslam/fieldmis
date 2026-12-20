@@ -1,16 +1,23 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../core/supabase'
+import Button from '../../ui/Button'
+import Choice from '../../ui/Choice'
+import EmptyState from '../../ui/EmptyState'
+import Notice from '../../ui/Notice'
+import Row from '../../ui/Row'
+import Section from '../../ui/Section'
+import Select from '../../ui/Select'
+import SplitView from '../../ui/SplitView'
+import TextField from '../../ui/TextField'
+import Feedback, { type Message } from './Feedback'
 import {
   childTypes, exceptionMutations, figureOn, flattenTree, hasActiveChildren, loadPlaces, moveTargets,
   placeMutations, planEndSupply, planSupply, planTarget, pushAll, suppliedTypeKeys, todayIso,
   type Mutation, type PlaceAdminRow, type PlacesData, type Planned,
 } from './places'
 
-const field = 'w-full rounded border border-slate-300 p-2'
-const small = 'rounded border border-slate-300 p-1 text-sm'
-const button = 'rounded border border-slate-300 px-3 py-2 text-sm'
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 
 type Outcome = { ok: true } | { ok: false; error: string }
@@ -19,12 +26,12 @@ type Outcome = { ok: true } | { ok: false; error: string }
 export default function PlacesPanel() {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<Message>(null)
   const query = useQuery({ queryKey: ['admin', 'places'], queryFn: () => loadPlaces(supabase), staleTime: 0 })
 
-  if (query.isError) return <p role="alert" className="py-4">{t('admin.places.loadFailed')}</p>
+  if (query.isError) return <Notice tone="red" role="alert">{t('admin.places.loadFailed')}</Notice>
   const data = query.data
-  if (!data) return <p className="py-4">{t('layout.loading')}</p>
+  if (!data) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
 
   const errorText = (code: string) => t(`admin.error.${code}`, { defaultValue: '' }) || t('admin.error.failed')
   /** Runs a write; shows the result and reloads so the page matches the server. */
@@ -40,31 +47,36 @@ export default function PlacesPanel() {
   const rows = flattenTree(data.places, data.types)
   const place = data.places.find((p) => p.id === selected) ?? null
   const typeLabel = (key: string) => data.types.find((x) => x.key === key)?.label ?? key
+  const parent = place ? data.places.find((p) => p.id === place.parent_id) : undefined
+
+  const list = (
+    <div>
+      <div role="list" aria-label={t('admin.places.tree')} className="border-t border-ink">
+        {rows.map(({ place: p, depth }) => (
+          <div role="listitem" key={p.id}>
+            <Row onClick={() => { setSelected(p.id); setMessage(null) }} selected={p.id === selected} indent={depth}
+              name={p.name} note={typeLabel(p.type_key)}
+              trailing={p.active ? undefined : <span className="text-14 text-ink-2">{t('admin.inactive')}</span>} />
+          </div>
+        ))}
+      </div>
+      {!place && (
+        <Section title={t('admin.places.add')} level={3}>
+          <AddPlace data={data} parent={null} onAdd={(m) => send([m], t('admin.places.done.added'))} />
+        </Section>
+      )}
+    </div>
+  )
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div>
-        {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={`mb-2 text-sm ${message.kind === 'error' ? 'text-red-700' : 'text-green-700'}`}>{message.text}</p>}
-        <ul aria-label={t('admin.places.tree')} className="divide-y divide-slate-100">
-          {rows.map(({ place: p, depth }) => (
-            <li key={p.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
-              <button type="button" aria-current={p.id === selected ? 'true' : undefined}
-                className={`w-full py-2 text-left text-sm ${p.id === selected ? 'font-semibold' : ''} ${p.active ? '' : 'text-slate-500'}`}
-                onClick={() => { setSelected(p.id); setMessage(null) }}>
-                <span className="text-xs text-slate-500">{typeLabel(p.type_key)} · </span>{p.name}
-                {!p.active && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs">{t('admin.inactive')}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!place && <AddPlace data={data} parent={null} onAdd={(m) => send([m], t('admin.places.done.added'))} />}
-      </div>
-      <div>
-        {place
-          ? <PlaceDetail key={place.id} data={data} place={place} send={send} sendPlan={sendPlan} typeLabel={typeLabel} onSelect={setSelected} />
-          : <p className="text-sm text-slate-600">{t('admin.places.pick')}</p>}
-      </div>
-    </div>
+    <>
+      <Feedback message={message} />
+      <SplitView list={list} selected={place !== null} backLabel={t('admin.back')} onBack={() => setSelected(null)}
+        title={place?.name} subtitle={place ? `${typeLabel(place.type_key)}${parent ? ` · ${parent.name}` : ''}` : undefined}
+        empty={<EmptyState>{t('admin.places.pick')}</EmptyState>}>
+        {place && <PlaceDetail key={place.id} data={data} place={place} send={send} sendPlan={sendPlan} onSelect={setSelected} />}
+      </SplitView>
+    </>
   )
 }
 
@@ -73,14 +85,12 @@ interface DetailProps {
   place: PlaceAdminRow
   send: (m: Mutation[], okText: string) => Promise<boolean>
   sendPlan: (p: Planned, okText: string) => Promise<boolean>
-  typeLabel: (key: string) => string
   onSelect: (id: string | null) => void
 }
 
-function PlaceDetail({ data, place, send, sendPlan, typeLabel, onSelect }: DetailProps) {
+function PlaceDetail({ data, place, send, sendPlan, onSelect }: DetailProps) {
   const { t } = useTranslation()
   const type = data.types.find((x) => x.key === place.type_key)
-  const parent = data.places.find((p) => p.id === place.parent_id)
   const targets = moveTargets(data.places, data.types, place)
   const [name, setName] = useState(place.name)
   const [code, setCode] = useState(place.code ?? '')
@@ -88,56 +98,45 @@ function PlaceDetail({ data, place, send, sendPlan, typeLabel, onSelect }: Detai
   const blocked = place.active && hasActiveChildren(data.places, place.id)
 
   return (
-    <section aria-label={place.name} className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold">{place.name}</h3>
-        <p className="text-sm text-slate-600">{typeLabel(place.type_key)}{parent ? ` · ${parent.name}` : ''}</p>
-      </div>
-
-      <Block title={t('admin.places.edit')}>
-        <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.rename')}
+    <div aria-label={place.name} role="region">
+      <Section title={t('admin.places.edit')} level={3}>
+        <form className="space-y-3 pt-4" aria-label={t('admin.places.rename')}
           onSubmit={(e) => { e.preventDefault(); if (name.trim()) void send([placeMutations.rename(place.id, name, code)], t('admin.places.done.renamed')) }}>
-          <label className="text-sm">{t('admin.places.name')}<input className={small + ' block'} value={name} onChange={(e) => setName(e.target.value)} required /></label>
-          <label className="text-sm">{t('admin.places.code')}<input className={small + ' block'} value={code} onChange={(e) => setCode(e.target.value)} /></label>
-          <button className={button}>{t('admin.places.rename')}</button>
+          <TextField label={t('admin.places.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+          <TextField label={t('admin.places.code')} value={code} onChange={(e) => setCode(e.target.value)} />
+          <Button type="submit">{t('admin.places.rename')}</Button>
         </form>
         {targets.length > 0 && (
-          <form className="mt-2 flex flex-wrap items-end gap-2" aria-label={t('admin.places.move')}
+          <form className="space-y-3 pt-6" aria-label={t('admin.places.move')}
             onSubmit={(e) => { e.preventDefault(); if (moveTo) void send([placeMutations.move(place.id, moveTo)], t('admin.places.done.moved')).then(() => setMoveTo('')) }}>
-            <label className="text-sm">{t('admin.places.moveTo')}
-              <select className={small + ' block'} value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
-                <option value="" />
-                {targets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </label>
-            <button className={button} disabled={!moveTo}>{t('admin.places.move')}</button>
+            <Select label={t('admin.places.moveTo')} value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="" />
+              {targets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+            <Button type="submit" disabled={!moveTo}>{t('admin.places.move')}</Button>
           </form>
         )}
-        <div className="mt-2">
+        <div className="pt-6">
           {place.active
-            ? <button className={button} disabled={blocked} onClick={() => void send([placeMutations.setActive(place.id, false)], t('admin.places.done.deactivated'))}>{t('admin.deactivate')}</button>
-            : <button className={button} onClick={() => void send([placeMutations.setActive(place.id, true)], t('admin.places.done.reactivated'))}>{t('admin.reactivate')}</button>}
-          {blocked && <span className="ml-2 text-xs text-slate-600">{t('admin.places.hasChildren')}</span>}
+            ? <Button variant="danger" disabled={blocked} onClick={() => void send([placeMutations.setActive(place.id, false)], t('admin.places.done.deactivated'))}>{t('admin.deactivate')}</Button>
+            : <Button onClick={() => void send([placeMutations.setActive(place.id, true)], t('admin.places.done.reactivated'))}>{t('admin.reactivate')}</Button>}
+          {blocked && <p className="pt-2 text-14 text-ink-2">{t('admin.places.hasChildren')}</p>}
         </div>
-      </Block>
+      </Section>
 
-      <Block title={t('admin.places.add')}>
+      <Section title={t('admin.places.add')} level={3}>
         <AddPlace data={data} parent={place} onAdd={(m) => send([m], t('admin.places.done.added'))} />
-      </Block>
+      </Section>
 
-      {place.parent_id === null && <Block title={t('admin.places.settings')}><Settings place={place} send={send} /></Block>}
+      {place.parent_id === null && <Section title={t('admin.places.settings')} level={3}><Settings place={place} send={send} /></Section>}
 
-      {type?.holds_stock && <Block title={t('admin.places.supplies')}><Supplies data={data} place={place} sendPlan={sendPlan} onSelect={onSelect} /></Block>}
+      {type?.holds_stock && <Section title={t('admin.places.supplies')} level={3}><Supplies data={data} place={place} sendPlan={sendPlan} onSelect={onSelect} /></Section>}
 
-      {type?.counted && data.targetKey && <Block title={t('admin.places.target')}><Target data={data} targetKey={data.targetKey} place={place} sendPlan={sendPlan} /></Block>}
+      {type?.counted && data.targetKey && <Section title={t('admin.places.target')} level={3}><Target data={data} targetKey={data.targetKey} place={place} sendPlan={sendPlan} /></Section>}
 
-      <Block title={t('admin.places.exceptions')}><Exceptions data={data} place={place} send={send} /></Block>
-    </section>
+      <Section title={t('admin.places.exceptions')} level={3}><Exceptions data={data} place={place} send={send} /></Section>
+    </div>
   )
-}
-
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return <div><h4 className="mb-2 text-sm font-semibold">{title}</h4>{children}</div>
 }
 
 function AddPlace({ data, parent, onAdd }: { data: PlacesData; parent: PlaceAdminRow | null; onAdd: (m: Mutation) => Promise<boolean> }) {
@@ -145,7 +144,7 @@ function AddPlace({ data, parent, onAdd }: { data: PlacesData; parent: PlaceAdmi
   const options = childTypes(data.types, parent)
   const [typeKey, setTypeKey] = useState('')
   const [name, setName] = useState('')
-  if (options.length === 0) return <p className="text-sm text-slate-600">{t('admin.places.noChildTypes')}</p>
+  if (options.length === 0) return <p className="py-3 text-15 text-ink-2">{t('admin.places.noChildTypes')}</p>
   const chosen = typeKey || (options.length === 1 ? options[0].key : '')
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -153,17 +152,13 @@ function AddPlace({ data, parent, onAdd }: { data: PlacesData; parent: PlaceAdmi
     void onAdd(placeMutations.add(parent?.id ?? null, chosen, name)).then((ok) => { if (ok) setName('') })
   }
   return (
-    <form className="mt-2 flex flex-wrap items-end gap-2" aria-label={t('admin.places.add')} onSubmit={submit}>
-      <label className="text-sm">{t('admin.places.type')}
-        <select className={small + ' block'} value={chosen} onChange={(e) => setTypeKey(e.target.value)} required>
-          <option value="" />
-          {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-        </select>
-      </label>
-      <label className="text-sm">{t('admin.places.name')}
-        <input className={small + ' block'} value={name} onChange={(e) => setName(e.target.value)} required />
-      </label>
-      <button className={button}>{t('admin.places.add')}</button>
+    <form className="space-y-3 pt-4" aria-label={t('admin.places.add')} onSubmit={submit}>
+      <Select label={t('admin.places.type')} value={chosen} onChange={(e) => setTypeKey(e.target.value)} required>
+        <option value="" />
+        {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+      </Select>
+      <TextField label={t('admin.places.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+      <Button type="submit">{t('admin.places.add')}</Button>
     </form>
   )
 }
@@ -174,22 +169,21 @@ function Settings({ place, send }: { place: PlaceAdminRow; send: DetailProps['se
   const [days, setDays] = useState<number[]>(place.working_weekdays ?? [])
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((c) => ({ ...c, [k]: e.target.value }))
   return (
-    <form className="space-y-2" aria-label={t('admin.places.settings')}
+    <form className="space-y-3 pt-4" aria-label={t('admin.places.settings')}
       onSubmit={(e) => { e.preventDefault(); void send([placeMutations.settings(place.id, { ...v, working_weekdays: days })], t('admin.places.done.settings')) }}>
-      <label className="block text-sm">{t('admin.places.timezone')}<input className={field} value={v.timezone} onChange={set('timezone')} placeholder="Asia/Kolkata" /></label>
-      <label className="block text-sm">{t('admin.places.currency')}<input className={field} value={v.currency_code} onChange={set('currency_code')} maxLength={3} placeholder="INR" /></label>
-      <label className="block text-sm">{t('admin.places.language')}<input className={field} value={v.locale} onChange={set('locale')} placeholder="en" /></label>
+      <TextField label={t('admin.places.timezone')} value={v.timezone} onChange={set('timezone')} placeholder="Asia/Kolkata" />
+      <TextField label={t('admin.places.currency')} value={v.currency_code} onChange={set('currency_code')} maxLength={3} placeholder="INR" />
+      <TextField label={t('admin.places.language')} value={v.locale} onChange={set('locale')} placeholder="en" />
       <fieldset>
-        <legend className="text-sm">{t('admin.places.weekdays')}</legend>
-        <div className="flex flex-wrap gap-3">
+        <legend className="mb-1 text-14 text-ink-2">{t('admin.places.weekdays')}</legend>
+        <div className="flex flex-wrap gap-2">
           {WEEKDAYS.map((d) => (
-            <label key={d} className="text-sm">
-              <input type="checkbox" checked={days.includes(d)} onChange={(e) => setDays((c) => e.target.checked ? [...c, d] : c.filter((x) => x !== d))} /> {t(`admin.places.weekday.${d}`)}
-            </label>
+            <Choice key={d} label={t(`admin.places.weekday.${d}`)} on={days.includes(d)}
+              onChange={(on) => setDays((c) => on ? [...c, d] : c.filter((x) => x !== d))} />
           ))}
         </div>
       </fieldset>
-      <button className={button}>{t('admin.places.save')}</button>
+      <Button type="submit">{t('admin.places.save')}</Button>
     </form>
   )
 }
@@ -204,33 +198,32 @@ function Supplies({ data, place, sendPlan, onSelect }: { data: PlacesData; place
   const [from, setFrom] = useState(todayIso())
   const [ending, setEnding] = useState<Record<string, string>>({})
   return (
-    <div className="space-y-2">
-      <ul aria-label={t('admin.places.supplies')} className="space-y-1 text-sm">
+    <div>
+      <div role="list" aria-label={t('admin.places.supplies')}>
         {mine.map((l) => (
-          <li key={l.id} className="flex flex-wrap items-center gap-2">
-            <button type="button" className="underline" onClick={() => onSelect(l.to_place_id)}>{nameOf(l.to_place_id)}</button>
-            <span>{t('admin.places.range', { from: l.valid_from, to: l.valid_to ?? t('admin.places.open') })}</span>
+          <div role="listitem" key={l.id} className="border-b border-rule pb-3">
+            <Row name={<Button variant="quiet" size="small" className="-ml-3 text-17" onClick={() => onSelect(l.to_place_id)}>{nameOf(l.to_place_id)}</Button>}
+              sub={t('admin.places.range', { from: l.valid_from, to: l.valid_to ?? t('admin.places.open') })} />
             {l.valid_to === null && (
-              <>
-                <input type="date" aria-label={t('admin.places.lastDay', { name: nameOf(l.to_place_id) })} className={small} value={ending[l.id] ?? ''} onChange={(e) => setEnding((c) => ({ ...c, [l.id]: e.target.value }))} />
-                <button type="button" className="text-xs underline" disabled={!ending[l.id]}
-                  onClick={() => void sendPlan(planEndSupply(l, ending[l.id]), t('admin.places.done.linkEnded'))}>{t('admin.places.end')}</button>
-              </>
+              <div className="flex items-end gap-3">
+                <TextField dense hideLabel type="date" className="min-w-0 flex-1" label={t('admin.places.lastDay', { name: nameOf(l.to_place_id) })}
+                  value={ending[l.id] ?? ''} onChange={(e) => setEnding((c) => ({ ...c, [l.id]: e.target.value }))} />
+                <Button size="small" disabled={!ending[l.id]}
+                  onClick={() => void sendPlan(planEndSupply(l, ending[l.id]), t('admin.places.done.linkEnded'))}>{t('admin.places.end')}</Button>
+              </div>
             )}
-          </li>
+          </div>
         ))}
-        {mine.length === 0 && <li className="text-slate-500">{t('admin.places.none')}</li>}
-      </ul>
-      <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.addSupply')}
+        {mine.length === 0 && <p className="py-3 text-15 text-ink-2">{t('admin.places.none')}</p>}
+      </div>
+      <form className="space-y-3 pt-4" aria-label={t('admin.places.addSupply')}
         onSubmit={(e) => { e.preventDefault(); if (target) void sendPlan(planSupply(data.links, place.id, target, from), t('admin.places.done.linked')).then(() => setTarget('')) }}>
-        <label className="text-sm">{t('admin.places.supplied')}
-          <select className={small + ' block'} value={target} onChange={(e) => setTarget(e.target.value)} required>
-            <option value="" />
-            {candidates.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
-        <label className="text-sm">{t('admin.places.from')}<input type="date" className={small + ' block'} value={from} onChange={(e) => setFrom(e.target.value)} required /></label>
-        <button className={button}>{t('admin.places.addSupply')}</button>
+        <Select label={t('admin.places.supplied')} value={target} onChange={(e) => setTarget(e.target.value)} required>
+          <option value="" />
+          {candidates.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </Select>
+        <TextField label={t('admin.places.from')} type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+        <Button type="submit">{t('admin.places.addSupply')}</Button>
       </form>
     </div>
   )
@@ -243,17 +236,21 @@ function Target({ data, targetKey, place, sendPlan }: { data: PlacesData; target
   const [value, setValue] = useState('')
   const [from, setFrom] = useState(todayIso())
   return (
-    <div className="space-y-2">
-      {now && <p className="text-sm" data-testid="target-now">{t('admin.places.targetNow', { value: now.value })}</p>}
-      <ul aria-label={t('admin.places.target')} className="space-y-1 text-sm">
-        {rows.map((r) => <li key={r.id}>{r.value} · {t('admin.places.range', { from: r.valid_from, to: r.valid_to ?? t('admin.places.open') })}</li>)}
-        {rows.length === 0 && <li className="text-slate-500">{t('admin.places.none')}</li>}
-      </ul>
-      <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.addTarget')}
+    <div>
+      {now && <p className="pt-3 text-15 text-ink" data-testid="target-now">{t('admin.places.targetNow', { value: now.value })}</p>}
+      <div role="list" aria-label={t('admin.places.target')}>
+        {rows.map((r) => (
+          <div role="listitem" key={r.id}>
+            <Row name={`${r.value} · ${t('admin.places.range', { from: r.valid_from, to: r.valid_to ?? t('admin.places.open') })}`} />
+          </div>
+        ))}
+        {rows.length === 0 && <p className="py-3 text-15 text-ink-2">{t('admin.places.none')}</p>}
+      </div>
+      <form className="space-y-3 pt-4" aria-label={t('admin.places.addTarget')}
         onSubmit={(e) => { e.preventDefault(); if (value !== '') void sendPlan(planTarget(data.targets, place.id, targetKey, Number(value), from), t('admin.places.done.target')).then(() => setValue('')) }}>
-        <label className="text-sm">{t('admin.places.figure')}<input type="number" min={0} step={1} className={small + ' block'} value={value} onChange={(e) => setValue(e.target.value)} required /></label>
-        <label className="text-sm">{t('admin.places.from')}<input type="date" className={small + ' block'} value={from} onChange={(e) => setFrom(e.target.value)} required /></label>
-        <button className={button}>{t('admin.places.addTarget')}</button>
+        <TextField label={t('admin.places.figure')} type="number" min={0} step={1} value={value} onChange={(e) => setValue(e.target.value)} required />
+        <TextField label={t('admin.places.from')} type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+        <Button type="submit">{t('admin.places.addTarget')}</Button>
       </form>
     </div>
   )
@@ -266,28 +263,28 @@ function Exceptions({ data, place, send }: { data: PlacesData; place: PlaceAdmin
   const [kind, setKind] = useState<'closed' | 'open'>('closed')
   const [note, setNote] = useState('')
   return (
-    <div className="space-y-2">
-      <ul aria-label={t('admin.places.exceptions')} className="space-y-1 text-sm">
+    <div>
+      <div role="list" aria-label={t('admin.places.exceptions')}>
         {rows.map((x) => (
-          <li key={x.id} className="flex items-center gap-2">
-            <span>{x.day} · {t(`admin.places.kind.${x.kind}`)}{x.note ? ` · ${x.note}` : ''}</span>
-            <button type="button" className="text-xs underline" aria-label={t('admin.places.removeException', { day: x.day })}
-              onClick={() => void send([exceptionMutations.remove(x.id)], t('admin.places.done.exceptionRemoved'))}>{t('admin.remove')}</button>
-          </li>
+          <div role="listitem" key={x.id}>
+            <Row name={`${x.day} · ${t(`admin.places.kind.${x.kind}`)}${x.note ? ` · ${x.note}` : ''}`}
+              trailing={
+                <Button variant="quiet" size="small" aria-label={t('admin.places.removeException', { day: x.day })}
+                  onClick={() => void send([exceptionMutations.remove(x.id)], t('admin.places.done.exceptionRemoved'))}>{t('admin.remove')}</Button>
+              } />
+          </div>
         ))}
-        {rows.length === 0 && <li className="text-slate-500">{t('admin.places.none')}</li>}
-      </ul>
-      <form className="flex flex-wrap items-end gap-2" aria-label={t('admin.places.addException')}
+        {rows.length === 0 && <p className="py-3 text-15 text-ink-2">{t('admin.places.none')}</p>}
+      </div>
+      <form className="space-y-3 pt-4" aria-label={t('admin.places.addException')}
         onSubmit={(e) => { e.preventDefault(); if (day) void send([exceptionMutations.add(place.id, day, kind, note)], t('admin.places.done.exception')).then((ok) => { if (ok) { setDay(''); setNote('') } }) }}>
-        <label className="text-sm">{t('admin.places.day')}<input type="date" className={small + ' block'} value={day} onChange={(e) => setDay(e.target.value)} required /></label>
-        <label className="text-sm">{t('admin.places.kindLabel')}
-          <select className={small + ' block'} value={kind} onChange={(e) => setKind(e.target.value as 'closed' | 'open')}>
-            <option value="closed">{t('admin.places.kind.closed')}</option>
-            <option value="open">{t('admin.places.kind.open')}</option>
-          </select>
-        </label>
-        <label className="text-sm">{t('admin.places.note')}<input className={small + ' block'} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        <button className={button}>{t('admin.places.addException')}</button>
+        <TextField label={t('admin.places.day')} type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
+        <Select label={t('admin.places.kindLabel')} value={kind} onChange={(e) => setKind(e.target.value as 'closed' | 'open')}>
+          <option value="closed">{t('admin.places.kind.closed')}</option>
+          <option value="open">{t('admin.places.kind.open')}</option>
+        </Select>
+        <TextField label={t('admin.places.note')} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button type="submit">{t('admin.places.addException')}</Button>
       </form>
     </div>
   )

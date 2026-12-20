@@ -5,12 +5,20 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import { useAuth } from '../../core/auth'
 import { supabase } from '../../core/supabase'
+import Button from '../../ui/Button'
+import EmptyState from '../../ui/EmptyState'
+import Notice from '../../ui/Notice'
+import PageHeader from '../../ui/PageHeader'
+import Row from '../../ui/Row'
+import Section from '../../ui/Section'
+import Select from '../../ui/Select'
+import SplitView from '../../ui/SplitView'
+import Tabs from '../../ui/Tabs'
+import TextField from '../../ui/TextField'
+import Feedback, { type Message } from './Feedback'
 import ItemsPanel from './ItemsPanel'
 import PlacesPanel from './PlacesPanel'
 import { assignmentMutations, loadUsers, pushOne, userAdmin, type AdminAction, type RoleRow, type UserRow } from './users'
-
-const field = 'w-full rounded border border-slate-300 p-2'
-const button = 'rounded border border-slate-300 px-3 py-2 text-sm'
 
 /** The admin area: one tab for each part the signed-in user has the permission for. */
 export default function AdminPage() {
@@ -24,18 +32,14 @@ export default function AdminPage() {
   const [chosen, setChosen] = useState('')
   const current = tabs.find((x) => x.key === chosen) ?? tabs[0]
   return (
-    <section className="py-4">
-      <h2 className="text-xl font-semibold">{t('nav.admin')}</h2>
-      {tabs.length > 1 && (
-        <div role="tablist" className="mt-3 flex gap-2">
-          {tabs.map((x) => (
-            <button key={x.key} role="tab" aria-selected={x === current} className={`${button} ${x === current ? 'bg-slate-100 font-semibold' : ''}`} onClick={() => setChosen(x.key)}>
-              {t(`admin.tab.${x.key}`)}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="mt-3" role="tabpanel">{current?.body}</div>
+    <section>
+      <PageHeader title={t('nav.admin')} />
+      {tabs.length > 1 ? (
+        <Tabs label={t('nav.admin')} value={current?.key ?? ''} onChange={setChosen}
+          tabs={tabs.map((x) => ({ id: x.key, label: t(`admin.tab.${x.key}`) }))}>
+          <div className="pt-4">{current?.body}</div>
+        </Tabs>
+      ) : <div className="pt-1">{current?.body}</div>}
     </section>
   )
 }
@@ -46,10 +50,11 @@ function UsersPanel() {
   const { access, types } = useAccess()
   const { session } = useAuth()
   const me = session?.user.id
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<Message>(null)
   // A password is shown once, right after it is made; it is not kept anywhere.
   const [password, setPassword] = useState<{ login: string; value: string } | null>(null)
   const [creating, setCreating] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
 
   const places = useMemo(
     () => access.places.filter((p) => canAt(access, 'admin.users', p.id)),
@@ -82,23 +87,53 @@ function UsersPanel() {
     await done(r, t(`admin.done.${action}`))
   }
 
-  if (query.isError) return <p role="alert" className="py-4">{t('admin.loadFailed')}</p>
-  if (!users) return <p className="py-4">{t('layout.loading')}</p>
+  if (query.isError) return <Notice tone="red" role="alert">{t('admin.loadFailed')}</Notice>
+  if (!users) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
+
+  const user = users.find((u) => u.id === selected) ?? null
+  const showDetail = creating || user !== null
+  const back = () => { setSelected(null); setCreating(false) }
+
+  const list = (
+    <div>
+      <div className="flex justify-end pb-2">
+        <Button size="small" onClick={() => { setCreating(true); setSelected(null); setMessage(null); setPassword(null) }}>{t('admin.newUser')}</Button>
+      </div>
+      <div role="list" aria-label={t('admin.users')} className="border-t border-ink">
+        {users.map((u) => (
+          <div role="listitem" key={u.id}>
+            <Row data-testid={`user-${u.id}`} onClick={() => { setSelected(u.id); setCreating(false); setMessage(null) }} selected={u.id === selected && !creating}
+              name={u.full_name ?? ''}
+              sub={u.assignments.length === 0 ? t('admin.noAssignments') : u.assignments.map((a) => `${roleLabel(a.role_key)} · ${placeName(a.place_id)}`).join(', ')}
+              trailing={u.active ? undefined : <span className="text-14 text-ink-2">{t('admin.inactive')}</span>} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
 
   return (
-    <section>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">{t('admin.users')}</h3>
-        <button className={button} onClick={() => { setCreating(true); setMessage(null); setPassword(null) }}>{t('admin.newUser')}</button>
+    <>
+    <Feedback message={message} />
+    {password && (
+      <div className="pb-3">
+        <Notice tone="amber">{t('admin.passwordShown', { name: password.login })} <strong data-testid="temp-password">{password.value}</strong></Notice>
       </div>
-      {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={`mt-3 text-sm ${message.kind === 'error' ? 'text-red-700' : 'text-green-700'}`}>{message.text}</p>}
-      {password && (
-        <p role="status" className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
-          {t('admin.passwordShown', { name: password.login })} <strong data-testid="temp-password">{password.value}</strong>
-        </p>
-      )}
-      {creating && (
-        <CreateForm roles={roles} places={places} placeText={(id) => placeText(id)}
+    )}
+    <SplitView list={list} selected={showDetail} backLabel={t('admin.back')} onBack={back}
+      title={creating ? t('admin.newUser') : user?.full_name ?? ''}
+      subtitle={creating ? undefined : user && !user.active ? t('admin.inactive') : undefined}
+      actions={user && !creating ? (
+        <>
+          {user.active
+            ? <Button size="small" disabled={user.id === me} onClick={() => void act('deactivate', user)}>{t('admin.deactivate')}</Button>
+            : <Button size="small" onClick={() => void act('reactivate', user)}>{t('admin.reactivate')}</Button>}
+          <Button size="small" onClick={() => void act('reset_password', user)}>{t('admin.resetPassword')}</Button>
+        </>
+      ) : undefined}
+      empty={<EmptyState>{t('admin.pickUser')}</EmptyState>}>
+      {creating ? (
+        <CreateForm roles={roles} places={places} placeText={placeText}
           onCancel={() => setCreating(false)}
           onCreated={async (login, pw) => {
             setCreating(false)
@@ -106,37 +141,28 @@ function UsersPanel() {
             setPassword({ login, value: pw })
             await reload()
           }} />
+      ) : user && (
+        <Section title={t('admin.assignments')} level={3}>
+          <div role="list" aria-label={t('admin.assignments')}>
+            {user.assignments.map((a) => (
+              <div role="listitem" key={a.id}>
+                <Row name={roleLabel(a.role_key)} sub={placeText(a.place_id) || placeName(a.place_id)}
+                  trailing={
+                    <Button variant="quiet" size="small" aria-label={t('admin.removeAssignment', { role: roleLabel(a.role_key), place: placeName(a.place_id) })}
+                      onClick={async () => done(await pushOne(supabase, assignmentMutations.remove(a.id)), t('admin.done.removed'))}>
+                      {t('admin.remove')}
+                    </Button>
+                  } />
+              </div>
+            ))}
+            {user.assignments.length === 0 && <p className="py-3 text-15 text-ink-2">{t('admin.noAssignments')}</p>}
+          </div>
+          <AddAssignment user={user} roles={roles} places={places} placeText={placeText}
+            onAdd={async (role, place) => done(await pushOne(supabase, assignmentMutations.add(user.id, role, place)), t('admin.done.added'))} />
+        </Section>
       )}
-      <ul className="mt-4 divide-y divide-slate-200" aria-label={t('admin.users')}>
-        {users.map((u) => (
-          <li key={u.id} className="py-3" data-testid={`user-${u.id}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{u.full_name ?? ''}</span>
-              {!u.active && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs">{t('admin.inactive')}</span>}
-              <span className="flex-1" />
-              {u.active
-                ? <button className={button} disabled={u.id === me} onClick={() => void act('deactivate', u)}>{t('admin.deactivate')}</button>
-                : <button className={button} onClick={() => void act('reactivate', u)}>{t('admin.reactivate')}</button>}
-              <button className={button} onClick={() => void act('reset_password', u)}>{t('admin.resetPassword')}</button>
-            </div>
-            <ul className="mt-2 space-y-1 text-sm">
-              {u.assignments.map((a) => (
-                <li key={a.id} className="flex items-center gap-2">
-                  <span>{roleLabel(a.role_key)} · {placeText(a.place_id) || placeName(a.place_id)}</span>
-                  <button className="text-xs underline" aria-label={t('admin.removeAssignment', { role: roleLabel(a.role_key), place: placeName(a.place_id) })}
-                    onClick={async () => done(await pushOne(supabase, assignmentMutations.remove(a.id)), t('admin.done.removed'))}>
-                    {t('admin.remove')}
-                  </button>
-                </li>
-              ))}
-              {u.assignments.length === 0 && <li className="text-slate-500">{t('admin.noAssignments')}</li>}
-            </ul>
-            <AddAssignment user={u} roles={roles} places={places} placeText={placeText}
-              onAdd={async (role, place) => done(await pushOne(supabase, assignmentMutations.add(u.id, role, place)), t('admin.done.added'))} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    </SplitView>
+    </>
   )
 }
 
@@ -147,17 +173,17 @@ function AddAssignment({ user, roles, places, placeText, onAdd }: PickProps & { 
   const [role, setRole] = useState('')
   const [place, setPlace] = useState('')
   return (
-    <form className="mt-2 flex flex-wrap items-center gap-2" aria-label={t('admin.addAssignmentFor', { name: user.full_name ?? '' })}
+    <form className="space-y-3 pt-4" aria-label={t('admin.addAssignmentFor', { name: user.full_name ?? '' })}
       onSubmit={(e) => { e.preventDefault(); if (role && place) void onAdd(role, place).then(() => { setRole(''); setPlace('') }) }}>
-      <select className="rounded border border-slate-300 p-1 text-sm" aria-label={t('admin.role')} value={role} onChange={(e) => setRole(e.target.value)}>
-        <option value="">{t('admin.role')}</option>
+      <Select label={t('admin.role')} value={role} onChange={(e) => setRole(e.target.value)}>
+        <option value="" />
         {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-      </select>
-      <select className="rounded border border-slate-300 p-1 text-sm" aria-label={t('admin.place')} value={place} onChange={(e) => setPlace(e.target.value)}>
-        <option value="">{t('admin.place')}</option>
+      </Select>
+      <Select label={t('admin.place')} value={place} onChange={(e) => setPlace(e.target.value)}>
+        <option value="" />
         {places.map((p) => <option key={p.id} value={p.id}>{placeText(p.id)}</option>)}
-      </select>
-      <button className={button} disabled={!role || !place}>{t('admin.addAssignment')}</button>
+      </Select>
+      <Button type="submit" disabled={!role || !place}>{t('admin.addAssignment')}</Button>
     </form>
   )
 }
@@ -178,32 +204,22 @@ function CreateForm({ roles, places, placeText, onCancel, onCreated }: PickProps
     await onCreated(String(r.data.login), String(r.data.temporary_password))
   }
   return (
-    <form className="mt-4 space-y-3 rounded border border-slate-200 p-3" aria-label={t('admin.newUser')} onSubmit={submit}>
-      <label className="block text-sm">{t('admin.login')}
-        <input className={field} value={v.login} onChange={set('login')} required autoComplete="off" />
-      </label>
-      <label className="block text-sm">{t('admin.fullName')}
-        <input className={field} value={v.full_name} onChange={set('full_name')} required />
-      </label>
-      <label className="block text-sm">{t('admin.phone')}
-        <input className={field} value={v.phone} onChange={set('phone')} />
-      </label>
-      <label className="block text-sm">{t('admin.role')}
-        <select className={field} value={v.role_key} onChange={set('role_key')} required>
-          <option value="" />
-          {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm">{t('admin.place')}
-        <select className={field} value={v.place_id} onChange={set('place_id')} required>
-          <option value="" />
-          {places.map((p) => <option key={p.id} value={p.id}>{placeText(p.id)}</option>)}
-        </select>
-      </label>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className="flex gap-2">
-        <button className={button} disabled={busy}>{t('admin.create')}</button>
-        <button type="button" className={button} onClick={onCancel}>{t('admin.cancel')}</button>
+    <form className="space-y-4 pt-3" aria-label={t('admin.newUser')} onSubmit={submit}>
+      <TextField label={t('admin.login')} value={v.login} onChange={set('login')} required autoComplete="off" />
+      <TextField label={t('admin.fullName')} value={v.full_name} onChange={set('full_name')} required />
+      <TextField label={t('admin.phone')} value={v.phone} onChange={set('phone')} />
+      <Select label={t('admin.role')} value={v.role_key} onChange={set('role_key')} required>
+        <option value="" />
+        {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+      </Select>
+      <Select label={t('admin.place')} value={v.place_id} onChange={set('place_id')} required>
+        <option value="" />
+        {places.map((p) => <option key={p.id} value={p.id}>{placeText(p.id)}</option>)}
+      </Select>
+      {error && <Notice tone="red" role="alert">{error}</Notice>}
+      <div className="flex flex-wrap gap-3 pt-2">
+        <Button type="submit" variant="primary" disabled={busy}>{t('admin.create')}</Button>
+        <Button onClick={onCancel}>{t('admin.cancel')}</Button>
       </div>
     </form>
   )

@@ -18,6 +18,7 @@ import NumberField from './NumberField'
 import PageHeader from './PageHeader'
 import Row from './Row'
 import Section from './Section'
+import SplitView from './SplitView'
 import Select from './Select'
 import StatusDot from './StatusDot'
 import Tabs from './Tabs'
@@ -225,6 +226,30 @@ describe('layout parts', () => {
     render(<Row name="Rice" sub="kg" onClick={onClick} trailing="12" />)
     await userEvent.click(screen.getByRole('button', { name: /Rice/ }))
     expect(onClick).toHaveBeenCalledOnce()
+  })
+  it('a selected Row is marked as current and a tree Row is indented', () => {
+    render(<><Row name="Hill Top" onClick={() => undefined} selected /><Row name="Year 1" onClick={() => undefined} indent={2} /></>)
+    expect(screen.getByRole('button', { name: 'Hill Top' }).getAttribute('aria-current')).toBe('true')
+    const year = screen.getByRole('button', { name: 'Year 1' })
+    expect(year.getAttribute('aria-current')).toBeNull()
+    expect(year.style.paddingLeft).toBe('32px')
+  })
+  it('SplitView shows the list, and the detail with a back control once something is chosen', async () => {
+    const onBack = vi.fn()
+    const { rerender } = render(<SplitView list={<p>the list</p>} selected={false} backLabel="Back" onBack={onBack} empty={<p>pick one</p>}><p>the detail</p></SplitView>)
+    expect(screen.getByText('the list')).toBeTruthy()
+    expect(screen.queryByText('the detail')).toBeNull()
+    expect(screen.getByText('pick one')).toBeTruthy()
+    rerender(<SplitView list={<p>the list</p>} selected title="Hill Top" subtitle="Level" backLabel="Back" onBack={onBack}><p>the detail</p></SplitView>)
+    expect(screen.getByRole('heading', { name: 'Hill Top' })).toBeTruthy()
+    expect(screen.getByText('the detail')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(onBack).toHaveBeenCalledOnce()
+  })
+  it('Notice can be a done message in the accent, read out as an alert when asked', () => {
+    render(<><Notice tone="accent">Saved</Notice><Notice tone="red" role="alert">Refused</Notice></>)
+    expect(screen.getByRole('status').textContent).toContain('Saved')
+    expect(screen.getByRole('alert').textContent).toContain('Refused')
   })
   it('TotalRow carries the double rule', () => {
     render(<TotalRow label="Total" figure="201" note="of 248" />)

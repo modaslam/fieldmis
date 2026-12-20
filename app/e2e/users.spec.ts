@@ -25,7 +25,7 @@ test('an admin creates a field user for a reporting place; they sign in and reac
   const shown = page.getByTestId('temp-password')
   await expect(shown).toBeVisible()
   const password = (await shown.textContent())!.trim()
-  await expect(page.getByText(NAME)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Users' }).getByText(NAME).first()).toBeVisible()
 
   // The new user signs in on their own phone and reaches that place only.
   const context = await browser.newContext()
@@ -39,15 +39,18 @@ test('an admin creates a field user for a reporting place; they sign in and reac
 
   const fieldUser = (await import('@supabase/supabase-js')).createClient(
     process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321', process.env.VITE_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })
-  expect((await fieldUser.auth.signInWithPassword({ email: `${LOGIN}@users.invalid`, password })).error).toBeNull()
+  const signedIn = await fieldUser.auth.signInWithPassword({ email: `${LOGIN}@users.invalid`, password })
+  expect(signedIn.error).toBeNull()
   expect((await fieldUser.rpc('can', { p_permission: 'daily.enter', p_place_id: k2!.id })).data).toBe(true)
   expect((await fieldUser.rpc('can', { p_permission: 'daily.enter', p_place_id: k1!.id })).data).toBe(false)
   const { data: visible } = await fieldUser.from('place').select('id').eq('id', k1!.id)
   expect(visible).toEqual([])
 
   // Deactivating blocks the next sign-in and the live session at once.
-  const row = page.locator('li', { hasText: NAME }).first()
-  await row.getByRole('button', { name: 'Deactivate' }).click()
+  // Earlier runs leave users with the same name, so find this one by its id.
+  const row = page.getByTestId(`user-${signedIn.data.user!.id}`)
+  await row.click()
+  await page.getByRole('button', { name: 'Deactivate' }).click()
   await expect(row.getByText('Inactive')).toBeVisible()
   expect((await fieldUser.rpc('can', { p_permission: 'daily.enter', p_place_id: k2!.id })).data).toBe(false)
   const again = (await import('@supabase/supabase-js')).createClient(
