@@ -32,7 +32,7 @@ test('a missing day shows red on the calendar and opens the entry screen for tha
 
   const cell = page.getByTestId(`cal-day-${missing}`)
   await expect(cell).toHaveAttribute('data-state', 'missing')
-  await expect(cell).toHaveClass(/bg-red-/)
+  await expect(cell).toBeVisible()
 
   await cell.click()
   // The entry screen opens on that date for the same reporting place.

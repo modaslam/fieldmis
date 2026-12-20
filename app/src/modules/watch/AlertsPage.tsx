@@ -6,6 +6,13 @@ import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
 import * as api from './watchApi'
 import { placesAtOrBeneath } from './watchData'
+import { formatDateTime, formatDayTitle } from '../../core/placeSettings'
+import { timeAgo } from '../../core/timeAgo'
+import Button from '../../ui/Button'
+import EmptyState from '../../ui/EmptyState'
+import PageHeader from '../../ui/PageHeader'
+import Select from '../../ui/Select'
+import StatusDot from '../../ui/StatusDot'
 
 // Alerts for watch.view users: filter by kind and place, acknowledge an open one.
 // Online only: the server holds the alerts (alert is not a synced table).
@@ -38,52 +45,51 @@ export default function AlertsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alerts'] }),
   })
 
+  const now = new Date()
+  const tone = (a: { kind: string; status: string }) => (a.status !== 'open' ? 'accent' : a.kind === 'missing_entry' ? 'red' : 'amber')
+
   return (
-    <section className="py-4">
-      <h1 className="text-xl font-semibold">{t('alerts.title')}</h1>
-      <div className="mt-3 flex flex-wrap gap-3 text-sm">
-        <label className="flex flex-col">
-          <span>{t('alerts.kind')}</span>
-          <select className="rounded border border-slate-300 px-2 py-2" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">{t('alerts.all')}</option>
+    <div>
+      <PageHeader title={t('alerts.title')} actions={
+        <>
+          <Select label={t('alerts.kind')} hideLabel dense className="max-md:w-full" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="">{t('alerts.kind')}: {t('alerts.all')}</option>
             {ALERT_KINDS.map((k) => <option key={k} value={k}>{t(`alert.${k}`)}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col">
-          <span>{t('alerts.place')}</span>
-          <select className="rounded border border-slate-300 px-2 py-2" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-            <option value="">{t('alerts.all')}</option>
+          </Select>
+          <Select label={t('alerts.place')} hideLabel dense className="max-md:w-full" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+            <option value="">{t('alerts.place')}: {t('alerts.all')}</option>
             {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
-      </div>
+          </Select>
+        </>
+      } />
 
-      {alerts.isError ? <p role="alert" className="mt-3 text-red-700">{t('alerts.failed')}</p> : null}
-      {alerts.data && alerts.data.length === 0 ? <p className="mt-3 text-slate-600">{t('alerts.empty')}</p> : null}
+      {alerts.isError ? <p role="alert" className="py-4 text-15 text-red">{t('alerts.failed')}</p> : null}
+      {alerts.data && alerts.data.length === 0 ? <EmptyState>{t('alerts.empty')}</EmptyState> : null}
 
-      <ul className="mt-3 divide-y divide-slate-200">
+      <ul className="border-t border-ink">
         {(alerts.data ?? []).map((a) => (
           <li key={a.id} data-testid={`alert-${a.id}`} data-status={a.status}
-            className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-            <div>
-              <div className="font-semibold">{t(`alert.${a.kind}`)}</div>
-              <div className="text-slate-600">
-                {placeName(a.place_id)}{a.day ? ` · ${t('notify.day', { day: a.day })}` : ''}
-                {' · '}{new Date(a.created_at).toLocaleString(i18n.language)}
-              </div>
+            className="grid min-h-14 grid-cols-[8px_1fr_auto] items-center gap-3 border-b border-rule py-2">
+            <StatusDot tone={tone(a)} label={t(`alerts.status.${a.status}`)} />
+            <div className="min-w-0">
+              <p className="text-17 text-ink">{t(`alert.${a.kind}`)}</p>
+              <p className="text-14 text-ink-2">
+                {[placeName(a.place_id), a.day ? formatDayTitle(a.day, i18n.language) : ''].filter(Boolean).join(', ')}
+              </p>
+              <time dateTime={a.created_at} title={formatDateTime(new Date(a.created_at), i18n.language)} className="text-13 text-ink-3">
+                {timeAgo(a.created_at, now, i18n.language)}
+              </time>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-slate-700">{t(`alerts.status.${a.status}`)}</span>
+            <div className="flex items-center">
               {a.status === 'open' ? (
-                <button type="button" className="rounded border border-slate-300 px-3 py-2"
-                  disabled={ack.isPending} onClick={() => ack.mutate(a.id)}>
+                <Button variant="quiet" size="small" disabled={ack.isPending} onClick={() => ack.mutate(a.id)}>
                   {t('alerts.acknowledge')}
-                </button>
-              ) : null}
+                </Button>
+              ) : <span className="text-14 text-ink-2">{t(`alerts.status.${a.status}`)}</span>}
             </div>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }

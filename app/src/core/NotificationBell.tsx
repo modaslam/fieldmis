@@ -5,7 +5,10 @@ import Dialog from '../ui/Dialog'
 import IconButton from '../ui/IconButton'
 import type { LocalStore } from '../sync/db'
 import { useLive } from './useLive'
-import { formatDateTime } from './placeSettings'
+import { formatDateTime, formatDayTitle } from './placeSettings'
+import { timeAgo } from './timeAgo'
+import { useAccess } from './AccessContext'
+import StatusDot from '../ui/StatusDot'
 import { kindOf, markRead, parseBody, type NotificationRow } from './notifications'
 
 // The bell: the unread count from the local store, and the list of the user's
@@ -19,6 +22,7 @@ interface Props {
 
 export default function Notifications({ db, onOpen }: Props) {
   const { t, i18n } = useTranslation()
+  const { access } = useAccess()
   const [open, setOpen] = useState(false)
   const all = useLive(
     () => db.table('notification').orderBy('created_at').reverse().toArray() as Promise<NotificationRow[]>,
@@ -44,19 +48,27 @@ export default function Notifications({ db, onOpen }: Props) {
           ) : (
             <ul>
               {all.map((n) => {
-                const day = typeof parseBody(n).day === 'string' ? (parseBody(n).day as string) : null
+                const body = parseBody(n)
+                const day = typeof body.day === 'string' ? body.day : null
+                const placeName = access.places.find((p) => p.id === body.place_id)?.name
+                const where = [placeName, day ? formatDayTitle(day, i18n.language) : ''].filter(Boolean).join(', ')
                 return (
                   <li key={n.id} className="border-b border-rule">
                     <button type="button" data-testid={`notification-${n.id}`} data-unread={!n.read_at}
-                      className={`min-h-14 w-full cursor-pointer py-2 text-left text-16 active:bg-rule focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${n.read_at ? 'text-ink-2' : 'font-semibold text-ink'}`}
+                      className={`grid min-h-14 w-full cursor-pointer grid-cols-[8px_1fr_auto] items-center gap-3 py-2 text-left active:bg-rule focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${n.read_at ? 'text-ink-2' : 'text-ink'}`}
                       onClick={() => {
                         if (!n.read_at) void markRead(db, n.id)
                         setOpen(false)
                         onOpen(n)
                       }}>
-                      <span className="block">{kindOf(n) ? t(n.title) : t('notify.other')}</span>
-                      {day ? <span className="block text-14 font-normal text-ink-2">{t('notify.day', { day })}</span> : null}
-                      <span className="block text-14 font-normal text-ink-3">{formatDateTime(new Date(n.created_at), i18n.language)}</span>
+                      {n.read_at ? <span /> : <StatusDot tone={n.title === 'alert.missing_entry' ? 'red' : 'amber'} label={t('notify.unread', { count: 1 })} />}
+                      <span className="min-w-0">
+                        <span className={`block text-17 ${n.read_at ? '' : 'font-semibold'}`}>{kindOf(n) ? t(n.title) : t('notify.other')}</span>
+                        {where ? <span className="block text-14 text-ink-2">{where}</span> : null}
+                      </span>
+                      <time dateTime={n.created_at} title={formatDateTime(new Date(n.created_at), i18n.language)} className="text-13 text-ink-3">
+                        {timeAgo(n.created_at, new Date(), i18n.language)}
+                      </time>
                     </button>
                   </li>
                 )

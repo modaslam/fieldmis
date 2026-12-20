@@ -38,3 +38,9 @@ export function monthCells(rows: CalendarRow[], placeId: string, days: string[])
   )
   return days.map((day) => ({ day, dayOfMonth: Number(day.slice(8, 10)), state: states.get(day) ?? null }))
 }
+
+/** The working days up to today that a place has entered, and how many of them there are. */
+export function tally(cells: MonthCell[]): { done: number; total: number } {
+  const counted = cells.filter((c) => c.state === 'entered' || c.state === 'missing')
+  return { done: counted.filter((c) => c.state === 'entered').length, total: counted.length }
+}

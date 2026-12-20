@@ -278,7 +278,11 @@
       "future": "Not yet"
     },
     "empty": "Nothing to show for this month",
-    "failed": "Could not load"
+    "failed": "Could not load",
+    "entered": "{{done}} of {{total}}",
+    "enteredHead": "Entered",
+    "registerTitle": "Register",
+    "registerNote": "Which days each place has entered"
   },
   "watch": {
     "filters": "Filters",

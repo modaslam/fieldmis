@@ -28,8 +28,6 @@ export const ALLOWLIST: string[] = [
   'modules/procurement/ProcurementPage.tsx',
   'modules/procurement/RequestDetail.tsx',
   'modules/procurement/RequisitionForm.tsx',
-  'modules/watch/AlertsPage.tsx',
-  'modules/watch/CalendarPage.tsx',
 ]
 
 /** Files not on the allowlist that break the palette rule, as "path: what". */

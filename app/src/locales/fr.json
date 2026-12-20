@@ -278,7 +278,11 @@
       "future": "Pas encore"
     },
     "empty": "Rien à afficher pour ce mois",
-    "failed": "Chargement impossible"
+    "failed": "Chargement impossible",
+    "entered": "{{done}} sur {{total}}",
+    "enteredHead": "Saisis",
+    "registerTitle": "Registre",
+    "registerNote": "Les jours saisis par chaque lieu"
   },
   "watch": {
     "filters": "Filtres",
