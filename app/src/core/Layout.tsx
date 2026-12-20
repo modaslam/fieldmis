@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { CalendarDays, ClipboardList, Ellipsis, FileText, LayoutDashboard, MapPin, Package, Settings, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { visibleNav } from './access'
 import { useAccess } from './AccessContext'
@@ -15,6 +16,11 @@ import MyPlacePage from '../modules/watch/MyPlacePage'
 import AlertsPage from '../modules/watch/AlertsPage'
 import AdminPage from '../modules/admin/AdminPage'
 import OnlineOnly from '../ui/OnlineOnly'
+import Button from '../ui/Button'
+import Dialog from '../ui/Dialog'
+import Icon from '../ui/Icon'
+import BrandMark from './Brand'
+import { useBrandName } from './brandName'
 import { localStoreFor } from '../sync/localStore'
 import SyncStatus from './SyncStatus'
 import RejectedPage from './RejectedPage'
@@ -25,15 +31,30 @@ import { useSyncStatus } from '../sync/useSyncStatus'
 import NotificationBell from './NotificationBell'
 import { reportPlaceOf, routeFor, targetOf, type NotificationRow } from './notifications'
 
+const ICONS: Record<string, LucideIcon> = {
+  daily: ClipboardList, calendar: CalendarDays, myplace: MapPin, stock: Package,
+  procurement: FileText, watch: LayoutDashboard, alerts: TriangleAlert, admin: Settings,
+}
+// The side bar groups what the user can see; a group label shows only when there is more than one group.
+const GROUP: Record<string, string> = {
+  daily: 'work', calendar: 'work', myplace: 'work', stock: 'stores', procurement: 'stores',
+  watch: 'oversight', alerts: 'oversight', admin: 'setup',
+}
+const PHONE_BAR_MAX = 5
+
+const focus = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink'
+
 export default function Layout() {
   const { t } = useTranslation()
   const { signOut, session } = useAuth()
+  const brandName = useBrandName()
+  const [moreOpen, setMoreOpen] = useState(false)
   const db = session ? localStoreFor(session.user.id) : null
   const [showRejected, setShowRejected] = useState(false)
   const status = useSyncStatus(db)
   // Too old for the server: the blocking screen replaces every page and the menu.
   const blocked = status.updateRequired !== null
-  const { access, ready, place, types, setPlaceId } = useAccess()
+  const { access, ready, place, types, setPlaceId, reporting } = useAccess()
   const items = visibleNav(access)
   const [picked, setPicked] = useState<string | null>(null)
   // A day handed over by the calendar: the place and date the entry screen opens on.
@@ -69,47 +90,93 @@ export default function Layout() {
   const ownPlace = access.places.find((p) => p.id === access.grants.find((g) => g.permission === 'daily.view')?.place_id)
   const ownType = types.find((x) => x.key === ownPlace?.type_key)?.label ?? ''
 
-  const btn = (active: boolean) =>
-    `px-3 py-3 text-sm ${active ? 'font-semibold text-slate-900' : 'text-slate-600'}`
+  const navLabel = (key: string) => t(`nav.${key}`, { type: ownType })
+  const go = (key: string) => { setPicked(key); setOpened(null); setMoreOpen(false) }
+  // At most five items in the phone bar; with more, the fifth is "More" and holds the rest.
+  const overflow = items.length > PHONE_BAR_MAX
+  const barItems = overflow ? items.slice(0, PHONE_BAR_MAX - 1) : items
+  const moreItems = overflow ? items.slice(PHONE_BAR_MAX - 1) : []
+  const groups = [...new Set(items.map((i) => GROUP[i.key]))]
+
+  const barButton = (active: boolean) =>
+    `flex min-h-15 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-12 active:bg-rule ${active ? 'font-semibold text-ink' : 'text-ink-3'} ${focus}`
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       {!blocked && <nav aria-label={t('layout.menu')}
-        className="order-last flex justify-around border-t border-slate-200 bg-white md:order-first md:w-56 md:flex-col md:justify-start md:border-r md:border-t-0">
-        {items.map((i) => (
-          <button key={i.key} type="button" className={btn(i.key === current?.key)}
-            aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => { setPicked(i.key); setOpened(null) }}>
-            {t(`nav.${i.key}`, { type: ownType })}
-          </button>
+        className="hidden border-r border-rule-2 bg-surface md:block md:w-56 md:shrink-0">
+        <div className="flex items-center gap-3 px-4 pt-6 pb-4">
+          <BrandMark />
+          <span className="min-w-0 text-15 font-semibold text-ink">{brandName}</span>
+        </div>
+        {groups.map((g) => (
+          <div key={g}>
+            {groups.length > 1 && <p className="px-4 pt-5 pb-1 text-13 text-ink-3">{t(`nav.group.${g}`)}</p>}
+            {items.filter((i) => GROUP[i.key] === g).map((i) => {
+              const on = i.key === current?.key
+              return (
+                <button key={i.key} type="button" aria-current={on ? 'page' : undefined} onClick={() => go(i.key)}
+                  className={`block min-h-10 w-full cursor-pointer border-y px-4 text-left text-15 ${on ? 'border-rule-2 bg-paper font-semibold text-ink' : 'border-transparent text-ink-2 active:bg-rule'} ${focus}`}>
+                  {navLabel(i.key)}
+                </button>
+              )
+            })}
+          </div>
         ))}
       </nav>}
-      <div className="flex flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-3">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold">{t('app.name')}</span>
-            {place && <span className="text-sm text-slate-600">{typeLabel} · {place.name}</span>}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-paper px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-8">
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-3">
+            {reporting.length >= 2 ? <PlacePicker />
+              : place && <span className="truncate text-17 font-semibold text-ink">{typeLabel} · {place.name}</span>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="order-2 flex items-center gap-1 md:order-3">
             {db ? <NotificationBell db={db} onOpen={(n) => void openNotification(n)} /> : null}
-            <PlacePicker />
+            <Button variant="quiet" onClick={() => void signOut()}>{t('auth.signOut')}</Button>
+          </div>
+          <div className="order-3 flex basis-full items-center justify-between gap-3 md:order-2 md:basis-auto">
+            <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
             <LanguageSwitch />
-            <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={() => void signOut()}>
-              {t('auth.signOut')}
-            </button>
           </div>
         </header>
         {/* The store app updates through the store: no service worker there. */}
         {!isNativeApp() && <UpdatePrompt />}
-        <div className="border-b border-slate-200 px-3 py-2">
-          <SyncStatus db={db} onShowRejected={() => setShowRejected(true)} />
-        </div>
         <main className="flex-1">
           {showRejected && db ? <RejectedPage db={db} onBack={() => setShowRejected(false)} />
             : blocked ? <UpdateRequired status={status} />
-            : !ready ? <p className="p-4">{t('layout.loading')}</p>
-            : current ? pages[current.key] : <p className="p-4">{t('layout.nothing')}</p>}
+            : !ready ? <p className="p-4 text-16 text-ink-2">{t('layout.loading')}</p>
+            : current ? pages[current.key] : <p className="p-4 text-16 text-ink-2">{t('layout.nothing')}</p>}
         </main>
       </div>
+      {!blocked && <nav aria-label={t('layout.menu')}
+        className="sticky bottom-0 z-10 flex border-t border-rule-2 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {barItems.map((i) => (
+          <button key={i.key} type="button" className={barButton(i.key === current?.key)}
+            aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => go(i.key)}>
+            <Icon icon={ICONS[i.key]} />
+            <span>{navLabel(i.key)}</span>
+          </button>
+        ))}
+        {overflow && (
+          <button type="button" className={barButton(moreItems.some((i) => i.key === current?.key))}
+            aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+            <Icon icon={Ellipsis} />
+            <span>{t('layout.more')}</span>
+          </button>
+        )}
+      </nav>}
+      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title={t('layout.more')}>
+        <ul>
+          {moreItems.map((i) => (
+            <li key={i.key} className="border-b border-rule">
+              <button type="button" aria-current={i.key === current?.key ? 'page' : undefined} onClick={() => go(i.key)}
+                className={`flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-17 ${i.key === current?.key ? 'font-semibold' : ''} ${focus}`}>
+                <Icon icon={ICONS[i.key]} />{navLabel(i.key)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
     </div>
   )
 }

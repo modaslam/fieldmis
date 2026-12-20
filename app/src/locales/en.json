@@ -7,7 +7,9 @@
     "password": "Password",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "failed": "Sign-in failed. Check your details and try again."
+    "failed": "Sign-in failed. Check your details and try again.",
+    "lead": "Sign in to continue",
+    "help": "Forgot your password? Ask your programme manager to reset it"
   },
   "nav": {
     "daily": "Daily",
@@ -17,21 +19,25 @@
     "watch": "Dashboard",
     "alerts": "Alerts",
     "myplace": "My {{type}}",
-    "admin": "Admin"
+    "admin": "Admin",
+    "group": {
+      "work": "Daily work",
+      "stores": "Stores",
+      "oversight": "Oversight",
+      "setup": "Setup"
+    }
   },
   "layout": {
     "menu": "Main menu",
     "place": "Place",
     "language": "Language",
     "loading": "Loading…",
-    "nothing": "Nothing is assigned to you yet."
+    "nothing": "Nothing is assigned to you yet.",
+    "more": "More",
+    "account": "Account"
   },
   "sync": {
     "offline": "Offline",
-    "unsent_one": "{{count}} unsent",
-    "unsent_other": "{{count}} unsent",
-    "lastSent": "Last sent {{time}}",
-    "never": "never",
     "rejected_one": "{{count}} refused",
     "rejected_other": "{{count}} refused",
     "rejectedTitle": "Refused records",
@@ -81,7 +87,13 @@
     "discard": "Discard",
     "back": "Back",
     "needsConnection": "Needs a connection",
-    "needsConnectionHint": "This page works only online. It will load when you are back online."
+    "needsConnectionHint": "This page works only online. It will load when you are back online.",
+    "allSent": "All sent {{time}}",
+    "allSentNoTime": "All sent",
+    "waiting_one": "{{count}} waiting to send",
+    "waiting_other": "{{count}} waiting to send",
+    "offlineWaiting_one": "Offline, {{count}} waiting to send",
+    "offlineWaiting_other": "Offline, {{count}} waiting to send"
   },
   "placeholder": {
     "soon": "This page is not built yet."

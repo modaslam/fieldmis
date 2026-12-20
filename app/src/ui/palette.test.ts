@@ -18,16 +18,6 @@ function files(dir: string): string[] {
  * files it moves onto the tokens; T51 leaves this list empty.
  */
 export const ALLOWLIST: string[] = [
-  'core/InstallExplainer.tsx',
-  'core/LanguageSwitch.tsx',
-  'core/Layout.tsx',
-  'core/NotificationBell.tsx',
-  'core/PlacePicker.tsx',
-  'core/RejectedPage.tsx',
-  'core/SignIn.tsx',
-  'core/SyncStatus.tsx',
-  'core/UpdatePrompt.tsx',
-  'core/UpdateRequired.tsx',
   'modules/admin/AdminPage.tsx',
   'modules/admin/ItemsPanel.tsx',
   'modules/admin/PlacesPanel.tsx',

@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Bell } from 'lucide-react'
+import Dialog from '../ui/Dialog'
+import IconButton from '../ui/IconButton'
 import type { LocalStore } from '../sync/db'
 import { useLive } from './useLive'
 import { formatDateTime } from './placeSettings'
@@ -26,34 +29,34 @@ export default function Notifications({ db, onOpen }: Props) {
 
   return (
     <div className="relative">
-      <button type="button" aria-label={label} aria-expanded={open} aria-controls="notifications-panel"
-        className="flex items-center gap-1 rounded border border-slate-300 px-3 py-2 text-sm"
-        onClick={() => setOpen((o) => !o)}>
-        <span>{t('notify.bell')}</span>
-        {unread > 0 ? (
-          <span data-testid="notify-count" className="rounded-full bg-red-600 px-2 text-xs font-semibold text-white">{unread}</span>
-        ) : null}
-      </button>
-      {open ? (
-        <div id="notifications-panel" className="absolute right-0 z-10 mt-2 w-80 max-w-[90vw] rounded border border-slate-300 bg-white p-2 shadow">
+      <IconButton icon={Bell} label={label} aria-expanded={open} aria-controls="notifications-panel"
+        onClick={() => setOpen((o) => !o)} />
+      {unread > 0 ? (
+        <span data-testid="notify-count" aria-hidden="true"
+          className="pointer-events-none absolute top-1 right-1 min-w-4 rounded-sm bg-red px-1 text-center text-12 font-semibold text-surface">
+          {unread}
+        </span>
+      ) : null}
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('notify.bell')}>
+        <div id="notifications-panel">
           {all === undefined ? null : all.length === 0 ? (
-            <p className="p-2 text-sm text-slate-600">{t('notify.empty')}</p>
+            <p className="py-4 text-16 text-ink-2">{t('notify.empty')}</p>
           ) : (
-            <ul className="max-h-96 overflow-y-auto">
+            <ul>
               {all.map((n) => {
                 const day = typeof parseBody(n).day === 'string' ? (parseBody(n).day as string) : null
                 return (
-                  <li key={n.id}>
+                  <li key={n.id} className="border-b border-rule">
                     <button type="button" data-testid={`notification-${n.id}`} data-unread={!n.read_at}
-                      className={`w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 ${n.read_at ? 'text-slate-600' : 'font-semibold text-slate-900'}`}
+                      className={`min-h-14 w-full cursor-pointer py-2 text-left text-16 active:bg-rule focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${n.read_at ? 'text-ink-2' : 'font-semibold text-ink'}`}
                       onClick={() => {
                         if (!n.read_at) void markRead(db, n.id)
                         setOpen(false)
                         onOpen(n)
                       }}>
                       <span className="block">{kindOf(n) ? t(n.title) : t('notify.other')}</span>
-                      {day ? <span className="block text-xs text-slate-500">{t('notify.day', { day })}</span> : null}
-                      <span className="block text-xs text-slate-500">{formatDateTime(new Date(n.created_at), i18n.language)}</span>
+                      {day ? <span className="block text-14 font-normal text-ink-2">{t('notify.day', { day })}</span> : null}
+                      <span className="block text-14 font-normal text-ink-3">{formatDateTime(new Date(n.created_at), i18n.language)}</span>
                     </button>
                   </li>
                 )
@@ -61,7 +64,7 @@ export default function Notifications({ db, onOpen }: Props) {
             </ul>
           )}
         </div>
-      ) : null}
+      </Dialog>
     </div>
   )
 }

@@ -47,7 +47,7 @@ test('an admin records an invoice with a photo offline; it syncs, the photo open
     await goOffline(context)
     await page.getByRole('button', { name: 'Orders' }).click()
     await page.getByRole('tab', { name: 'Invoices' }).click()
-    await page.getByLabel('Place', { exact: true }).selectOption({ label: fx.other_reporting_place })
+    await page.getByRole('main').getByLabel('Place', { exact: true }).selectOption({ label: fx.other_reporting_place })
     await page.getByRole('button', { name: 'New invoice' }).click()
     const form = page.getByRole('form', { name: 'New invoice' })
     await form.getByLabel('Vendor').selectOption({ label: vendorName })

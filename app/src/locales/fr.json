@@ -7,7 +7,9 @@
     "password": "Mot de passe",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
-    "failed": "Échec de la connexion. Vérifiez vos informations et réessayez."
+    "failed": "Échec de la connexion. Vérifiez vos informations et réessayez.",
+    "lead": "Connectez-vous pour continuer",
+    "help": "Mot de passe oublié ? Demandez à votre responsable de programme de le réinitialiser"
   },
   "nav": {
     "daily": "Journalier",
@@ -17,21 +19,25 @@
     "watch": "Tableau de bord",
     "alerts": "Alertes",
     "myplace": "Mon {{type}}",
-    "admin": "Administration"
+    "admin": "Administration",
+    "group": {
+      "work": "Travail du jour",
+      "stores": "Magasin",
+      "oversight": "Suivi",
+      "setup": "Configuration"
+    }
   },
   "layout": {
     "menu": "Menu principal",
     "place": "Lieu",
     "language": "Langue",
     "loading": "Chargement…",
-    "nothing": "Rien ne vous est encore attribué."
+    "nothing": "Rien ne vous est encore attribué.",
+    "more": "Plus",
+    "account": "Compte"
   },
   "sync": {
     "offline": "Hors ligne",
-    "unsent_one": "{{count}} non envoyé",
-    "unsent_other": "{{count}} non envoyés",
-    "lastSent": "Dernier envoi : {{time}}",
-    "never": "jamais",
     "rejected_one": "{{count}} refusé",
     "rejected_other": "{{count}} refusés",
     "rejectedTitle": "Enregistrements refusés",
@@ -81,7 +87,13 @@
     "discard": "Abandonner",
     "back": "Retour",
     "needsConnection": "Connexion nécessaire",
-    "needsConnectionHint": "Cette page ne fonctionne qu'en ligne. Elle se chargera au retour de la connexion."
+    "needsConnectionHint": "Cette page ne fonctionne qu'en ligne. Elle se chargera au retour de la connexion.",
+    "allSent": "Tout envoyé {{time}}",
+    "allSentNoTime": "Tout envoyé",
+    "waiting_one": "{{count}} en attente d'envoi",
+    "waiting_other": "{{count}} en attente d'envoi",
+    "offlineWaiting_one": "Hors ligne, {{count}} en attente d'envoi",
+    "offlineWaiting_other": "Hors ligne, {{count}} en attente d'envoi"
   },
   "placeholder": {
     "soon": "Cette page n'est pas encore construite."

@@ -1,4 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import Button from '../ui/Button'
+import EmptyState from '../ui/EmptyState'
+import PageHeader from '../ui/PageHeader'
+import Row from '../ui/Row'
 import type { LocalStore } from '../sync/db'
 import { discardRejected, listRejected } from '../sync/rejected'
 import { syncNow } from '../sync/useSyncLoop'
@@ -11,32 +15,28 @@ export default function RejectedPage({ db, onBack }: { db: LocalStore; onBack: (
   const { t, i18n } = useTranslation()
   const rows = useRejected(db, listRejected)
   return (
-    <section className="p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{t('sync.rejectedTitle')}</h2>
-        <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={onBack}>
-          {t('sync.back')}
-        </button>
-      </div>
+    <section className="px-4 pb-8 md:px-8">
+      <PageHeader title={t('sync.rejectedTitle')} back={{ label: t('sync.back'), onClick: onBack }} />
       {rows.length === 0 ? (
-        <p className="mt-3 text-slate-600">{t('sync.noRejected')}</p>
+        <EmptyState>{t('sync.noRejected')}</EmptyState>
       ) : (
-        <ul className="mt-3 space-y-3">
+        <ul className="border-t border-ink">
           {rows.map((r) => {
             const text = refusalText(t, i18n, r)
             return (
-            <li key={r.seq} className="rounded border border-slate-200 p-3">
-              <p className="font-medium">{text.table} · {formatDateTime(new Date(r.created_at), i18n.language)}</p>
-              <p className="text-sm text-slate-700">{text.reason}</p>
-              {text.detail && <p className="text-sm text-slate-600">{text.detail}</p>}
-              <button
-                type="button"
-                className="mt-2 rounded border border-slate-300 px-3 py-2 text-sm"
-                onClick={() => void discardRejected(db, r.seq!).then(syncNow)}
-              >
-                {t('sync.discard')}
-              </button>
-            </li>
+              <li key={r.seq}>
+                <Row
+                  name={`${text.table} · ${formatDateTime(new Date(r.created_at), i18n.language)}`}
+                  sub={<>{text.reason}{text.detail && <><br />{text.detail}</>}</>}
+                  subTone="red"
+                  trailing={
+                    <Button variant="plain" size="small" className="max-md:h-12"
+                      onClick={() => void discardRejected(db, r.seq!).then(syncNow)}>
+                      {t('sync.discard')}
+                    </Button>
+                  }
+                />
+              </li>
             )
           })}
         </ul>
