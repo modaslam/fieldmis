@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import Ajv from 'ajv'
+import { checkAccent } from '../../config/brand'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveProject } from '../../config/project.ts'
 import { ROOT, adminClient, tableExists, upsertChanged } from './lib.ts'
@@ -23,6 +24,7 @@ export interface Config {
   item_categories?: { key: string; label: string; sort?: number }[]
   units?: { code: string; label: string }[]
   settings: Record<string, unknown>
+  brand?: { name: string; accent?: string; logo?: string }
 }
 
 /** The configuration FIELDMIS_CONFIG names; feeding when unset. */
@@ -39,6 +41,9 @@ export function validateConfig(raw: unknown): Config {
   }
   const cfg = raw as Config
   const problems: string[] = []
+  if (cfg.brand?.accent) {
+    try { checkAccent(cfg.brand.accent) } catch (e) { problems.push((e as Error).message) }
+  }
   const types = new Set(cfg.place_types.map((t) => t.key))
   if (types.size !== cfg.place_types.length) problems.push('place_types: duplicate key')
   for (const t of cfg.place_types)

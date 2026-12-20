@@ -1,6 +1,7 @@
 {
   "$schema": "./config.schema.json",
   "name": "Feeding programme",
+  "brand": { "name": "Feeding programme", "accent": "#1f5c43" },
   "place_types": [
     { "key": "country", "label": "Country", "parent_type_key": null, "holds_stock": false, "reports_daily": false, "counted": false, "sort": 1 },
     { "key": "region", "label": "Region", "parent_type_key": "country", "holds_stock": false, "reports_daily": false, "counted": false, "sort": 2 },

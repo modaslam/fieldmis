@@ -94,6 +94,17 @@
         }
       }
     },
+    "brand": {
+      "description": "The client's look (task T41): programme name and mark on the sign-in screen, and the one accent colour.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "Programme name shown in the app." },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Main button, selection, 'entered'. At least 4.5:1 against white or the loader and the build refuse it. Defaults to #1f5c43." },
+        "logo": { "type": "string", "description": "Optional mark, a path relative to this file." }
+      }
+    },
     "app": {
       "description": "The store app (task T39): what app/scripts/build-android.ts bakes into this client's build.",
       "type": "object",

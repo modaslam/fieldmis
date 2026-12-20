@@ -1,1 +1,31 @@
 @import "tailwindcss";
+
+/* Tokens: docs/05-design.md section 2. The only file where colours are written.
+   The accent comes from the client's config: the build writes --brand-accent and
+   --brand-accent-soft into the page; the fallbacks are the default accent. */
+@theme {
+  --color-paper: #fbfbfa;
+  --color-surface: #ffffff;
+  --color-ink: #1a1c1b;
+  --color-ink-2: #565b58;
+  --color-ink-3: #868b88;
+  --color-rule: rgb(26 28 27 / 0.12);
+  --color-rule-2: rgb(26 28 27 / 0.22);
+  --color-red: #b3261e;
+  --color-red-soft: #f9e9e7;
+  --color-amber: #7a5200;
+  --color-amber-soft: #f8efd9;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-accent: var(--brand-accent, #1f5c43);
+  --color-accent-soft: var(--brand-accent-soft, #e9efec);
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

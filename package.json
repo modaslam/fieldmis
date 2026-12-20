@@ -7,7 +7,7 @@
     "test": "npm --prefix app run test",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "fn:test": "tsx --test supabase/functions/send-requisition/handler.test.ts supabase/functions/invite-user/handler.test.ts",
+    "fn:test": "tsx --test supabase/functions/send-requisition/handler.test.ts supabase/functions/invite-user/handler.test.ts supabase/seed/load-config.test.ts",
     "e2e": "npm --prefix app run e2e",
     "seed": "tsx supabase/seed/load-config.ts && tsx supabase/seed/seed-demo.ts",
     "seed:check": "tsx supabase/seed/check-signin.ts",

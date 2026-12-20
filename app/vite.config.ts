@@ -5,11 +5,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { resolveProject } from '../config/project'
+import { brandCss, DEFAULT_ACCENT } from '../config/brand'
 
 // The app name in the manifest comes from the project configuration file that
 // FIELDMIS_CONFIG names (a name such as clinic, or a path; feeding when unset).
 // Icons are app/public/icons/icon-192.png and icon-512.png: replace them per client.
-const projectName: string = JSON.parse(readFileSync(resolveProject().configPath, 'utf8')).name
+const projectConfig = JSON.parse(readFileSync(resolveProject().configPath, 'utf8'))
+const projectName: string = projectConfig.brand?.name ?? projectConfig.name
+// The accent becomes CSS variables in the page; a weak-contrast accent stops the build here.
+const accent: string = projectConfig.brand?.accent ?? DEFAULT_ACCENT
+const brandStyle = brandCss(accent)
 // FIELDMIS_NATIVE=1 builds the copy bundled into the store app (scripts/
 // build-android.ts): no service worker there, the store updates the app.
 const native = process.env.FIELDMIS_NATIVE === '1'
@@ -19,6 +24,10 @@ const appVersion: string = JSON.parse(readFileSync(new URL('./package.json', imp
 export default defineConfig({
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
   plugins: [
+    {
+      name: 'brand-accent',
+      transformIndexHtml: () => [{ tag: 'style', children: brandStyle, injectTo: 'head-prepend' as const }],
+    },
     react(),
     tailwindcss(),
     VitePWA({
@@ -31,8 +40,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#0f766e',
+        background_color: '#fbfbfa',
+        theme_color: accent,
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -40,7 +49,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,woff2}'],
         navigateFallback: '/index.html',
       },
     }),

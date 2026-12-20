@@ -1,6 +1,7 @@
 {
   "$schema": "./config.schema.json",
   "name": "Clinic programme",
+  "brand": { "name": "Clinic programme", "accent": "#1d4f91" },
   "place_types": [
     { "key": "district", "label": "District", "parent_type_key": null, "holds_stock": false, "reports_daily": false, "counted": false, "sort": 1 },
     { "key": "clinic", "label": "Clinic", "parent_type_key": "district", "holds_stock": true, "reports_daily": true, "counted": false, "sort": 2 },

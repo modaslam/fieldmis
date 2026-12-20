@@ -1,6 +1,6 @@
 # Tasks
 
-Status: draft, 2026-12-18. 40 tasks in 7 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+Status: draft, 2026-12-18. 51 tasks in 8 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
 ## How to hand one out
 
@@ -26,6 +26,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [ ] Phase 4: T21 ✓ T22 ✓ T23 ✓ T24 ✓ T25 ✓ T26 ✓
 - [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
+- [ ] Phase 7 (the look): T41 ✓ T42 T43 T44 T45 T46 T47 T48 T49 T50 T51
 
 ---
 
@@ -239,6 +240,76 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 
 ---
 
+## Phase 7: The look
+
+Phases 0 to 6 built what the app does; nothing in them said what it should look like. This phase rebuilds every screen to the approved look. Do T41 to T43 in order first. T44 to T50 can then go in any order. T51 is last.
+
+**Rules for every task in this phase** (they add to `CONTRIBUTING.md`):
+- Read all of `docs/05-design.md` and open `docs/design/mockups.html` in a browser first.
+- Change how screens look and are laid out. Do not change what they do: no change to data, sync, permissions, routes, validation or database.
+- Existing tests keep passing. If a Playwright selector breaks because markup changed, fix the selector, never the assertion. Prefer selecting by role and label.
+- Use only the tokens and shared parts. If a screen needs something the shared parts lack, add it to `app/src/ui/` and the gallery in the same task and say so in the report. Do not style it locally.
+- Every new or changed string goes into every language file.
+- **Screenshots are part of "Done when".** For each screen the task touches, save a screenshot at 390×844 (phone) and, for screens used on wide displays, 1280×800, with demo data, to `docs/design/screens/<task id>/`. Look at each one yourself and compare it with the mockup and section 7 of the design doc ("Never") before reporting. List in the report anything that still looks off.
+- When a task finishes moving a file onto the tokens, remove that file from the allowlist in the palette test (T41).
+
+### T41 Tokens, font and the palette test · medium
+**Read:** design §2. Depends on T39.
+**Do:** Define the tokens as Tailwind theme variables in `app/src/index.css` (look up how the installed Tailwind version declares theme variables). Bundle Atkinson Hyperlegible Next with the app as a dependency, no request to a font service, weights 400/500/600, and confirm it is in the offline precache and the wrapper build. Base styles on `body`: paper background, ink text, the font, tabular figures. Add `brand` to the client config and its schema: `name`, `accent`, `logo` (optional path). The accent reaches the app as a CSS variable at build time, with `accent-soft` derived from it; the config loader and build refuse an accent under 4.5:1 against white. Add a Vitest "palette test" that fails if any file in `app/src` uses a built-in Tailwind colour class, a hex colour or an inline colour style outside `index.css`, with an allowlist of every file that currently does. The allowlist starts full and later tasks empty it.
+**Done when:** the palette test passes with the allowlist in place and fails when a `text-slate-600` is added to a file outside it; contrast check is unit-tested with one passing and one failing accent; building with the clinic example config and a different accent changes the primary button colour; `npm run e2e` still passes.
+
+### T42 Shared parts and gallery · hard
+**Read:** design §2, §4, §6. Depends on T41.
+**Do:** Build every part in design §4 in `app/src/ui/`, each with its states (default, focus, disabled, error, empty, pressed) and a visible keyboard focus ring in ink. Add `lucide-react` and one `Icon` wrapper fixing size and stroke. Restyle `DataTable`, `OnlineOnly`, `PhotoButtons` and `Placeholder` to the tokens. A chart theme module for `modules/watch/Charts.tsx` to use later (colours, grid, axis text, the dashed comparison line, the red problem point). A gallery route available only in development builds showing every part in every state on one page, at phone and wide widths. Vitest for each part's behaviour (labels wired to inputs, `NumberField` keeps locale decimal input, `Dialog` traps focus and closes on Escape).
+**Done when:** gallery screenshots saved at both widths; a Playwright visual check of the gallery is added with its baseline; an automated accessibility check of the gallery reports no contrast or label failures; no screen has been changed yet.
+
+### T43 Shell and sign-in · medium
+**Read:** design §3, §5 (navigation), the sign-in mockup. Depends on T42.
+**Do:** Rebuild `core/Layout.tsx` (bottom bar on phones, text side bar on wide screens, grouped by what the user is allowed to see), `SyncStatus` (the plain-text states in design §3 with a status dot), `NotificationBell`, `PlacePicker`, `LanguageSwitch`, `SignIn` (as the mockup; programme name and mark from `brand`), `InstallExplainer`, `UpdatePrompt`, `UpdateRequired`, `RejectedPage`. Respect phone safe areas so the bottom bar is not under the system gesture bar in the wrapper.
+**Done when:** screenshots for sign-in, the empty shell as chef, teacher, manager and admin, the rejected list with one item, the offline state, and the update-required screen; `npm run e2e` passes.
+
+### T44 The day's entry · hard
+**Read:** design §5 (entry screen), the day's entry mockup, spec §4.2. Depends on T43.
+**Do:** Rebuild `modules/daily/DailyPage.tsx` and `modules/stock/StockDaySection.tsx` to the mockup: ruled school sections, class rows with faint enrolment, `NumberField`s, `TotalRow` per school, Used and Received as tabs, low-stock note in amber under the item, menu as `Choice`s, the fixed bottom area with running total, count of classes not entered, and Submit. States to design and screenshot: empty day, part-filled, submitted (read-only with Edit), editing a submitted day with the reason `Dialog`, outside the correction window, a future date, not yet sent, a day with a rejected change. `HistoryPanel` as a list of changes: who and when on one line, "from 38 to 41" on the next, the reason below.
+**Done when:** screenshots of every state above at phone width, and the main state at 360 wide and at 1280; the number boxes can be filled top to bottom using only the keyboard's Next key on a phone-sized viewport; `npm run e2e` passes.
+
+### T45 Past days and the school page · easy
+**Read:** design §5 (list screen). Depends on T43.
+**Do:** `modules/daily/DayList.tsx` as a list screen: date, total served, state at the right (submitted, draft, missing in red, waiting to send in amber). `modules/watch/MyPlacePage.tsx` (the teacher's page): one `Figure` for today, the chart using the chart theme, the per-class table with a `TotalRow`.
+**Done when:** screenshots of both at phone width, the teacher page also at 1280; `npm run e2e` passes.
+
+### T46 Stock screens · medium
+**Read:** design §5 (list, detail, form). Depends on T43.
+**Do:** `modules/stock/StockPage.tsx` (balances: item, balance, unit column, reorder note in amber, negative in red, category as tabs), `ItemLedgerView.tsx` (opening balance row, movements as dated rows with signed figures, closing balance as a `TotalRow`), `AdjustmentForm.tsx` as a form screen.
+**Done when:** screenshots of balances, one item's ledger and the adjustment form at phone width, balances also at 1280; `npm run e2e` passes.
+
+### T47 Dashboard · hard
+**Read:** design §5 (dashboard), §6, the dashboard mockup. Depends on T43.
+**Do:** Rebuild `modules/watch/WatchPage.tsx` and `Charts.tsx` to the mockup: `PageHeader` with the period as title and filters on the right, the `Figure` strip, the served-against-enrolment line chart with a missing day marked, schools as a ranked list with thin bars and a `TotalRow`, stock and open alerts below. The chart scale follows design §6, including the note when it does not start at zero. On phones the same content stacks in this order: figures (two per row), chart, ranked list, alerts.
+**Done when:** screenshots at 1280 and at phone width, as admin and as a manager of one region, for "this month" and for a custom range with no data (the empty state); Vitest for the scale choice; `npm run e2e` passes.
+
+### T48 Register and alerts · medium
+**Read:** design §4 (`DayMark`), §5, the register in the dashboard mockup. Depends on T43.
+**Do:** `modules/watch/CalendarPage.tsx`: for one kitchen a month grid of `DayMark`s with weekday heads; for admins the all-kitchens register (one row per kitchen, one mark per day, "13 of 14" at the right, red when short). Marks are tappable and labelled for screen readers ("Wednesday 16 December, missing"). `AlertsPage.tsx` and the notification list as list screens: status dot, what happened, where, how long ago, Acknowledge as a quiet button.
+**Done when:** screenshots of both calendar views and the alerts page at phone width and 1280; `npm run e2e` passes.
+
+### T49 Requests and invoices · medium
+**Read:** design §5 (list, detail, form). Depends on T43.
+**Do:** `modules/procurement/`: `ProcurementPage`, `RequisitionForm` (category and period first, then item rows with "in stock" and "daily use" as faint notes and a `NumberField`), `RequestDetail` (status as plain text with a dot, lines as a table, the decision note), `ApprovalsPanel` (queue as a list; detail with editable approved quantities, Approve as the one primary button, Reject as `danger` with a required note in a `Dialog`), `InvoicesPanel`, `InvoiceForm`, `InvoiceDetail` (lines with a `TotalRow`; a flagged line shows the standard price and percentage over in red under it; the photo as a thumbnail that opens full size).
+**Done when:** screenshots at phone width of the request form, a submitted request, the approval detail, the invoice form and a flagged invoice, and the approvals queue at 1280; `npm run e2e` passes.
+
+### T50 Set-up screens · medium
+**Read:** design §5 (list, form, wide navigation). Depends on T43.
+**Do:** `modules/admin/`: `AdminPage`, `PlacesPanel` (the tree as indented rows with the level name faint at the right; supply links, enrolment and calendar exceptions as sections on the place's detail), `ItemsPanel` (items, prices with start dates, vendors, menus, settings), and the users and assignments screens. These are used mostly on wide screens: a list on the left at 360 wide, the selected thing's detail on the right. On phones the list and detail are separate screens.
+**Done when:** screenshots at 1280 of places, one place's detail, items, one user's detail; the same at phone width; `npm run e2e` passes.
+
+### T51 Whole-app check · medium
+**Read:** all of `docs/05-design.md`. Depends on T44 to T50.
+**Do:** The palette test's allowlist must be empty; fix whatever is left. Walk every screen as each role in English and French at 360, 390 and 1280 wide and fix: text that overflows or is cut, anything tappable under 48 high on phones, missing focus rings, any "Never" item from design §7, any screen that styles its own button or input. Run the automated accessibility check on every route. Check the wrapper build on the Android emulator: font present offline, safe areas, keyboard not covering the focused field. Save a final set of screenshots of every screen to `docs/design/screens/final/` with an `index.md` listing them, for the owner to review.
+**Done when:** palette test passes with an empty allowlist; accessibility check reports no contrast, label or focus failures; `npm test` and `npm run e2e` pass; the final screenshot set and its index exist.
+
+---
+
 ## Requirement coverage
 
 | Source | Tasks |
@@ -261,7 +332,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 | UA-1 to UA-5 | T04, T26 (teacher page), T33, T34, T35 |
 | UA-6 | T05, T15 |
 | TR-1 | T11, T39, T40 |
-| TR-2 | T14, T19 |
+| TR-2 | T14, T19, T41 to T51 |
 | TR-3, TR-4 | T08–T12, T16 |
 | TR-5 | T04, T37 |
 | TR-6 | T26 |
