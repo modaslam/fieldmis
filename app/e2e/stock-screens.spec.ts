@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
 import { serverAs, signInAs, waitForHook, waitForOutboxDrain } from './helpers'
 import { fx } from './fixture'
+
+const SHOTS = resolve(import.meta.dirname, '../../docs/design/screens/T46')
+test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
+async function shot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage: true })
+}
 
 const NOTE = 'E2E stock count correction'
 
@@ -31,12 +40,13 @@ test('a manager records an adjustment with a note and the balance changes', asyn
 
     // An adjustment without a note is refused on the screen.
     await form.getByRole('button', { name: 'Save' }).click()
-    await expect(form.getByRole('alert')).toContainText('needs a note')
+    await expect(form.getByText(/needs a note/)).toBeVisible()
 
     await form.getByLabel(/^Note/).fill(NOTE)
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form.getByRole('status')).toContainText('Saved')
     await waitForOutboxDrain(page)
+    await form.getByRole('button', { name: 'Close' }).click()
 
     // On the server: one adjustment row with the note, and the balance moved by it.
     const { data: rows } = await server.from('stock_movement').select('id, place_id, kind, qty, note')
@@ -55,6 +65,51 @@ test('a manager records an adjustment with a note and the balance changes', asyn
     const entry = page.getByTestId('ledger-entry').filter({ hasText: NOTE })
     await expect(entry).toContainText('+7.5')
     await expect(page.getByTestId('ledger-closing')).toContainText(String(Number(after!.qty)))
+  } finally {
+    if (createdId) {
+      await page.evaluate(async (id) => {
+        const hook = (window as unknown as { __fieldmisE2E: { write(t: string, r: Record<string, unknown>, o: Record<string, unknown>): Promise<void> } }).__fieldmisE2E
+        await hook.write('stock_movement', { id }, { op: 'delete', reason: 'e2e clean up' })
+      }, createdId)
+      await waitForOutboxDrain(page)
+    }
+  }
+})
+
+test('screenshots: balances, one ledger and the adjustment form', async ({ page }) => {
+  const server = await serverAs('manager')
+  const { data: item } = await server.from('item').select('id, name').eq('name', fx.adjust_item).is('deleted_at', null).maybeSingle()
+  expect(item).not.toBeNull()
+  const shotNote = 'E2E screenshot stock'
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAs(page, 'manager')
+  await waitForHook(page)
+  await page.getByRole('link', { name: 'Stock' }).or(page.getByRole('button', { name: 'Stock' })).first().click()
+  await expect(page.getByRole('button', { name: 'Opening stock / adjustment' })).toBeVisible()
+  let createdId = ''
+  try {
+    // Put something on the shelf so the balances and the ledger have rows.
+    await page.getByRole('button', { name: 'Opening stock / adjustment' }).click()
+    const form = page.getByRole('form', { name: 'Opening stock / adjustment' })
+    await shot(page, 'adjustment-form-phone')
+    await form.getByLabel('Item').selectOption({ label: item!.name as string })
+    await form.getByLabel(/^Quantity/).fill('12')
+    await form.getByLabel(/^Note/).fill(shotNote)
+    await form.getByRole('button', { name: 'Save' }).click()
+    await expect(form.getByRole('status')).toContainText('Saved')
+    await waitForOutboxDrain(page)
+    await form.getByRole('button', { name: 'Close' }).click()
+    const { data: rows } = await server.from('stock_movement').select('id').eq('item_id', item!.id).eq('note', shotNote).is('deleted_at', null)
+    createdId = rows![0].id as string
+
+    await expect(page.getByTestId(`balance-${item!.id}`)).toBeVisible()
+    await shot(page, 'balances-phone')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await shot(page, 'balances-1280')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByTestId(`balance-row-${item!.id}`).click()
+    await expect(page.getByTestId('ledger-closing')).toBeVisible()
+    await shot(page, 'ledger-phone')
   } finally {
     if (createdId) {
       await page.evaluate(async (id) => {

@@ -3,8 +3,13 @@ import { useTranslation } from 'react-i18next'
 import type { LocalStore } from '../../sync/db'
 import { adjustmentRow, todayLocal, withDirection, type AdjustmentError } from './stockLedger'
 import { saveAdjustment, type StockData } from './stockScreenData'
+import Button from '../../ui/Button'
+import PageHeader from '../../ui/PageHeader'
+import Select from '../../ui/Select'
+import StatusDot from '../../ui/StatusDot'
+import TextField from '../../ui/TextField'
 
-/** "Opening stock / adjustment" for those who hold stock.adjust. */
+/** "Opening stock / adjustment" for those who hold stock.adjust: a one-column form screen. */
 export default function AdjustmentForm({ db, data, placeId, onDone }: {
   db: LocalStore; data: StockData; placeId: string; onDone(): void
 }) {
@@ -37,49 +42,40 @@ export default function AdjustmentForm({ db, data, placeId, onDone }: {
     setQty('')
     setNote('')
   }
+  const err = (which: AdjustmentError) => (error === which ? t(`stock.adjust.error.${which}`) : undefined)
 
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label={t('stock.adjust.open')} className="space-y-3 rounded border border-slate-300 p-3">
-      <h2 className="font-semibold">{t('stock.adjust.open')}</h2>
-      <label className="block text-sm">{t('stock.adjust.item')}
-        <select className="mt-1 block w-full rounded border border-slate-300 p-2" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+    <div className="max-w-[560px]">
+      <PageHeader title={t('stock.adjust.open')} back={{ label: t('stock.back'), onClick: onDone }} />
+      <form onSubmit={(e) => void submit(e)} aria-label={t('stock.adjust.open')} className="space-y-4 pb-6">
+        <Select label={t('stock.adjust.item')} value={itemId} error={err('item')} onChange={(e) => setItemId(e.target.value)}>
           <option value="">{t('stock.day.chooseItem')}</option>
           {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm">{t('stock.adjust.kind')}
-        <select className="mt-1 block w-full rounded border border-slate-300 p-2" value={kind}
-          onChange={(e) => setKind(e.target.value as 'opening' | 'adjustment')}>
+        </Select>
+        <Select label={t('stock.adjust.kind')} value={kind} onChange={(e) => setKind(e.target.value as 'opening' | 'adjustment')}>
           <option value="adjustment">{t('stock.kind.adjustment')}</option>
           <option value="opening">{t('stock.kind.opening')}</option>
-        </select>
-      </label>
-      {kind === 'adjustment' && (
-        <label className="block text-sm">{t('stock.adjust.direction')}
-          <select className="mt-1 block w-full rounded border border-slate-300 p-2" value={direction}
-            onChange={(e) => setDirection(e.target.value as 'add' | 'remove')}>
+        </Select>
+        {kind === 'adjustment' && (
+          <Select label={t('stock.adjust.direction')} value={direction} onChange={(e) => setDirection(e.target.value as 'add' | 'remove')}>
             <option value="add">{t('stock.adjust.add')}</option>
             <option value="remove">{t('stock.adjust.remove')}</option>
-          </select>
-        </label>
-      )}
-      <label className="block text-sm">{t('stock.adjust.date')}
-        <input type="date" className="mt-1 block w-full rounded border border-slate-300 p-2" value={date} max={todayLocal()}
+          </Select>
+        )}
+        <TextField type="date" label={t('stock.adjust.date')} value={date} max={todayLocal()} error={err('date')}
           onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <label className="block text-sm">{unit ? t('stock.adjust.qtyIn', { unit }) : t('stock.day.qty')}
-        <input inputMode="decimal" className="mt-1 block min-h-12 w-full rounded border border-slate-300 p-2 text-lg"
-          value={qty} onChange={(e) => setQty(e.target.value)} />
-      </label>
-      <label className="block text-sm">{kind === 'adjustment' ? t('stock.adjust.noteRequired') : t('stock.adjust.note')}
-        <input className="mt-1 block w-full rounded border border-slate-300 p-2" value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {error && <p role="alert" className="text-sm text-red-700">{t(`stock.adjust.error.${error}`)}</p>}
-      {saved && <p role="status" className="text-sm text-green-800">{t('stock.adjust.saved')}</p>}
-      <div className="flex gap-2">
-        <button type="submit" className="min-h-12 flex-1 rounded bg-slate-800 px-3 font-medium text-white">{t('stock.adjust.save')}</button>
-        <button type="button" className="min-h-12 rounded border border-slate-300 px-3" onClick={onDone}>{t('stock.adjust.close')}</button>
-      </div>
-    </form>
+        <TextField inputMode="decimal" label={unit ? t('stock.adjust.qtyIn', { unit }) : t('stock.day.qty')} value={qty}
+          error={err('qty')} onChange={(e) => setQty(e.target.value)} />
+        <TextField label={kind === 'adjustment' ? t('stock.adjust.noteRequired') : t('stock.adjust.note')} value={note}
+          error={err('note')} onChange={(e) => setNote(e.target.value)} />
+        {saved && (
+          <p role="status" className="flex items-center gap-2 text-15 text-ink-2"><StatusDot tone="accent" />{t('stock.adjust.saved')}</p>
+        )}
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          <Button type="submit" variant="primary" className="flex-1">{t('stock.adjust.save')}</Button>
+          <Button onClick={onDone}>{t('stock.adjust.close')}</Button>
+        </div>
+      </form>
+    </div>
   )
 }

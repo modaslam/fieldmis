@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAccess } from '../../core/AccessContext'
 import { canAt } from '../../core/access'
@@ -11,6 +11,11 @@ import { useOnline, useSyncStatus } from '../../sync/useSyncStatus'
 import AdjustmentForm from './AdjustmentForm'
 import ItemLedgerView from './ItemLedgerView'
 import { balanceRows } from './stockLedger'
+import Button from '../../ui/Button'
+import PageHeader from '../../ui/PageHeader'
+import Row from '../../ui/Row'
+import Select from '../../ui/Select'
+import Tabs from '../../ui/Tabs'
 import { readLocalStockData, readServerStockData, type StockData } from './stockScreenData'
 
 interface TypeRow { key: string; holds_stock?: boolean }
@@ -21,7 +26,7 @@ export default function StockPage() {
   const { t } = useTranslation()
   const { session } = useAuth()
   const db = session ? localStoreFor(session.user.id) : null
-  if (!db) return <p className="p-4">{t('layout.nothing')}</p>
+  if (!db) return <p className="py-4">{t('layout.nothing')}</p>
   return <StockScreens db={db} />
 }
 
@@ -43,36 +48,29 @@ function StockScreens({ db }: { db: LocalStore }) {
   )
   const place = holders.find((h) => h.id === chosen) ?? holders.find((h) => h.id === picked?.id) ?? holders[0] ?? null
 
-  if (localTypes === undefined) return <p className="p-4">{t('layout.loading')}</p>
-  if (!place) return <p className="p-4">{t('layout.nothing')}</p>
+  if (localTypes === undefined) return <p className="py-4">{t('layout.loading')}</p>
+  if (!place) return <p className="py-4">{t('layout.nothing')}</p>
   const typeLabel = (key: string) => types.find((x) => x.key === key)?.label ?? ''
 
+  const placeSwitch = holders.length > 1 ? (
+    <Select label={typeLabel(place.type_key)} hideLabel value={place.id}
+      onChange={(e) => { setChosen(e.target.value); setOpenItem(null); setAdjusting(false) }}>
+      {holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+    </Select>
+  ) : null
+
   return (
-    <section className="mx-auto max-w-2xl p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t('nav.stock')}</h1>
-        {holders.length > 1 && (
-          <label className="flex items-center gap-2 text-sm">
-            <span>{typeLabel(place.type_key)}</span>
-            <select className="rounded border border-slate-300 p-2" value={place.id}
-              onChange={(e) => { setChosen(e.target.value); setOpenItem(null); setAdjusting(false) }}>
-              {holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      <StockBody key={place.id} db={db} placeId={place.id} placeName={place.name}
-        categoryId={categoryId} setCategoryId={setCategoryId}
-        openItem={openItem} setOpenItem={setOpenItem}
-        adjusting={adjusting} setAdjusting={setAdjusting} />
-    </section>
+    <StockBody key={place.id} db={db} placeId={place.id} placeSwitch={placeSwitch}
+      categoryId={categoryId} setCategoryId={setCategoryId}
+      openItem={openItem} setOpenItem={setOpenItem}
+      adjusting={adjusting} setAdjusting={setAdjusting} />
   )
 }
 
 interface BodyProps {
   db: LocalStore
   placeId: string
-  placeName: string
+  placeSwitch: ReactNode
   categoryId: string
   setCategoryId(id: string): void
   openItem: string | null
@@ -105,31 +103,31 @@ function StockBody(p: BodyProps) {
 
   const data: StockData | undefined = own ? local : remote.kind === 'ready' ? remote.data : undefined
 
+  const header = (actions?: ReactNode) => <PageHeader title={t('nav.stock')} actions={actions} />
   if (!own && !online && !data) {
-    return <p role="status" className="mt-4 text-slate-600">{t('stock.offlineServer')}</p>
+    return <>{header(p.placeSwitch)}<p role="status" className="text-15 text-ink-2">{t('stock.offlineServer')}</p></>
   }
-  if (!own && remote.kind === 'failed' && !data) return <p role="alert" className="mt-4 text-red-700">{t('stock.failed')}</p>
-  if (!data) return <p className="mt-4">{t('layout.loading')}</p>
+  if (!own && remote.kind === 'failed' && !data) return <>{header(p.placeSwitch)}<p role="alert" className="text-15 text-red">{t('stock.failed')}</p></>
+  if (!data) return <>{header(p.placeSwitch)}<p>{t('layout.loading')}</p></>
 
   const item = p.openItem ? data.items.find((i) => i.id === p.openItem) : undefined
 
+  if (p.adjusting && mayAdjust) {
+    return <AdjustmentForm db={p.db} data={data} placeId={p.placeId} onDone={() => p.setAdjusting(false)} />
+  }
+  if (item) return <ItemLedgerView data={data} placeId={p.placeId} item={item} onBack={() => p.setOpenItem(null)} />
+
   return (
-    <div className="mt-3 space-y-4">
-      {!own && !online && <p role="status" className="text-sm text-slate-600">{t('stock.offlineStale')}</p>}
-      {!own && unsent > 0 && <p role="status" className="text-sm text-slate-600">{t('stock.waiting', { count: unsent })}</p>}
-      {item ? (
-        <ItemLedgerView data={data} placeId={p.placeId} item={item} onBack={() => p.setOpenItem(null)} />
-      ) : (
-        <BalanceList data={data} placeId={p.placeId} categoryId={p.categoryId} setCategoryId={p.setCategoryId} onOpen={p.setOpenItem} />
-      )}
-      {mayAdjust && (
-        p.adjusting ? (
-          <AdjustmentForm db={p.db} data={data} placeId={p.placeId} onDone={() => p.setAdjusting(false)} />
-        ) : (
-          <button type="button" className="min-h-12 w-full rounded border border-slate-400 px-3 font-medium"
-            onClick={() => p.setAdjusting(true)}>{t('stock.adjust.open')}</button>
-        )
-      )}
+    <div>
+      {header(<>
+        {p.placeSwitch}
+        {mayAdjust && <Button onClick={() => p.setAdjusting(true)}>{t('stock.adjust.open')}</Button>}
+      </>)}
+      <div className="space-y-2 pb-3">
+        {!own && !online && <p role="status" className="text-14 text-ink-2">{t('stock.offlineStale')}</p>}
+        {!own && unsent > 0 && <p role="status" className="text-14 text-ink-2">{t('stock.waiting', { count: unsent })}</p>}
+      </div>
+      <BalanceList data={data} placeId={p.placeId} categoryId={p.categoryId} setCategoryId={p.setCategoryId} onOpen={p.setOpenItem} />
     </div>
   )
 }
@@ -141,33 +139,25 @@ function BalanceList({ data, placeId, categoryId, setCategoryId, onOpen }: {
   const { access } = useAccess()
   const rows = balanceRows({ ...data, places: access.places, placeId, categoryId })
   const categories = [...data.categories].sort((a, b) => a.sort - b.sort)
+  const tabs = [{ id: '', label: t('stock.allCategories') }, ...categories.map((c) => ({ id: c.id, label: c.label }))]
   return (
-    <div>
-      <label className="flex items-center gap-2 text-sm">
-        <span>{t('stock.category')}</span>
-        <select className="rounded border border-slate-300 p-2" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-          <option value="">{t('stock.allCategories')}</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
-      </label>
-      {rows.length === 0 ? <p className="mt-3">{t('stock.noBalances')}</p> : (
-        <ul className="mt-3 divide-y divide-slate-200 rounded border border-slate-200" aria-label={t('stock.balances')}>
+    <Tabs tabs={tabs} value={categoryId} onChange={setCategoryId} label={t('stock.category')}>
+      {rows.length === 0 ? <p className="pt-4 text-15 text-ink-2">{t('stock.noBalances')}</p> : (
+        <ul aria-label={t('stock.balances')}>
           {rows.map((r) => (
-            <li key={r.itemId}>
-              <button type="button" data-testid={`balance-row-${r.itemId}`} data-red={r.red ? 'true' : 'false'}
-                className={`flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left ${r.red ? 'bg-red-50 text-red-800' : ''}`}
-                onClick={() => onOpen(r.itemId)}>
-                <span>
-                  <span className="block font-medium">{r.name}</span>
-                  {r.negative ? <span className="text-xs font-semibold">{t('stock.negative')}</span>
-                    : r.low ? <span className="text-xs font-semibold">{t('stock.low', { level: r.reorder })}</span> : null}
-                </span>
-                <span data-testid={`balance-${r.itemId}`} className="tabular-nums">{r.balance} {r.unit}</span>
-              </button>
+            <li key={r.itemId} data-red={r.red ? 'true' : 'false'}>
+              <Row data-testid={`balance-row-${r.itemId}`} onClick={() => onOpen(r.itemId)} name={r.name}
+                sub={r.negative ? t('stock.negative') : r.low ? t('stock.low', { level: r.reorder }) : undefined}
+                subTone={r.negative ? 'red' : 'amber'}
+                trailing={
+                  <span data-testid={`balance-${r.itemId}`} className={`tabular-nums ${r.negative ? 'text-red' : ''}`}>
+                    {r.balance} <span className="inline-block w-20 text-left text-14 text-ink-2">{r.unit}</span>
+                  </span>
+                } />
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Tabs>
   )
 }
