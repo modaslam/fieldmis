@@ -125,21 +125,37 @@ describe('version check', () => {
     expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })
   })
 
-  it('learns it is out of date with nothing to send, by asking with no mutations', async () => {
-    const { server, calls } = fakeServer({ minVersion: '2.0.0' })
-    await checkVersion(db, server)
-    expect(calls).toEqual([[]])
+  const setMinimum = (value: unknown) => db.table('app_setting').put({ key: 'min_app_version', value })
+
+  it('learns it is out of date with nothing to send, from the local copy of the settings', async () => {
+    await setMinimum('2.0.0')
+    await checkVersion(db, '1.9.9')
     expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })
   })
 
-  it('clears the block once the server no longer asks for an update', async () => {
-    await checkVersion(db, fakeServer({ minVersion: '2.0.0' }).server)
-    await checkVersion(db, fakeServer().server)
+  it('clears the block once the minimum no longer asks for an update', async () => {
+    await setMinimum('2.0.0')
+    await checkVersion(db, '1.9.9')
+    await checkVersion(db, '2.0.0')
+    expect(await readUpdateRequired(db)).toBeNull()
+    await checkVersion(db, '1.9.9')
+    await db.table('app_setting').delete('min_app_version')
+    await checkVersion(db, '1.9.9')
+    expect(await readUpdateRequired(db)).toBeNull()
+  })
+
+  it('reads a minimum stored as a number as the server does, and no minimum from null', async () => {
+    await setMinimum(2)
+    await checkVersion(db, '1.9.9')
+    expect(await readUpdateRequired(db)).toEqual({ minVersion: '2' })
+    await setMinimum(null)
+    await checkVersion(db, '1.9.9')
     expect(await readUpdateRequired(db)).toBeNull()
   })
 
   it('keeps the block as it was when the server cannot be reached', async () => {
-    await checkVersion(db, fakeServer({ minVersion: '2.0.0' }).server)
+    await setMinimum('2.0.0')
+    await checkVersion(db, '1.9.9')
     await writeMany(1)
     await expect(push(db, fakeServer({ fail: true }).server)).rejects.toThrow('offline')
     expect(await readUpdateRequired(db)).toEqual({ minVersion: '2.0.0' })

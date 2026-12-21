@@ -1,4 +1,6 @@
 import type { LocalStore, OutboxRecord, PushResult } from './db'
+import { localSetting } from './keyTables'
+import { versionBelow } from './version'
 
 // Push (architecture section 5): send pending outbox records to sync_push,
 // oldest first, in batches; remove the ones the server acknowledged and keep
@@ -59,8 +61,8 @@ export async function push(db: LocalStore, server: PushServer, opts: PushOptions
   // stored is not sent again in a loop.
   const tried = new Set<string>()
   // The answer to the last call, for the version check. With nothing to send
-  // the server is not called: runSync asks with checkVersion at the end of
-  // the sync instead, so the first sync is not held up by an empty call.
+  // the server is not called: runSync checks the version with checkVersion,
+  // from the settings it pulled, so no empty call is made.
   let last: PushAnswer | null = null
 
   for (;;) {
@@ -96,10 +98,18 @@ export async function push(db: LocalStore, server: PushServer, opts: PushOptions
   return summary
 }
 
-/** Asks sync_push, with no mutations, whether this app version is still
- *  accepted, so an app with an empty outbox learns it is out of date too. */
-export async function checkVersion(db: LocalStore, server: PushServer): Promise<void> {
-  await recordUpdateRequired(db, await server.syncPush([]))
+/** The version check for a sync that sent nothing, with no call to the
+ *  server: the minimum is read from the local copy of app_setting, which the
+ *  sync has just pulled, and compared here by the server's own rule. So an app
+ *  with an empty outbox learns it is out of date too, at no extra request. */
+export async function checkVersion(db: LocalStore, appVersion: string): Promise<void> {
+  const value = await localSetting(db, 'min_app_version')
+  const minVersion = typeof value === 'string' || typeof value === 'number' ? String(value) : null
+  await recordUpdateRequired(db, {
+    results: [],
+    updateRequired: minVersion !== null && versionBelow(appVersion, minVersion),
+    minVersion,
+  })
 }
 
 /** Stores what the server said about this app version: the block is set or cleared. */
