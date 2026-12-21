@@ -134,6 +134,17 @@ npm run e2e
 
 `npm test` is the app's unit tests; they hold their own fixtures and include both examples' role menus. `fn:test` runs the two Edge Functions against the local database as the demo users. `e2e` builds the app and drives it in a browser as the demo users (about two minutes).
 
+`npm run e2e` passes only on the state steps 5 and 7 leave: a fresh reset, the seed, `alerts:now`, and the Edge Functions answering. To get back to that state in one go at any later time (after the database tests, or a day's work on the data), with `FIELDMIS_CONFIG` set:
+
+```powershell
+npm run e2e:prepare
+npm run e2e
+```
+
+or `npm run e2e:full` for both. `e2e:prepare` resets the local database, loads the configuration and the demo data, raises the alerts, starts the Edge Functions container if it is stopped (after `npx supabase start` it often is: `npx supabase status` lists it under "Stopped services") and waits until the functions answer. Without it, the alerts and users tests fail in ways that look like bugs in the app.
+
+The database tests need the opposite, an empty database, so the two suites cannot share one state: `npm run db:test:fresh` resets and runs them, and `npm run e2e:prepare` is needed again before the next end-to-end run.
+
 If something fails, it is either the demo file (a name in `e2e` that is not in `places` or `items`, a category with fewer than two items) or a place where a programme's words or shape are still written in code. For the second, see the list at the end.
 
 ## 9. The first demo
