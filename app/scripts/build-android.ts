@@ -110,7 +110,10 @@ await drawImages()
 // ------------------------------------------------------------ sync and Gradle
 run('npx', ['cap', 'sync', 'android'], APP, env)
 const gradle = join(ANDROID, win ? 'gradlew.bat' : 'gradlew')
-run(gradle, ['assembleDebug', '--console=plain'], ANDROID, env)
+// No daemon: a daemon started here outlives the build and keeps this command's
+// output open, so a caller reading the output (a pipe, a CI step, an agent)
+// would wait for it long after the APK is written.
+run(gradle, ['assembleDebug', '--console=plain', '--no-daemon'], ANDROID, env)
 const apk = join(ANDROID, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')
 console.log(`\nDebug build: ${relative(process.cwd(), apk)}`)
 if (install) run(adb(), ['install', '-r', apk], ANDROID, env)
