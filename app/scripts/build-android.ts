@@ -5,7 +5,8 @@
 // client is a configuration name or path, as FIELDMIS_CONFIG takes it
 // (config/project.ts); unset, FIELDMIS_CONFIG or feeding. The configuration's
 // "app" block gives the application id, name, icon, launch screen and server
-// address. --install puts the debug build on the connected phone or emulator.
+// address. --install puts the debug build on the connected phone or emulator
+// and, for a local server, opens the adb tunnel the app needs to reach it.
 //
 // Steps: build the web app for the wrapper (no service worker, the client's
 // server baked in), write the client's Android settings into android/client
@@ -117,6 +118,14 @@ run(gradle, ['assembleDebug', '--console=plain', '--no-daemon'], ANDROID, env)
 const apk = join(ANDROID, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')
 console.log(`\nDebug build: ${relative(process.cwd(), apk)}`)
 if (install) run(adb(), ['install', '-r', apk], ANDROID, env)
+// A local stack is on this computer, not on the phone: the phone's own
+// 127.0.0.1 is carried here through adb. See docs/new-project.md, section 9,
+// for how to take it away again when testing offline.
+if (server.protocol === 'http:') {
+  const port = server.port || '80'
+  if (install) run(adb(), ['reverse', `tcp:${port}`, `tcp:${port}`], ANDROID, env)
+  else console.log(`Local server: after installing, run "adb reverse tcp:${port} tcp:${port}" so the app reaches it.`)
+}
 
 // ------------------------------------------------------------ helpers
 

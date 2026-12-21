@@ -157,6 +157,33 @@ Open the address it prints and sign in with a login and password from `.env.loca
 
 For a client's own icons, replace `app/public/icons/icon-192.png` and `icon-512.png`.
 
+### On an Android phone or emulator
+
+With `JAVA_HOME` (Android Studio's `jbr` folder will do) and `ANDROID_HOME` set, and a phone or emulator connected:
+
+```powershell
+npm run android -- acme --install
+```
+
+The configuration's `app.server_url` must be `http://127.0.0.1:54321` for the local database, not `localhost`: inside the wrapper the app itself is served at `https://localhost`. That address is the phone's own, so the phone has to be given a way to this computer. `--install` opens it; by hand it is:
+
+```powershell
+adb reverse tcp:54321 tcp:54321
+```
+
+The tunnel is gone after the adb server restarts; run the line again. `adb reverse --list` shows whether it is there.
+
+**Testing offline.** Removing the tunnel is not enough. Connections the app already holds keep working, so the app still reaches the server and an offline test passes without having been offline (seen on 2026-12-21: 20 seconds after `adb reverse --remove`, the app still got an answer). Restart the adb server as well, then check before trusting the test:
+
+```powershell
+adb reverse --remove tcp:54321
+adb kill-server
+adb start-server
+adb reverse --list        # must print nothing
+```
+
+After that the app shows its entries as not sent, and nothing new appears on the server. Airplane mode alone is not a test either: the app then shows itself as offline, but the tunnel does not go through the phone's network and still carries requests to the server. To go back online, run `adb reverse tcp:54321 tcp:54321` again; the app sends what is waiting at its next sync (on the next change, or within five minutes).
+
 ## 10. Going live
 
 `docs/deploy.md`, with `config/acme.json` as the client's configuration file. Do not load the demo file into a real project: `npm run seed` refuses an address that is not local, on purpose.
