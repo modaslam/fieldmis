@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { assignmentMutations, groupUsers, userAdmin, type Invoke } from './users'
+import { assignmentMutations, groupUsers, pushOne, userAdmin, type Invoke } from './users'
 
 describe('grouping users', () => {
   it('puts each live assignment under its user, sorted by name, and ignores deleted ones', () => {
@@ -26,6 +26,22 @@ describe('assignment writes', () => {
     expect(add).toMatchObject({ table: 'assignment', op: 'upsert', row: { user_id: 'u1', role_key: 'head_chef', place_id: 'p1' } })
     expect(add.row.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(assignmentMutations.remove('a1')).toMatchObject({ table: 'assignment', op: 'delete', row: { id: 'a1' } })
+  })
+
+  it('sends the app version with the write and reads the result from the answer', async () => {
+    const calls: unknown[] = []
+    const db = (results: unknown) => ({
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args })
+        return { data: results ? { results, update_required: false, min_version: null } : null, error: results ? null : { message: 'x' } }
+      },
+      auth: { getSession: async () => ({ data: { session: null } }) },
+    }) as never
+    const m = assignmentMutations.remove('a1')
+    expect(await pushOne(db([{ status: 'applied' }]), m)).toEqual({ ok: true })
+    expect(calls).toEqual([{ fn: 'sync_push', args: { p_mutations: [m], p_app_version: expect.any(String) } }])
+    expect(await pushOne(db([{ status: 'rejected', reason: 'not_permitted' }]), m)).toEqual({ ok: false, error: 'not_permitted' })
+    expect(await pushOne(db(null), m)).toEqual({ ok: false, error: 'network' })
   })
 })
 

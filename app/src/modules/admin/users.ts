@@ -3,6 +3,7 @@
 // sync_push, and the things only the server can do (create a sign-in, block
 // one, set a password) go through the Edge Function invite-user.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { pushOnline } from '../../sync/pushOnline'
 
 export interface ProfileRow { id: string; full_name: string | null; phone: string | null; locale: string | null; active: boolean; version: number }
 export interface AssignmentRow { id: string; user_id: string; role_key: string; place_id: string; deleted_at: string | null }
@@ -38,9 +39,8 @@ export const assignmentMutations = {
 
 /** Sends one mutation to sync_push as the signed-in admin; the error is the server's reason. */
 export async function pushOne(db: SupabaseClient, m: ReturnType<typeof assignmentMutations.add> | ReturnType<typeof assignmentMutations.remove>): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { data, error } = await db.rpc('sync_push', { p_mutations: [m] })
-  const out = (data as { status?: string; reason?: string }[] | null)?.[0]
-  if (error || !out) return { ok: false, error: 'network' }
+  const out = (await pushOnline(db, [m]))?.[0]
+  if (!out) return { ok: false, error: 'network' }
   return out.status === 'rejected' ? { ok: false, error: out.reason ?? 'failed' } : { ok: true }
 }
 

@@ -102,7 +102,8 @@ export async function checkVersion(db: LocalStore, server: PushServer): Promise<
   await recordUpdateRequired(db, await server.syncPush([]))
 }
 
-async function recordUpdateRequired(db: LocalStore, answer: PushAnswer): Promise<void> {
+/** Stores what the server said about this app version: the block is set or cleared. */
+export async function recordUpdateRequired(db: LocalStore, answer: PushAnswer): Promise<void> {
   if (answer.updateRequired) {
     const row: UpdateRequiredRow = { table: UPDATE_REQUIRED, cursor: null, min_version: answer.minVersion }
     await db.table('sync_state').put(row)

@@ -5,6 +5,7 @@
 // choose what to offer and build the mutations in the right order.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { todayHere } from '../../core/placeSettings'
+import { pushOnline } from '../../sync/pushOnline'
 
 export interface PlaceAdminRow {
   id: string; type_key: string; parent_id: string | null; name: string; code: string | null
@@ -216,9 +217,8 @@ export function figureOn<T extends DatedRow>(rows: T[], day: string): T | undefi
 
 /** Sends the mutations in order in one call; the first refusal stops the report with the server's reason. */
 export async function pushAll(db: SupabaseClient, mutations: Mutation[]): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { data, error } = await db.rpc('sync_push', { p_mutations: mutations })
-  const out = data as { status?: string; reason?: string }[] | null
-  if (error || !out || out.length !== mutations.length) return { ok: false, error: 'network' }
+  const out = await pushOnline(db, mutations)
+  if (!out || out.length !== mutations.length) return { ok: false, error: 'network' }
   const bad = out.find((r) => r.status === 'rejected')
   return bad ? { ok: false, error: bad.reason ?? 'failed' } : { ok: true }
 }

@@ -104,7 +104,15 @@ describe('place mutations', () => {
 })
 
 describe('pushAll', () => {
-  const db = (data: unknown, error: unknown = null) => ({ rpc: async () => ({ data, error }) }) as never
+  // The version-aware sync_push: results inside an answer, no session (so no local store) in these tests.
+  const calls: unknown[] = []
+  const db = (results: unknown, error: unknown = null) => ({
+    rpc: async (fn: string, args: unknown) => {
+      calls.push({ fn, args })
+      return { data: results ? { results, update_required: false, min_version: null } : null, error }
+    },
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  }) as never
   const two = [placeMutations.setActive('a', false), placeMutations.setActive('b', false)]
   it('succeeds when every mutation is applied', async () => {
     expect(await pushAll(db([{ status: 'applied' }, { status: 'overwrote' }]), two)).toEqual({ ok: true })
@@ -112,5 +120,10 @@ describe('pushAll', () => {
   it('reports the server reason of a refusal, and a missing answer as network', async () => {
     expect(await pushAll(db([{ status: 'applied' }, { status: 'rejected', reason: 'not_permitted' }]), two)).toEqual({ ok: false, error: 'not_permitted' })
     expect(await pushAll(db(null, { message: 'x' }), two)).toEqual({ ok: false, error: 'network' })
+  })
+  it('sends the app version, so an admin write takes part in the version check', async () => {
+    calls.length = 0
+    await pushAll(db([{ status: 'applied' }, { status: 'applied' }]), two)
+    expect(calls).toEqual([{ fn: 'sync_push', args: { p_mutations: two, p_app_version: expect.any(String) } }])
   })
 })
