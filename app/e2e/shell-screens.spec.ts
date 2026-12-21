@@ -50,6 +50,19 @@ test('the phone bar holds five items at most, the rest under More', async ({ pag
   await shot(page, 'more-390')
 })
 
+// Open issue 1 (from T39): the admin's bar ran off a 375 px screen and its last items could not be tapped.
+test('at 375 wide the admin bar fits the screen: every item is inside it and the page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await signInAs(page, 'admin')
+  const buttons = page.getByRole('navigation').getByRole('button')
+  await expect(buttons.first()).toBeVisible()
+  for (const box of await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as { left: number; right: number }))) {
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(375)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
 test('a refused change is listed and can be discarded', async ({ page }) => {
   const place = (await (await serverAs('viewer')).from('place').select('id, name').is('deleted_at', null).limit(1)).data![0]
   await page.setViewportSize(PHONE)
