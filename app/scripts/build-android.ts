@@ -197,7 +197,7 @@ function run(cmd: string, argv: string[], cwd: string, runEnv: NodeJS.ProcessEnv
   console.log(`\n> ${cmd} ${argv.join(' ')}`)
   if (!win) return void execFileSync(cmd, argv, { cwd, env: runEnv, stdio: 'inherit' })
   // npx, npm and gradlew are .cmd and .bat files on Windows, which need cmd.
-  const quoted = [cmd, ...argv].map((a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')
+  const quoted = [cmd, ...argv].map((a) => (/[\s"]/.test(a) ? `"${a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"` : a)).join(' ')
   execSync(quoted, { cwd, env: runEnv, stdio: 'inherit' })
 }
 
@@ -206,7 +206,7 @@ function hex(c: string): { r: number; g: number; b: number } {
 }
 
 function xml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, "\\'").replace(/"/g, '\\"')
+  return s.replace(/\\/g, '\\\\').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, "\\'").replace(/"/g, '\\"')
 }
 
 function fail(message: string): never {
