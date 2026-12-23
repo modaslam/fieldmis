@@ -1,7 +1,5 @@
 # Architecture
 
-Status: draft, 2026-12-18. Every choice here is open to change before the first task starts.
-
 ## 1. Approaches considered
 
 ### How generic
@@ -21,7 +19,7 @@ A is chosen. C stays worth a look at the start of each bid: if a client only nee
 | Good | One codebase for Android, iPhone and Windows. No store review. Update by deploying | Best offline storage and background sync | Store listing with the same code |
 | Bad | On iPhone, sync only runs while the app is open, and the app must be added to the home screen for its storage to be safe from clean-up | Windows needs separate work. Two skill sets. Slower to build | Extra build and signing chores |
 
-The web app is chosen, and store apps were confirmed as wanted on 2026-12-18, so the third column is added on top of the first: the same build is wrapped with Capacitor for the Play Store and App Store (tasks T39 and T40). Windows keeps the browser-installed version.
+The first and third are used together: the web app is the product, and the same build is wrapped with Capacitor for the Play Store and App Store (Android in T39, iPhone and both releases in T40). Windows keeps the browser-installed version.
 
 What the wrapper brings with it:
 - An Apple developer account and a Google Play developer account per publisher, each with a fee. Whether apps are published under the client's account or one's own is decided per client.
@@ -42,21 +40,21 @@ Own outbox is chosen because the data makes it safe: one chef writes one kitchen
 
 | Layer | Choice | Why |
 |---|---|---|
-| Database, auth, files | Supabase (Postgres, Auth, Storage) | Access rules live in the database as row-level security, so no screen or API bug can leak another kitchen's rows. Daily backups come with it. Already the planned backend for other work |
+| Database, auth, files | Supabase (Postgres, Auth, Storage) | Access rules live in the database as row-level security, so no screen or API bug can leak another kitchen's rows. Daily backups come with it. |
 | Server logic | SQL functions and triggers; Supabase Edge Functions only for email and scheduled jobs | Keeps one place for rules. No separate API server to host |
 | Scheduling | `pg_cron` | Missing-entry and alert checks |
 | Web app | React + TypeScript + Vite, `vite-plugin-pwa` | Widely known, with a mature toolchain |
 | Local storage | Dexie over IndexedDB | Offline copy and outbox |
-| Server state | TanStack Query for online-only screens (dashboard, admin) | |
+| Server state | TanStack Query for online-only screens (dashboard, admin) | Caching and refetching without hand-written state |
 | Screens | Tailwind + a small set of own components | Few screens; big touch targets matter more than a component library |
-| Charts | Recharts | Simple line and bar charts are all that is needed |
+| Charts | Own SVG components (`modules/watch/Charts.tsx`) | One line chart and one ranked list, drawn to the design's rules |
 | Languages | i18next, JSON files per language | TR-7 |
 | Export | SheetJS for XLSX, plain CSV writer | TR-6 |
-| Hosting | Cloudflare Pages | Already the planned host |
+| Hosting | Cloudflare Pages | Static hosting with custom domains; deploys from a folder or from Git |
 | Email | Resend (or any SMTP API) from an Edge Function | PR-5 |
-| Tests | pgTAP for database rules, Vitest for app logic, Playwright for the offline flow | |
+| Tests | pgTAP for database rules, Vitest for app logic, Playwright for whole flows, offline included | Each rule is tested where it lives |
 
-Implementers must read the current documentation of each library before using it (see `CONTRIBUTING.md`). Versions are pinned in the scaffold task, not here.
+Versions are pinned in `package.json` and `app/package.json`. Read the current documentation of a library before using it (see `CONTRIBUTING.md`).
 
 ## 3. Shape
 
@@ -88,7 +86,7 @@ Two kinds of screen:
 
 ```
 fieldmis/
-  CONTRIBUTING.md                 standing rules for whoever implements
+  CONTRIBUTING.md                 rules for contributors
   docs/                     these documents
   config/
     project.ts              which programme a command works on (FIELDMIS_CONFIG)
@@ -161,7 +159,7 @@ One Supabase project and one Cloudflare Pages site per client, in a region near 
 
 ## 9. Known limits
 
-- This limit is for iPhone users who use the browser version instead of the store app; T40 checks how storage behaves inside the store app. On iPhone the app must be added to the home screen. Otherwise Safari may clear its storage after a period of no use, and unsent entries with it. The app shows a blocking reminder on iPhone until installed.
+- In the browser version on iPhone the app must be added to the home screen. Otherwise Safari may clear its storage after a period of no use, and unsent entries with it. The app shows a blocking reminder on iPhone until installed. How storage behaves inside the iPhone store app is checked in T40.
 - Unsent data lives only on the device. A lost phone loses what had not synced. The sync mark and a "last sent" time are always visible for this reason.
 - Last-write-wins can discard a concurrent edit from view. It is never lost from the audit log.
 - The first sign-in on a device needs a connection.

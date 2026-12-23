@@ -191,7 +191,7 @@ npx tsx supabase/ops/export-invoices.ts invoices-drill
 ```
 
    The sync registry (`sync_table`) is filled by the migrations, so it is left out. Anything outside `public`, `auth.users` and `auth.identities` is rebuilt by the platform or by the migrations (the cron jobs, the bucket).
-3. **Make the new project the same shape.** Link to the scratch project and push the migrations (section 2), Loading the config (section 3) is not needed: the dump already holds the configuration tables.
+3. **Make the new project the same shape.** Link to the scratch project and push the migrations (section 2). Loading the config (section 3) is not needed: the dump already holds the configuration tables.
 
 ```powershell
 npx supabase link --project-ref <newref>
@@ -217,11 +217,11 @@ Remove-Item Env:PGOPTIONS
 |---|---|---|
 | 2026-12-19 | Local Supabase stack as the scratch project (Docker, Postgres 17, the same migrations) | See below |
 
-On 2026-12-19 the drill was carried out against the local stack, because no cloud account was available to the person doing the work: the demo seed (5 users, 36 places, 137 audit entries) and two invoice files were backed up with the commands above (`pg_dump` run inside the database container), the database was wiped with `supabase db reset`, which leaves exactly what a new project has after `db push`, and then restored. Counts before and after were identical for `place`, `place_closure`, `profile`, `assignment`, `audit_log` (137, so no triggers re-ran) and `auth.users`; all five demo users signed in with their old passwords (`npm run seed:check`); the cron jobs and the private `invoices` bucket came back from the migrations alone; the two files exported from the restored bucket were byte-identical to the originals.
+On 2026-12-19 the drill was carried out against the local stack: the demo seed (5 users, 36 places, 137 audit entries) and two invoice files were backed up with the commands above (`pg_dump` run inside the database container), the database was wiped with `supabase db reset`, which leaves exactly what a new project has after `db push`, and then restored. Counts before and after were identical for `place`, `place_closure`, `profile`, `assignment`, `audit_log` (137, so no triggers re-ran) and `auth.users`; all five demo users signed in with their old passwords (`npm run seed:check`); the cron jobs and the private `invoices` bucket came back from the migrations alone; the two files exported from the restored bucket were byte-identical to the originals.
 
 Two problems were found and are fixed in the commands above: a default `supabase db dump --data-only` also dumps `auth` sessions and logs, Storage and function-hook tables, which collide with a fresh project's own rows, and `public.sync_table` is filled by the migrations and so collided as well.
 
-**Still open:** the same drill against a real scratch project in the cloud (steps 1 to 7 as written, with connection strings) has not been done. Do it at the first real deployment and add a row to the table.
+The drill against a scratch project in the cloud (steps 1 to 7 as written) is part of the first real deployment. Add a row to the table when it is done.
 
 ## 11. Security checklist
 

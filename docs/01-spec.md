@@ -1,16 +1,14 @@
 # Spec: a reusable field-operations MIS kit
 
-Status: draft, 2026-12-18. Not yet approved. Calls marked **(my call)** are open to change.
-
 ## 1. What this is and why
 
-A client asked for an MIS for a school feeding programme (see `00-source-requirements.md`). That project was missed. The same shape of request comes up again and again from NGOs and small operators: people in the field enter a few numbers a day on a phone with poor internet, there is stock to keep track of, someone has to approve purchases, and a manager wants a dashboard and an Excel export.
+NGOs and small operators often need the same kind of system: people in the field enter a few numbers a day on a phone with poor internet, there is stock to keep track of, someone has to approve purchases, and a manager wants a dashboard and an Excel export.
 
-The kit is a working codebase that covers that shape, so that the next such project starts from a running system that is configured and extended, in days, instead of from an empty folder.
+The kit is a working codebase that covers that shape, so that each project starts from a running system that is configured and extended, in days, instead of from an empty folder. Its reference case is a school feeding programme, whose requirements are in `00-source-requirements.md`.
 
 Success means: for a new client of this shape, a demo with the client's own places, roles, items and words is running within two working days, and most of the remaining work is the parts that are truly particular to that client.
 
-## 2. What "generic" means here (my call)
+## 2. What "generic" means here
 
 Generic in what is configured, fixed in how it works. The kit knows about six things and nothing else:
 
@@ -53,7 +51,7 @@ Grouped by the six things. Each line names the source requirements it covers.
 - The same screen has stock used and stock received. Each item shows its unit beside the box; the unit is fixed by the item. A receipt names a vendor. (DE-4, DE-5, DE-6)
 - The chef picks what was on the menu from a list the admin maintains per country. (TR-8)
 - Everything works with no connection. A clear mark shows what has and has not reached the server. (DE-9, TR-3, TR-4)
-- Submitting locks the day as "submitted". It can still be corrected: by the chef within a set number of days (default 3, **my call**), by a manager at any time. A correction after submission needs a short reason. (DE-7, UA-3)
+- Submitting locks the day as "submitted". It can still be corrected: by the chef within a set number of days (default 3), by a manager at any time. A correction after submission needs a short reason. (DE-7, UA-3)
 - Every submission and correction is recorded with who, when, old value, new value and reason, and can be viewed from the entry. (DE-8, UA-6)
 
 ### 4.3 Stock
@@ -66,13 +64,13 @@ Grouped by the six things. Each line names the source requirements it covers.
 - Chef submits, admin approves (and may change quantities) or rejects with a reason. (PR-4)
 - An approved requisition can be emailed to a vendor from the app. The send is logged. (PR-5)
 - An invoice records vendor, number, date, total, line items and a photo. (TR-10)
-- An invoice is flagged when a line's unit price is above the standard price by more than a set percentage (default 10%, **my call**), or when the lines do not add up to the total. (TR-11)
+- An invoice is flagged when a line's unit price is above the standard price by more than a set percentage (default 10%), or when the lines do not add up to the total. (TR-11)
 
 ### 4.5 Watching
 - A working day with no submitted report by a cut-off time is a missing entry. The chef is told in the app; the manager sees it. (FM-4)
 - A calendar per kitchen shows each day as entered, missing (red), or not a working day. (FM-5)
 - Low stock: balance below the item's reorder level for that kitchen. (SM-5)
-- Unusually high consumption: a day's usage of an item more than a set multiple (default 1.5, **my call**) of that kitchen's own average over the previous 28 working days. Where meals were recorded the comparison is per meal served, so a big day does not raise a false flag. (SM-5)
+- Unusually high consumption: a day's usage of an item more than a set multiple (default 1.5) of that kitchen's own average over the previous 28 working days. Where meals were recorded the comparison is per meal served, so a big day does not raise a false flag. (SM-5)
 - Counts against target: served compared with enrolment, per school and class. (FM-2)
 - Dashboard: total served today, by school and by kitchen, trends by day, week, month, quarter, year or any range, stock used by item and kitchen, current balances. Simple charts, filters by place and date. (AD-1 to AD-6, FM-3)
 - Any table on screen can be copied, or downloaded as CSV or XLSX. (AD-6, TR-6)
@@ -89,7 +87,7 @@ Grouped by the six things. Each line names the source requirements it covers.
 - Barcode scanning, batch and expiry tracking, multi-unit conversion (an item has exactly one unit).
 - Transfers of stock between kitchens in the first version. The ledger allows for them; no screen is built.
 - SMS, WhatsApp or push notifications in the first version. In-app and email only.
-- Separately written native apps. The store apps are the same web app in a wrapper (decided 2026-12-18, see §7).
+- Separately written native apps. The store apps are the same web app in a wrapper (see §7).
 - Many clients sharing one database. Each client gets their own deployment.
 
 ## 6. Would make it a failure even if it works
@@ -100,10 +98,8 @@ Grouped by the six things. Each line names the source requirements it covers.
 - Starting the next project means renaming "kitchen" in code.
 - It needs a training session.
 
-## 7. Open questions
+## 7. Decisions
 
-Until answered, the drafts assume the first option of each open question.
-
-1. **How wide is "generic"?** Open. Assumed: the six-thing shape above (field entry + stock + approvals + watching). The alternative is narrower (feeding programmes only, which lets the screens be more specific) or wider (any data collection, which is the form builder ruled out above).
-2. **Do clients need apps in the Play Store and App Store?** Answered 2026-12-18: yes, it can be. The web app is wrapped for both stores (tasks T39 and T40). The browser-installed version stays, for Windows and as a fallback.
-3. **One deployment per client.** Answered 2026-12-18: yes, per client. No client column on any table. Original wording of the question: One deployment per client, or one hosted product many clients sign up to?** Assumed: one per client. The second adds a client column to every table and changes every access rule, so it must be decided before the first migration.
+1. **Scope.** The six things in §2: field entry, stock, approvals and watching, over places and people. Not a general form builder.
+2. **Store apps.** The web app is wrapped for the Play Store and the App Store. The browser-installed version stays, for Windows and for anyone who prefers it.
+3. **One deployment per client.** No table has a client column.

@@ -1,6 +1,6 @@
 # Data model
 
-Status: draft, 2026-12-18. Postgres (Supabase). Table and column names here are the names to use in migrations.
+Postgres (Supabase). Table and column names here are the names to use in migrations.
 
 ## 1. Rules for every table
 

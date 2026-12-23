@@ -132,7 +132,7 @@ npm run fn:test
 npm run e2e
 ```
 
-`npm test` is the app's unit tests; they hold their own fixtures and include both examples' role menus. `fn:test` runs the two Edge Functions against the local database as the demo users. `e2e` builds the app and drives it in a browser as the demo users (about two minutes).
+`npm test` is the app's unit tests; they hold their own fixtures and include both examples' role menus. `fn:test` runs the two Edge Functions against the local database as the demo users. `e2e` builds the app and drives it in a browser as the demo users.
 
 `npm run e2e` passes only on the state steps 5 and 7 leave: a fresh reset, the seed, `alerts:now`, and the Edge Functions answering. To get back to that state in one go at any later time (after the database tests, or a day's work on the data), with `FIELDMIS_CONFIG` set:
 
@@ -223,4 +223,4 @@ Found by writing the clinic programme and running everything against it. Each is
 10. The read-only page was `myschool` / `MySchoolPage`; now `myplace` / `MyPlacePage` (its title was already the level's label from the database).
 11. The daily module called the reporting place `kitchenId` throughout; now `reportPlaceId`. One comment in `admin/items.ts` said "enrolment".
 
-Left as they are, on purpose: the `supplies` link kind (part of the data model, and a programme need not use it), the feeding words inside test fixtures and in already committed migrations' comments (migrations are never edited), and `docs/00-source-requirements.md`, the feeding programme's own brief.
+Left as they are, on purpose: the `supplies` link kind (part of the data model, and a programme need not use it), the feeding words inside test fixtures and in already committed migrations' comments (migrations are never edited), and `docs/00-source-requirements.md`, the feeding programme's own requirements.
