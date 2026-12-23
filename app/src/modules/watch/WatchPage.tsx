@@ -204,7 +204,7 @@ export default function WatchPage() {
 
   const filters = (
     <form aria-label={t('watch.filters')} onSubmit={(e) => e.preventDefault()}
-      className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:justify-end">
+      className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-end md:justify-end">
       <Select label={t('watch.scope')} dense className="col-span-2 md:min-w-44" value={placeId}
         onChange={(e) => setPlaceId(e.target.value)}>
         <option value={ALL}>{t('watch.allPlaces')}</option>

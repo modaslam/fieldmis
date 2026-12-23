@@ -27,6 +27,9 @@ const MARK: Record<Exclude<CalendarState, 'future'>, DayState> = {
 }
 const LEGEND: Exclude<CalendarState, 'future'>[] = ['entered', 'missing', 'not_working']
 
+/** On wide screens the month is a ruled page: a line under each week, the day's number then its mark. */
+const ruled = 'md:min-h-16 md:flex-row md:justify-start md:gap-2 md:border-b md:border-rule'
+
 /** "Wednesday 16 December, missing": what a screen reader says for a mark. */
 function markLabel(day: string, lang: string, stateText: string, place?: string): string {
   return [place, `${formatDay(day, lang)}, ${stateText}`].filter(Boolean).join(', ')
@@ -84,13 +87,14 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
     <div>
       <PageHeader title={t('calendar.title')} actions={actions} />
 
-      <div className="flex items-center justify-between gap-3 pb-3">
+      <div className="md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-8 md:pb-5">
+      <div className="flex items-center justify-between gap-3 pb-3 md:-ml-3 md:justify-start md:gap-1 md:pb-0">
         <IconButton icon={ChevronLeft} label={t('calendar.previous')} onClick={() => step(-1)} />
-        <span className="text-17 font-semibold text-ink">{month}</span>
+        <span className="text-17 font-semibold text-ink md:min-w-40 md:text-center">{month}</span>
         <IconButton icon={ChevronRight} label={t('calendar.next')} onClick={() => step(1)} />
       </div>
 
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 pb-4 text-14 text-ink-2">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 pb-4 text-14 text-ink-2 md:pb-0">
         {LEGEND.map((s) => (
           <li key={s} className="flex items-center gap-1">
             <DayMark state={MARK[s]} label={stateText(s)} />
@@ -98,6 +102,7 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
           </li>
         ))}
       </ul>
+      </div>
 
       {cal.isError ? <p role="alert" className="py-4 text-15 text-red">{t('calendar.failed')}</p> : null}
       {cal.data && rows.length === 0 ? <EmptyState>{t('calendar.empty')}</EmptyState> : null}
@@ -108,19 +113,19 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
           return t('calendar.entered', { done: formatNumber(done, lang), total: formatNumber(total, lang) })
         })()}>
           <div data-testid="calendar-month" className="pt-3">
-            <div className="grid grid-cols-7 text-center text-13 text-ink-3">
+            <div className="grid grid-cols-7 text-center text-13 text-ink-3 md:border-b md:border-rule md:pb-2 md:text-left">
               {weekdays.map((w) => <span key={w}>{w}</span>)}
             </div>
-            <div className="mt-1 grid grid-cols-7">
-              {Array.from({ length: leading }, (_, i) => <span key={`pad-${i}`} />)}
+            <div className="mt-1 grid grid-cols-7 md:mt-0">
+              {Array.from({ length: leading }, (_, i) => <span key={`pad-${i}`} className={ruled} />)}
               {monthCells(rows, selected, days).map((cell) => {
                 const state = cell.state ?? 'future'
-                const faint = <span className="text-12 text-ink-3">{cell.dayOfMonth}</span>
+                const faint = <span className="text-12 text-ink-3 md:order-first md:w-5 md:text-right md:text-15 md:text-ink-2">{cell.dayOfMonth}</span>
                 // A future day, or a day the server gave no row for, is blank and cannot be opened.
                 if (state === 'future') {
                   return (
                     <span key={cell.day} data-testid={`cal-day-${cell.day}`} data-state="future"
-                      className="flex min-h-14 flex-col items-center justify-center gap-0.5">
+                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 ${ruled}`}>
                       <span className="size-7" />{faint}
                     </span>
                   )
@@ -129,12 +134,13 @@ export default function CalendarPage({ onOpenDay }: { onOpenDay: (placeId: strin
                 return (
                   <button key={cell.day} type="button" data-testid={`cal-day-${cell.day}`} data-state={state}
                     aria-label={label} title={label} onClick={() => onOpenDay(selected, cell.day)}
-                    className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm active:bg-rule ${motion} ${focusRing}`}>
+                    className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 active:bg-rule max-md:rounded-sm ${ruled} ${motion} ${focusRing}`}>
                     <DayMark state={MARK[state]} today={cell.day === today} label={label} />
                     {faint}
                   </button>
                 )
               })}
+              {Array.from({ length: (7 - ((leading + days.length) % 7)) % 7 }, (_, i) => <span key={`end-${i}`} className={ruled} />)}
             </div>
           </div>
         </Section>

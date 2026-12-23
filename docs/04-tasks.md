@@ -1,6 +1,6 @@
 # Tasks
 
-Status: draft, 2026-12-18. 56 tasks in 9 phases. Do them in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
+58 tasks in 9 phases. T40 is the one still to do. Do tasks in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
 ## How to hand one out
 
@@ -20,14 +20,14 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 ## Progress
 
 - [x] Phase 0: T01 ✓ T02 ✓ T03 ✓ T04 ✓ T05 ✓ T06 ✓ T07 ✓
-- [ ] Phase 1: T08 ✓ T09 ✓ T10 ✓ T11 ✓ T12 ✓
-- [ ] Phase 2: T13 ✓ T14 ✓ T15 ✓ T16 ✓
-- [ ] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20 ✓
-- [ ] Phase 4: T21 ✓ T22 ✓ T23 ✓ T24 ✓ T25 ✓ T26 ✓
-- [ ] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
+- [x] Phase 1: T08 ✓ T09 ✓ T10 ✓ T11 ✓ T12 ✓
+- [x] Phase 2: T13 ✓ T14 ✓ T15 ✓ T16 ✓
+- [x] Phase 3: T17 ✓ T18 ✓ T19 ✓ T20 ✓
+- [x] Phase 4: T21 ✓ T22 ✓ T23 ✓ T24 ✓ T25 ✓ T26 ✓
+- [x] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 - [x] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 ✓ T51 ✓
-- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓ T57 ✓
+- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓ T57 ✓ T58 ✓
 
 ---
 
@@ -350,6 +350,16 @@ Found by the owner's review of `docs/design/screens/final/` on 2026-12-20. The P
 **Found by:** T56. The day's History panel took 8.5 s as an app user at about 18.7k audit rows (12 ms as postgres), so `day-entry-screens.spec.ts` times out once a dev database has had several full e2e runs. The `->>` jsonb filters are not leakproof, so Postgres runs the policy's `can()` on every daily_report and count_line audit row before they apply; only `table_name` reaches the index.
 **Do:** In `HistoryPanel`, replace the `.or(row_id…, new_row->>report_id…, old_row->>report_id…)` query: read the ids of the report's `count_line` rows (soft-deleted included), then read `audit_log` with `.in('table_name', ['daily_report','count_line']).in('row_id', [reportId, ...lineIds]).order('at')`. No jsonb predicate against `audit_log` from the app. No migration. History of a line that was hard-deleted is not found; the app only soft-deletes.
 **Done when:** a Vitest test shows the panel builds the row-id query and still shows the history of a soft-deleted line; a pgTAP test shows a user with `daily.view` at the place gets the report's and its lines' audit rows (soft-deleted line included) through the row-id query and a user without reach gets none; `EXPLAIN` as `authenticated` shows an index scan on `audit_log_row_idx` with no thousands of "Rows Removed by Filter"; `tests/day-entry-screens.spec.ts` passes with at least 20k `audit_log` rows; `npm test` and `npm run e2e` pass.
+
+### T58 Figures line up · small
+**Read:** `docs/05-design.md`. Depends on T57.
+**Found by:** a review of the final screenshots on 2026-12-23.
+**Do:**
+1. The stock ledger is a ruled table with Date, Movement, In, Out and Balance; the date sits under the movement on phones. Every figure on the page has the same number of decimals, and the unit is said once, in the subtitle.
+2. Chart labels stand where no line, target or other label runs through them.
+3. The unit after a `NumberField` has a column of one width, so the boxes of a list line up.
+4. On wide screens: the place and sync status start at the page edge; the dashboard filters share one bottom line; the calendar month is ruled by week with the day's number beside its mark; the language choice in the side bar is the 36 high size.
+**Done when:** a Vitest test shows the ledger's columns and decimals; a Vitest test shows a chart label clear of the lines around a low day near the axis; screenshots at 390 and 1280 show the above; `npm test` and `npm run e2e` pass.
 
 ---
 

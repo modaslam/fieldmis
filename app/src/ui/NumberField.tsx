@@ -11,7 +11,7 @@ export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
   kind?: 'int' | 'decimal'
   /** A value is still expected here: an empty box gets the darker border. */
   expected?: boolean
-  /** Shown after the box, such as kg. */
+  /** Shown after the box, such as kg, in a column of one width so the boxes of a list line up. */
   unit?: string
   /** The value cannot be used: red border, and marked invalid for screen readers. */
   invalid?: boolean
@@ -47,7 +47,7 @@ export default function NumberField({
         data-number-field="" value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={next}
         className={`h-11 w-22 rounded-lg border bg-surface px-3 text-right text-20 font-medium text-ink read-only:bg-paper disabled:bg-paper disabled:text-ink-2 ${border} ${motion} ${focusRing}`}
         {...rest} />
-      {unit && <span className="min-w-8 text-14 text-ink-2">{unit}</span>}
+      {unit && <span className="min-w-20 text-14 text-ink-2">{unit}</span>}
     </span>
   )
 }

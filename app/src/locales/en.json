@@ -229,6 +229,8 @@
     "date": "Date",
     "movement": "Movement",
     "qty": "Quantity",
+    "in": "In",
+    "out": "Out",
     "balance": "Balance",
     "opening": "Opening",
     "closing": "Closing",

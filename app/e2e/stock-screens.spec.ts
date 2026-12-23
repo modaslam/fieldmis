@@ -62,7 +62,8 @@ test('a manager records an adjustment with a note and the balance changes', asyn
     await expect(page.getByTestId(`balance-${item!.id}`)).toContainText(`${Number(after!.qty)} `)
     await page.getByTestId(`balance-row-${item!.id}`).click()
     const entry = page.getByTestId('ledger-entry').filter({ hasText: NOTE })
-    await expect(entry).toContainText('+7.5')
+    await expect(entry.getByTestId('ledger-in')).toHaveText(/^7\.50*$/)
+    await expect(entry.getByTestId('ledger-out')).toBeEmpty()
     await expect(page.getByTestId('ledger-closing')).toContainText(String(Number(after!.qty)))
   } finally {
     if (createdId) {

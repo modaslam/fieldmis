@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Point, RankLine, ServedPoint } from './watchData'
 import type { Scale } from './chartScale'
+import { labelWidth, placeLabel, segmentsOf, type Box, type Spot } from './labelSpot'
 import { chartTheme } from '../../ui/chartTheme'
 import TotalRow from '../../ui/TotalRow'
 
@@ -102,32 +103,40 @@ export function ServedChart({ points, scale, label, testId, seriesLabel, targetL
 
   // The dashed comparison, broken where a period has no target.
   const targetRuns: string[] = []
-  const runs: string[][] = [[]]
+  const runs: (readonly [number, number])[][] = [[]]
   for (let i = 0; i < n; i++) {
     const tv = points[i].target
     if (tv === null) runs.push([])
-    else runs[runs.length - 1].push(`${x(i)},${y(tv)}`)
+    else runs[runs.length - 1].push([x(i), y(tv)])
   }
-  for (const r of runs) if (r.length > 0) targetRuns.push(r.join(' '))
+  for (const r of runs) if (r.length > 0) targetRuns.push(r.map((p) => p.join(',')).join(' '))
+
+  // Labels stand where no line, target or other label runs through them.
+  const segments = [
+    ...segmentsOf(points.map((p, i) => [x(i), y(p.served)] as const)),
+    ...runs.flatMap((r) => segmentsOf(r)),
+  ]
+  const bounds = { x1: left, y1: 4, x2: W, y2: top + plotH - 2 }
+  const taken: Box[] = []
+  const place = (px: number, py: number, text: string, prefer: 'above' | 'below') => {
+    const spot = placeLabel({ px, py, width: labelWidth(text), prefer, segments, taken, bounds })
+    taken.push(spot.box)
+    return spot
+  }
+  const last = n > 0 ? points[n - 1] : null
+  const lastSpot = last && last.missing === 0 ? place(x(n - 1), y(last.served), value(last.served), 'above') : null
 
   // A red label for each problem point that has room for one.
-  type Anchor = 'start' | 'middle' | 'end'
-  const problems: { key: string; px: number; py: number; text: string | null; lx: number; ly: number; anchor: Anchor }[] = []
+  const problems: { key: string; px: number; py: number; text: string | null; spot: Spot | null }[] = []
   for (let i = 0; i < n; i++) {
     const p = points[i]
     if (p.missing === 0) continue
     const px = x(i)
     const py = y(p.served)
     const prev = problems.filter((q) => q.text !== null).at(-1)
-    const room = !prev || px - prev.px > 140
-    // Under the point, or above it near the baseline; at either end of the chart, to the inner side.
-    const below = py + 22 < top + plotH - 4
-    const anchor: Anchor = px < left + 90 ? 'start' : px > W - right - 90 ? 'end' : 'middle'
-    const lx = anchor === 'start' ? px + 8 : anchor === 'end' ? px - 8 : px
-    const ly = below ? py + 22 : py - 12
-    problems.push({ key: p.x, px, py, text: room ? missingLabel(p) : null, lx, ly, anchor })
+    const text = !prev || px - prev.px > 140 ? missingLabel(p) : null
+    problems.push({ key: p.x, px, py, text, spot: text ? place(px, py, text, 'below') : null })
   }
-  const last = n > 0 ? points[n - 1] : null
 
   return (
     <figure data-testid={testId} className="m-0">
@@ -145,10 +154,10 @@ export function ServedChart({ points, scale, label, testId, seriesLabel, targetL
           ))}
           {targetRuns.map((pts) => <polyline key={pts} points={pts} {...chartTheme.comparison} />)}
           {n > 1 && <polyline points={points.map((p, i) => `${x(i)},${y(p.served)}`).join(' ')} {...chartTheme.series} strokeWidth={2.5} />}
-          {last && last.missing === 0 && (
+          {last && lastSpot && (
             <>
               <circle cx={x(n - 1)} cy={y(last.served)} r={4} fill={chartTheme.seriesPoint.fill} />
-              <text x={x(n - 1)} y={y(last.served) - 12} textAnchor={n > 1 ? 'end' : 'middle'} fontSize={12} fontWeight={600} className="fill-ink">
+              <text x={lastSpot.x} y={lastSpot.y} textAnchor={lastSpot.anchor} fontSize={12} fontWeight={600} className="fill-ink">
                 {value(last.served)}
               </text>
             </>
@@ -156,7 +165,7 @@ export function ServedChart({ points, scale, label, testId, seriesLabel, targetL
           {problems.map((p) => (
             <g key={p.key} data-testid="chart-missing">
               <circle cx={p.px} cy={p.py} {...chartTheme.problemPoint} r={4} strokeWidth={2} />
-              {p.text && <text x={p.lx} y={p.ly} textAnchor={p.anchor} {...chartTheme.problemLabel}>{p.text}</text>}
+              {p.spot && <text x={p.spot.x} y={p.spot.y} textAnchor={p.spot.anchor} {...chartTheme.problemLabel}>{p.text}</text>}
             </g>
           ))}
           {points.map((p, i) => showX(i) && (
