@@ -1,4 +1,4 @@
-# fieldmis: rules for whoever implements
+# fieldmis: rules for contributors
 
 A reusable kit for field-operations MIS projects (daily entry on phones, stock, approvals, dashboards). Design is in `docs/`. Work is in `docs/04-tasks.md`.
 

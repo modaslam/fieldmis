@@ -86,7 +86,7 @@ Two kinds of screen:
 
 ```
 fieldmis/
-  CONTRIBUTING.md                 rules for contributors
+  CONTRIBUTING.md           rules for contributors
   docs/                     these documents
   config/
     project.ts              which programme a command works on (FIELDMIS_CONFIG)

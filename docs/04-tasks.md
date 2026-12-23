@@ -2,11 +2,9 @@
 
 58 tasks in 9 phases. T40 is the one still to do. Do tasks in order within a phase; phases 2 to 5 each depend on phases 0 and 1.
 
-## How to hand one out
+## Taking a task
 
-To hand out a task:
-
-> Do task T07 from `docs/04-tasks.md`. Read `CONTRIBUTING.md` first, then the sections of the docs the task names. Do only that task. When its "Done when" checks pass, tick it in the task list and stop.
+Read `CONTRIBUTING.md` first, then the sections of the docs the task names. Do only that task. When its "Done when" checks pass, tick it in the list below.
 
 **Level** says how much care a task needs:
 - **easy**: one or two files, pattern already exists in the repo.
