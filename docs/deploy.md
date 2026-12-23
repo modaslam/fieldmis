@@ -158,11 +158,23 @@ Two copies, because Supabase's database backups do not include the files in Stor
 
 **Database.** Supabase takes daily backups on paid plans (**Database → Backups**), which you can restore from the dashboard. Besides that, keep your own copy when a client asks for one: section 10 shows the commands.
 
-**Invoice files, weekly.** `supabase/ops/export-invoices.ts` copies every file in the `invoices` bucket into a folder, with `manifest.json` listing the files, their sizes and any that failed. It exits with an error if any file could not be copied. `.github/workflows/backup-invoices.yml` runs it every Sunday at 02:30 UTC and keeps the result as a workflow artifact for 90 days.
+**Invoice files, weekly.** `supabase/ops/export-invoices.ts` copies every file in the `invoices` bucket into a folder, with `manifest.json` listing the files, their sizes and any that failed. It exits with an error if any file could not be copied. `.github/workflows/backup-invoices.yml` runs it every Sunday at 02:30 UTC, encrypts the result with a passphrase and keeps it as a workflow artifact for 90 days. It does nothing until the secrets below are set.
 
-To switch it on: in the GitHub repository (it must be private) add secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` under **Settings → Secrets and variables → Actions**, then run the workflow once from the **Actions** tab (**Run workflow**) and open the artifact to check it. The service-role key lives in GitHub's secret store and in no other file.
+To switch it on, add three secrets under **Settings → Secrets and variables → Actions**:
 
-If the repository is not on GitHub, run the same command from any always-on machine's scheduler:
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`, which lives in GitHub's secret store and in no other file
+- `BACKUP_PASSPHRASE`, a long random passphrase. Keep a copy in the team's password manager: without it nobody can open the backups.
+
+Then run the workflow once from the **Actions** tab (**Run workflow**), download the artifact, unzip it and open the copy to check it. `gpg` asks for the passphrase:
+
+```sh
+gpg --decrypt invoices.tar.gz.gpg | tar -xz
+```
+
+Anyone who can read the repository can download the artifact, which is why it is encrypted. Use a private repository for a live client all the same.
+
+If the repository is not on GitHub, run the same command from any always-on machine's scheduler. This copy is not encrypted, so keep it on an encrypted disk:
 
 ```powershell
 npx tsx supabase/ops/export-invoices.ts D:\backups\invoices-$(Get-Date -Format yyyy-MM-dd)

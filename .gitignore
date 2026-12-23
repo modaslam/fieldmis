@@ -16,3 +16,12 @@ supabase/.branches/
 
 # The store app: generated per client by app/scripts/build-android.ts
 app/capacitor.config.json
+
+# Copies of client invoices made by supabase/ops/export-invoices.ts
+invoices-*/
+invoices*.tar.gz
+invoices*.tar.gz.gpg
+
+# Signing keys for the store apps
+*.jks
+*.keystore
