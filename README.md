@@ -59,3 +59,7 @@ npm run dev
 | [docs/04-tasks.md](docs/04-tasks.md) | The work, task by task |
 | [docs/open-issues.md](docs/open-issues.md) | Known issues and their status |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Rules for contributors |
+
+## License
+
+[MIT](LICENSE). To report a security problem, see [SECURITY.md](SECURITY.md).
