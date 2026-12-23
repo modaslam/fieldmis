@@ -4,6 +4,11 @@ A reusable kit for field-operations MIS projects. People in the field enter a fe
 
 A programme is described in configuration: its levels (country, kitchen, school), roles, counts, items, units and languages. Two worked examples are included, a school feeding programme and a clinic network, and both run on the same code.
 
+<p>
+  <img src="docs/images/dashboard.png" alt="Dashboard with meals served today, a trend for the month and figures per school" width="68%">
+  <img src="docs/images/daily-phone.png" alt="Daily entry on a phone, with meals served per class" width="21%">
+</p>
+
 ## What it does
 
 - **Daily entry** that works with no connection and sends itself when the phone is back online
