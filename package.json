@@ -23,7 +23,7 @@
   "devDependencies": {
     "@supabase/supabase-js": "2.120.1",
     "ajv": "8.20.0",
-    "supabase": "3.7.0",
+    "supabase": "3.8.0",
     "tsx": "4.23.16"
   }
 }
