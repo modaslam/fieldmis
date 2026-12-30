@@ -49,6 +49,14 @@ export function approvedQueue(rows: readonly RequisitionRow[]): RequisitionRow[]
     .filter((r) => r.status === 'approved' && !r.deleted_at)
     .sort((a, b) => (a.decided_at ?? '~').localeCompare(b.decided_at ?? '~') || a.id.localeCompare(b.id))
 }
+
+/** Requests sent to their vendor and not closed yet, longest wait first. */
+export function sentQueue(rows: readonly RequisitionRow[]): RequisitionRow[] {
+  return rows
+    .filter((r) => r.status === 'sent' && !r.deleted_at)
+    .sort((a, b) => (a.sent_at ?? '~').localeCompare(b.sent_at ?? '~') || a.id.localeCompare(b.id))
+}
+
 /** Active vendors that supply the category, by name. */
 export function vendorsFor(
   vendors: readonly VendorOption[],
@@ -119,6 +127,11 @@ export async function rejectRequisition(db: LocalStore, id: string, note: string
   const text = note.trim()
   if (!text) throw new Error('approval: note')
   await write(db, 'requisition', { id, status: 'rejected', decision_note: text })
+}
+
+/** Closes a sent request once its goods are in. The server allows no move out of closed. */
+export async function closeRequisition(db: LocalStore, id: string): Promise<void> {
+  await write(db, 'requisition', { id, status: 'closed' })
 }
 
 /** The requester takes a rejected request back to a draft to revise it. */

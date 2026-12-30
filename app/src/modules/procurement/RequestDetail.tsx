@@ -1,19 +1,23 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatRange } from '../../core/dates'
 import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
-import { approvalLines, reopenRequisition, type ItemInfo, type VendorOption } from './approvals'
+import { approvalLines, closeRequisition, reopenRequisition, type ItemInfo, type VendorOption } from './approvals'
 import Button from '../../ui/Button'
 import PageHeader from '../../ui/PageHeader'
 import Row from '../../ui/Row'
 import Section from '../../ui/Section'
+import StatusDot from '../../ui/StatusDot'
 import RequestStatus from './RequestStatus'
 import type { RequisitionLineRow, RequisitionRow } from './requisitions'
 
-/** A request that is no longer a draft, read-only: the decision, its note and the approved quantities. */
-export default function RequestDetail({ db, request, category, onBack, onReopened }: {
-  db: LocalStore; request: RequisitionRow; category: string; onBack: () => void; onReopened: () => void
+/**
+ * A request that is no longer a draft, read-only: the decision, its note and the approved quantities.
+ * An approver (`approver`, with the place's name) can close it here once it has been sent.
+ */
+export default function RequestDetail({ db, request, category, approver, onBack, onReopened }: {
+  db: LocalStore; request: RequisitionRow; category: string; approver?: { place: string }; onBack: () => void; onReopened?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const lineRows = useLive(
@@ -24,11 +28,12 @@ export default function RequestDetail({ db, request, category, onBack, onReopene
   const vendorRows = useLive(() => db.table('vendor').toArray() as Promise<VendorOption[]>, [db])
   const lines = useMemo(() => approvalLines(lineRows ?? [], itemRows ?? []), [lineRows, itemRows])
   const vendor = vendorRows?.find((v) => v.id === request.vendor_id)
+  const [failed, setFailed] = useState(false)
   const decided = request.status === 'approved' || request.status === 'sent' || request.status === 'closed'
 
   return (
     <section aria-label={t('procurement.detail')}>
-      <PageHeader title={category} subtitle={formatRange(request.period_start, request.period_end, i18n.language)}
+      <PageHeader title={category} subtitle={`${approver ? `${approver.place} · ` : ''}${formatRange(request.period_start, request.period_end, i18n.language)}`}
         back={{ label: t('procurement.back'), onClick: onBack }} />
       <div>
         <Row name={t('procurement.statusLabel')} trailing={<RequestStatus status={request.status} testId="detail-status" />} />
@@ -57,10 +62,20 @@ export default function RequestDetail({ db, request, category, onBack, onReopene
           </tbody>
         </table>
       </Section>
-      {request.status === 'rejected' ? (
+      {approver && request.status === 'sent' ? (
+        <div className="pt-5 pb-6">
+          <p className="pb-3 text-15 text-ink-2">{t('procurement.close.hint')}</p>
+          {failed ? <p role="alert" className="flex items-center gap-2 pb-3 text-15 text-red"><StatusDot tone="red" />{t('procurement.failed')}</p> : null}
+          <Button variant="primary" className="w-full sm:w-auto"
+            onClick={async () => { try { await closeRequisition(db, request.id); onBack() } catch { setFailed(true) } }}>
+            {t('procurement.close.close')}
+          </Button>
+        </div>
+      ) : null}
+      {request.status === 'rejected' && !approver ? (
         <div className="pt-5 pb-6">
           <Button variant="primary" className="w-full sm:w-auto"
-            onClick={async () => { await reopenRequisition(db, request.id); onReopened() }}>
+            onClick={async () => { await reopenRequisition(db, request.id); onReopened?.() }}>
             {t('procurement.reopen')}
           </Button>
         </div>

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openLocalStore, type LocalStore, type OutboxRecord } from '../../sync/db'
 import {
-  approvalLines, approvalProblem, approvedQueue, approveRequisition, reopenRequisition, rejectRequisition, submittedQueue, vendorsFor,
+  approvalLines, approvalProblem, approvedQueue, approveRequisition, closeRequisition, reopenRequisition, rejectRequisition, sentQueue, submittedQueue, vendorsFor,
   type VendorLinkRow, type VendorOption,
 } from './approvals'
 import type { RequisitionLineRow, RequisitionRow } from './requisitions'
@@ -34,6 +34,18 @@ describe('the approved list', () => {
       req('e', 'approved', { decided_at: '2026-02-01T00:00:00Z', deleted_at: '2026-02-03T00:00:00Z' }),
     ]
     expect(approvedQueue(rows).map((r) => r.id)).toEqual(['c', 'a'])
+  })
+})
+describe('the sent list', () => {
+  it('holds sent requests only, longest wait first', () => {
+    const rows = [
+      req('a', 'sent', { sent_at: '2026-02-02T00:00:00Z' }),
+      req('b', 'approved'),
+      req('c', 'sent', { sent_at: '2026-02-01T00:00:00Z' }),
+      req('d', 'closed', { sent_at: '2026-01-01T00:00:00Z' }),
+      req('e', 'sent', { sent_at: '2026-01-01T00:00:00Z', deleted_at: '2026-02-03T00:00:00Z' }),
+    ]
+    expect(sentQueue(rows).map((r) => r.id)).toEqual(['c', 'a'])
   })
 })
 describe('vendors to pick from', () => {
@@ -120,5 +132,10 @@ describe('deciding', () => {
   it('a rejected request reopens as a draft', async () => {
     await reopenRequisition(db, 'r')
     expect((await outbox())[0].row).toEqual({ id: 'r', status: 'draft' })
+  })
+
+  it('closing a sent request changes the status and nothing else', async () => {
+    await closeRequisition(db, 'r')
+    expect((await outbox()).map((o) => [o.table, o.row])).toEqual([['requisition', { id: 'r', status: 'closed' }]])
   })
 })

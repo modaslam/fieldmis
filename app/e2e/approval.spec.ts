@@ -84,3 +84,36 @@ test('a field user submits, an admin changes one quantity and approves, the fiel
   await expect(page.getByTestId(`approved-${first.id}`)).toContainText('7')
   await expect(page.getByTestId(`approved-${second.id}`)).toContainText('4')
 })
+
+test('an admin closes a request that was sent to its vendor', async ({ page }) => {
+  const server = await serverAs('admin')
+  const { data: category } = await server.from('item_category').select('id').eq('key', fx.category).single()
+  const { data: item } = await server.from('item').select('id').eq('category_id', category!.id).is('deleted_at', null).limit(1).single()
+  const { data: reportPlace } = await server.from('place').select('id').eq('name', fx.fieldPlace).single()
+  const { data: root } = await server.from('place').select('id').is('parent_id', null).eq('name', fx.top).single()
+
+  await signInAs(page, 'admin')
+  await waitForHook(page)
+  await waitForOutboxDrain(page)
+  const reqId = crypto.randomUUID()
+  const vendorId = crypto.randomUUID()
+  await localWrite(page, 'vendor', { id: vendorId, place_id: root!.id, name: `E2E Vendor ${Date.now()}`, active: true })
+  await localWrite(page, 'vendor_category', { vendor_id: vendorId, category_id: category!.id })
+  await localWrite(page, 'requisition', {
+    id: reqId, place_id: reportPlace!.id, category_id: category!.id, period_start: PERIOD, period_end: PERIOD, status: 'draft', note: NOTE,
+  })
+  await localWrite(page, 'requisition_line', { requisition_id: reqId, item_id: item!.id, stock_on_hand: 0, qty_requested: 3 })
+  for (const step of [{ status: 'submitted' }, { status: 'approved', vendor_id: vendorId }, { status: 'sent' }]) {
+    await localWrite(page, 'requisition', { id: reqId, ...step })
+  }
+  await waitForOutboxDrain(page)
+
+  await page.getByRole('button', { name: 'Orders' }).click()
+  await page.getByRole('tab', { name: 'Approvals' }).click()
+  await page.getByTestId(`to-close-${reqId}`).click()
+  await page.getByRole('button', { name: 'Close request' }).click()
+  await expect(page.getByTestId(`to-close-${reqId}`)).toHaveCount(0)
+  await waitForOutboxDrain(page)
+  const { data: row } = await server.from('requisition').select('status').eq('id', reqId).single()
+  expect(row).toEqual({ status: 'closed' })
+})

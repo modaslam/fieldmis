@@ -6,7 +6,7 @@ import { canAt } from '../../core/access'
 import { useLive } from '../../core/useLive'
 import type { LocalStore } from '../../sync/db'
 import {
-  approvalLines, approvalProblem, approvedQueue, approveRequisition, rejectRequisition, submittedQueue, vendorsFor,
+  approvalLines, approvalProblem, approvedQueue, approveRequisition, rejectRequisition, sentQueue, submittedQueue, vendorsFor,
   type ItemInfo, type VendorLinkRow, type VendorOption,
 } from './approvals'
 import type { RequisitionLineRow, RequisitionRow } from './requisitions'
@@ -21,11 +21,12 @@ import Section from '../../ui/Section'
 import Select from '../../ui/Select'
 import StatusDot from '../../ui/StatusDot'
 import TextArea from '../../ui/TextArea'
+import RequestDetail from './RequestDetail'
 import RequestStatus from './RequestStatus'
 
 interface CategoryRow { id: string; label: string }
 
-/** The approver's queue of submitted requests, and one request opened for a decision. */
+/** The approver's requests: to decide, to send, and sent ones to close. One opens at a time. */
 export default function ApprovalsPanel({ db }: { db: LocalStore }) {
   const { t, i18n } = useTranslation()
   const { access } = useAccess()
@@ -41,6 +42,10 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
     () => approvedQueue(all ?? []).filter((r) => canAt(access, 'req.approve', r.place_id)),
     [all, access],
   )
+  const toClose = useMemo(
+    () => sentQueue(all ?? []).filter((r) => canAt(access, 'req.approve', r.place_id)),
+    [all, access],
+  )
   const catLabel = (id: string) => categories?.find((c) => c.id === id)?.label ?? ''
   const placeName = (id: string) => access.places.find((p) => p.id === id)?.name ?? ''
 
@@ -53,6 +58,11 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
   if (sending) {
     return <SendEmail key={sending.id} request={sending} category={catLabel(sending.category_id)}
       place={placeName(sending.place_id)} onDone={() => setOpenId(null)} />
+  }
+  const closing = toClose.find((r) => r.id === openId) ?? null
+  if (closing) {
+    return <RequestDetail key={closing.id} db={db} request={closing} category={catLabel(closing.category_id)}
+      approver={{ place: placeName(closing.place_id) }} onBack={() => setOpenId(null)} />
   }
   if (all === undefined) return <p className="py-4 text-ink-2">{t('layout.loading')}</p>
   const rows = (list: RequisitionRow[], label: string, prefix: string) => (
@@ -73,6 +83,9 @@ export default function ApprovalsPanel({ db }: { db: LocalStore }) {
       </Section>
       <Section title={t('procurement.send.ready')}>
         {toSend.length === 0 ? <EmptyState>{t('procurement.send.none')}</EmptyState> : rows(toSend, t('procurement.send.ready'), 'to-send')}
+      </Section>
+      <Section title={t('procurement.close.waiting')}>
+        {toClose.length === 0 ? <EmptyState>{t('procurement.close.none')}</EmptyState> : rows(toClose, t('procurement.close.waiting'), 'to-close')}
       </Section>
     </div>
   )

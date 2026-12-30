@@ -63,6 +63,7 @@ Grouped by the six things. Each line names the source requirements it covers.
 - A requisition is for one kitchen, one category and one period. It lists that category's items with current stock filled in, and a box for the quantity wanted. (PR-1, PR-2, PR-3)
 - Chef submits, admin approves (and may change quantities) or rejects with a reason. (PR-4)
 - An approved requisition can be emailed to a vendor from the app. The send is logged. (PR-5)
+- A sent requisition stays listed under approvals until an admin closes it, once everything has arrived.
 - An invoice records vendor, number, date, total, line items and a photo. (TR-10)
 - An invoice is flagged when a line's unit price is above the standard price by more than a set percentage (default 10%), or when the lines do not add up to the total. (TR-11)
 

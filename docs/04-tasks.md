@@ -25,7 +25,7 @@ Things noticed during a task but outside it go in [open-issues.md](open-issues.m
 - [x] Phase 5: T27 ✓ T28 ✓ T29 ✓ T30 ✓ T31 ✓ T32 ✓
 - [ ] Phase 6: T33 ✓ T34 ✓ T35 ✓ T36 ✓ T37 ✓ T38 ✓ T39 ✓ T40
 - [x] Phase 7 (the look): T41 ✓ T42 ✓ T43 ✓ T44 ✓ T45 ✓ T46 ✓ T47 ✓ T48 ✓ T49 ✓ T50 ✓ T51 ✓
-- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓ T57 ✓ T58 ✓
+- [x] Phase 8 (fixes after the look): T52 ✓ T53 ✓ T54 ✓ T55 ✓ T56 ✓ T57 ✓ T58 ✓ T59 ✓
 
 ---
 
@@ -358,6 +358,12 @@ Found by the owner's review of `docs/design/screens/final/` on 2026-12-20. The P
 3. The unit after a `NumberField` has a column of one width, so the boxes of a list line up.
 4. On wide screens: the place and sync status start at the page edge; the dashboard filters share one bottom line; the calendar month is ruled by week with the day's number beside its mark; the language choice in the side bar is the 36 high size.
 **Done when:** a Vitest test shows the ledger's columns and decimals; a Vitest test shows a chart label clear of the lines around a low day near the axis; screenshots at 390 and 1280 show the above; `npm test` and `npm run e2e` pass.
+
+### T59 Close a sent request · small
+**Read:** `docs/03-data-model.md` section 5; `app/src/modules/procurement/ApprovalsPanel.tsx`. Depends on T58.
+**Found by:** drawing the request steps on 2026-12-30. The database allows `sent → closed`, but nothing in the app made the move, so a sent request stayed sent.
+**Do:** Approvals lists the sent requests of the places the approver decides for, longest wait first. One opens on what was ordered and from whom, with a Close request button. Recording an invoice does not close a request: a delivery can come in parts. No migration.
+**Done when:** Vitest tests show the list, the queued status change and the screen closing a request; an e2e test closes a sent request and reads `closed` from the server; `npm test` and `npm run e2e` pass.
 
 ---
 

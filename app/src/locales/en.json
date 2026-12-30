@@ -498,6 +498,12 @@
         "failed": "Could not send. Try again."
       }
     },
+    "close": {
+      "waiting": "Sent, waiting for delivery",
+      "none": "No sent requests waiting for delivery.",
+      "hint": "Close the request once everything has arrived. A closed request cannot be opened again.",
+      "close": "Close request"
+    },
     "statusLabel": "Status"
   },
   "invoices": {

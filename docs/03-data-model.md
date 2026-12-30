@@ -178,7 +178,7 @@ Negative balances are allowed and shown in red. Blocking them would stop a chef 
 
 **requisition** (S, A): `id`, `place_id` (kitchen), `category_id`, `period_start date`, `period_end date`, `status`, `vendor_id null`, `note`, `requested_by`, `submitted_at`, `decided_by`, `decided_at`, `decision_note`, `sent_at`.
 
-Status moves only along: `draft → submitted → approved → sent → closed`, or `submitted → rejected`, or `rejected → draft` (revise). A trigger refuses any other move. `submitted` needs `req.create`; `approved`, `rejected`, `sent` need `req.approve`.
+Status moves only along: `draft → submitted → approved → sent → closed`, or `submitted → rejected`, or `rejected → draft` (revise). A trigger refuses any other move. `submitted` needs `req.create`; `approved`, `rejected`, `sent`, `closed` need `req.approve`.
 
 ```mermaid
 stateDiagram-v2

@@ -498,6 +498,12 @@
         "failed": "Envoi impossible. Réessayez."
       }
     },
+    "close": {
+      "waiting": "Envoyées, en attente de livraison",
+      "none": "Aucune demande envoyée en attente de livraison.",
+      "hint": "Clôturez la demande une fois que tout est arrivé. Une demande clôturée ne peut pas être rouverte.",
+      "close": "Clôturer la demande"
+    },
     "statusLabel": "Statut"
   },
   "invoices": {
