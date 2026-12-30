@@ -21,7 +21,7 @@
     "android": "tsx app/scripts/build-android.ts"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "2.120.1",
+    "@supabase/supabase-js": "2.121.0",
     "ajv": "8.20.0",
     "supabase": "3.7.0",
     "tsx": "4.23.16"
