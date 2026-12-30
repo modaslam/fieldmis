@@ -2,6 +2,29 @@
 
 Postgres (Supabase). Table and column names here are the names to use in migrations.
 
+The main tables and how they link. To keep it readable, some links are left out: request and invoice lines also point to an item, requests and stock movements can point to a vendor, a movement can point to an invoice, and a count line has a place of its own. Settings, prices, targets, supply links, alerts and the plumbing tables are left out too. Every table is described in its section below.
+
+```mermaid
+erDiagram
+    profile ||--o{ assignment : "has"
+    role ||--o{ assignment : "gives"
+    place ||--o{ assignment : "at"
+    place |o--o{ place : "above"
+
+    place ||--o{ daily_report : "reports"
+    place ||--o{ stock_movement : "holds"
+    place ||--o{ requisition : "asks"
+    place ||--o{ invoice : "receives"
+
+    daily_report ||--o{ count_line : "has"
+    daily_report |o--o{ stock_movement : "records"
+    item ||--o{ stock_movement : "moves"
+    requisition ||--o{ requisition_line : "has"
+    requisition |o--o{ invoice : "leads to"
+    vendor ||--o{ invoice : "sends"
+    invoice ||--o{ invoice_line : "has"
+```
+
 ## 1. Rules for every table
 
 - Primary key `id uuid`, generated on the device for anything the app creates. Lookup tables keyed by a short text `key` say so below.
@@ -156,6 +179,19 @@ Negative balances are allowed and shown in red. Blocking them would stop a chef 
 **requisition** (S, A): `id`, `place_id` (kitchen), `category_id`, `period_start date`, `period_end date`, `status`, `vendor_id null`, `note`, `requested_by`, `submitted_at`, `decided_by`, `decided_at`, `decision_note`, `sent_at`.
 
 Status moves only along: `draft → submitted → approved → sent → closed`, or `submitted → rejected`, or `rejected → draft` (revise). A trigger refuses any other move. `submitted` needs `req.create`; `approved`, `rejected`, `sent` need `req.approve`.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> draft
+    draft --> submitted : req.create
+    submitted --> approved : req.approve
+    submitted --> rejected : req.approve, with a note
+    rejected --> draft : req.create, to revise
+    approved --> sent : req.approve
+    sent --> closed : req.approve
+    closed --> [*]
+```
 
 **requisition_line** (S, A): `id`, `requisition_id`, `item_id`, `stock_on_hand numeric` (copied from the device's balance when the line is created, labelled with its date), `qty_requested`, `qty_approved null`.
 

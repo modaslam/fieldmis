@@ -117,6 +117,46 @@ A module may import from `core`, `sync` and `ui`, never from another module. Tha
 
 ## 5. Sync, exactly
 
+One sync, from a change on a field screen to an up-to-date local store. The paragraphs below give the rules for each step.
+
+```mermaid
+sequenceDiagram
+    participant Screen as Field screen
+    participant Store as Local store and outbox
+    participant Sync as Sync loop
+    participant Server as Supabase
+
+    Screen->>Store: write row and outbox record (one transaction)
+    Store-->>Screen: saved, with or without a connection
+    Note over Sync: on start, back online,<br/>after a write, every 5 minutes
+
+    loop until no pending record is left, up to 50 at a time
+        Sync->>Store: read pending records, oldest first
+        Sync->>Server: sync_push(mutations, app version)
+        Note right of Server: per record: already seen?<br/>permission and rules, apply, audit
+        alt applied
+            Server-->>Sync: applied, or overwrote
+            Sync->>Store: remove the record
+        else refused
+            Server-->>Sync: rejected, with a reason
+            Sync->>Store: keep the record for the user to see
+        end
+    end
+
+    Sync->>Server: upload photos of invoices already sent
+    loop until there is nothing more
+        Sync->>Server: sync_pull(cursors)
+        Server-->>Sync: changed rows and new cursors
+        Sync->>Store: store rows, unsent changes stay on top
+    end
+    Sync->>Server: sync_ids
+    Server-->>Sync: ids and versions the user may keep
+    Sync->>Store: drop rows now out of reach
+    Sync->>Server: sync_rows for rows missing or out of date
+    Server-->>Sync: those rows
+    Sync->>Store: store them
+```
+
 **Identity.** Every row the app can create gets its id (UUID v4) on the device. The same change sent twice is harmless.
 
 **Outbox.** Each local write also appends one record to the outbox: `{mutation_id, table, op: upsert|delete, row, base_version, reason, created_at}`. Local write and outbox append happen in one IndexedDB transaction.
